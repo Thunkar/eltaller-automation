@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Runs ON the NAS, as root, inside a throwaway container started by
+# scripts/deploy.sh. Applies a staged tree to the stack dir.
+#
+#   remote-apply.sh <staged tree> <stack dir>      env: FORCE=0|1, OWNER=<uid>
+#
+# <stack>/.deployed is an exact copy of what was last deployed. Comparing it
+# with the live files shows what was edited on the NAS (UI edits), and which
+# files were deleted from git.
+set -euo pipefail
+
+NEW="$1"
+STACK="$2"
+DEPLOYED="$STACK/.deployed"
+MANAGED_DIRS=(homeassistant esphome)
+
+# Drift: deployed files changed on the NAS since the last deploy. Lines about
+# files only in the live dir are runtime state (.storage, db, …): not ours.
+if [[ -d "$DEPLOYED" ]]; then
+  drift=""
+  for d in "${MANAGED_DIRS[@]}"; do
+    drift+="$(diff -rq "$DEPLOYED/$d" "$STACK/$d" 2>&1 | grep -v "^Only in $STACK/$d" || true)"
+  done
+  if [[ -n "$drift" ]]; then
+    echo "Files changed on the NAS since the last deploy:"
+    echo "${drift//$STACK\//}"
+    if [[ "${FORCE:-0}" == 1 ]]; then
+      echo "--force: overwriting them."
+    else
+      echo "Refusing to overwrite. Run scripts/pull-from-nas.sh, commit, deploy again."
+      echo "(Or deploy with --force to discard the NAS changes.)"
+      exit 1
+    fi
+  fi
+fi
+
+ha_changed=1
+if [[ -d "$DEPLOYED/homeassistant" ]] && diff -rq "$DEPLOYED/homeassistant" "$NEW/homeassistant" >/dev/null; then
+  ha_changed=0
+fi
+
+# Files deployed before but deleted from git.
+if [[ -d "$DEPLOYED" ]]; then
+  comm -23 \
+    <(cd "$DEPLOYED" && find . -type f | sort) \
+    <(cd "$NEW" && find . -type f | sort) |
+    while read -r f; do
+      echo "removing ${f#./} (deleted from git)"
+      rm -f "$STACK/$f"
+    done
+fi
+
+cp -a "$NEW/." "$STACK/"
+rm -rf "$DEPLOYED"
+cp -a "$NEW" "$DEPLOYED"
+
+# Explicit modes (the NAS's shared-folder ACLs can make copies world-readable).
+# Config is readable by the NAS user (pull-from-nas.sh needs it), secrets are
+# root-only, except .env which the NAS user's `docker compose` must read.
+chmod 755 "$STACK" "$DEPLOYED"
+chmod 644 "$STACK/compose.yaml"
+for root in "$STACK" "$DEPLOYED"; do
+  chmod 600 "$root/.env" "$root/homeassistant/secrets.yaml" "$root/esphome/secrets.yaml"
+done
+chown "${OWNER:?}" "$STACK/.env"
+
+echo "applied"
+echo "HA_CHANGED=$ha_changed"

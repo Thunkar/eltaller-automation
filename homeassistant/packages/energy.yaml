@@ -1,0 +1,92 @@
+# Whole-house energy metering: Shelly EM (Gen1, SHEM) on the mains.
+#   Channel 1: house mains (CT clamp)
+#   Channel 2: no clamp fitted
+#
+# Two paths, both local:
+#   - Shelly integration (UI config entry): CoIoT push every 15 s, the
+#     firmware's minimum. Feeds history and the Energy dashboard
+#     (sensor.shelly_em_channel_1_energy).
+#   - REST poll of the device's /status every 2 s (below): fast enough for the
+#     EV load balancer to cut current before the meter trips.
+# sensor.grid_power prefers the fast reading and falls back to CoIoT.
+#
+# The Shelly needs a fixed IP (DHCP reservation on the router).
+
+rest:
+  - resource: http://192.168.1.4/status
+    authentication: basic
+    username: !secret shelly_em_username
+    password: !secret shelly_em_password
+    scan_interval: 2
+    timeout: 2
+    sensor:
+      - name: Shelly EM fast power
+        unique_id: shelly_em_fast_power
+        value_template: "{{ value_json.emeters[0].power }}"
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+      - name: Shelly EM fast voltage
+        unique_id: shelly_em_fast_voltage
+        value_template: "{{ value_json.emeters[0].voltage }}"
+        unit_of_measurement: V
+        device_class: voltage
+        state_class: measurement
+
+template:
+  - sensor:
+      - name: Grid power
+        unique_id: grid_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: >-
+          {{ states('sensor.shelly_em_fast_power') | float
+             if has_value('sensor.shelly_em_fast_power')
+             else states('sensor.shelly_em_channel_1_power') | float }}
+        availability: >-
+          {{ has_value('sensor.shelly_em_fast_power')
+             or has_value('sensor.shelly_em_channel_1_power') }}
+
+      - name: Grid voltage
+        unique_id: grid_voltage
+        unit_of_measurement: V
+        device_class: voltage
+        state_class: measurement
+        state: >-
+          {{ states('sensor.shelly_em_fast_voltage') | float
+             if has_value('sensor.shelly_em_fast_voltage')
+             else states('sensor.shelly_em_channel_1_voltage') | float }}
+        availability: >-
+          {{ has_value('sensor.shelly_em_fast_voltage')
+             or has_value('sensor.shelly_em_channel_1_voltage') }}
+
+      # Contracted power ("potencia contratada"). Shared by the EV balancer.
+      - name: Grid power limit
+        unique_id: grid_power_limit
+        unit_of_measurement: W
+        device_class: power
+        state: "5400"
+
+      - name: Grid headroom
+        unique_id: grid_headroom
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: "{{ states('sensor.grid_power_limit') | float - states('sensor.grid_power') | float }}"
+        availability: "{{ has_value('sensor.grid_power') }}"
+
+# The 2 s sensors would add ~40k rows/day each to the database. History comes
+# from the 15 s Shelly sensors instead.
+recorder:
+  exclude:
+    entities:
+      - sensor.shelly_em_fast_power
+      - sensor.shelly_em_fast_voltage
+      - sensor.grid_power
+      - sensor.grid_voltage
+      - sensor.grid_headroom
+      - sensor.house_power
+    entity_globs:
+      - sensor.shelly_em_channel_2_*
+      - sensor.shelly_em_*_power_factor

@@ -1,0 +1,37 @@
+# Shared by every device. Include with:
+#
+#   substitutions:
+#     name: my-device            # hostname: DO NOT change on a deployed device
+#     friendly_name: My device
+#     api_key: !secret api_key_my_device
+#   packages:
+#     base: !include common/base.yaml
+#
+# Security baseline:
+#   - Native API encrypted with a per-device key (HA asks for it when adopting).
+#   - OTA uploads require a password.
+#   - No web_server / improv provisioning (both unauthenticated).
+#   - Fallback AP (when WiFi is down) is password protected, for recovery.
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+logger:
+
+api:
+  encryption:
+    key: ${api_key}
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: ${name}
+    password: !secret fallback_ap_password
+
+captive_portal:

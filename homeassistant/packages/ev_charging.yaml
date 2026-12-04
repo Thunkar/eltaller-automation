@@ -1,0 +1,239 @@
+# EV smart charging: keep the whole house under the contracted power.
+#
+# The car gets whatever headroom the rest of the house leaves:
+#
+#   house load  = grid power - car load
+#   car current = floor((limit - margin - house load) / voltage), capped at max
+#
+# Re-evaluated every grid reading (~2 s, packages/energy.yaml):
+#   - over budget            -> lower the car's current at once
+#   - below the minimum (5A) -> pause charging (and remember *we* paused it)
+#   - spare headroom         -> raise the current, at most once a minute
+#   - paused by us           -> resume after 2 min of enough headroom
+#   - meter offline          -> drop to the minimum current (fail safe)
+# A session someone else stopped is never restarted.
+#
+# The car is reached through the Tesla Fleet API (cloud, polled). Its data
+# can be minutes old and every command is billed, so the logic does NOT trust
+# the car's reported current/power. It tracks the current it commanded itself
+# (input_number.ev_commanded_current) and estimates the car's load as
+# commanded amps x grid voltage. If the car actually draws less, the house
+# load is overestimated, which errs on the safe side. Commands are only sent
+# when the commanded value changes.
+#
+# Layout:
+#   1. Car adapter: maps the car's entities to ev_* names and wraps commands.
+#      The ONLY part that knows about Tesla.
+#   2. Control logic: the automation, which only uses ev_* and grid_* names.
+
+# --- 1. Car adapter (core `tesla_fleet` integration) ------------------------
+# TODO(tesla): entity IDs are placeholders for a vehicle named "tesla". Once
+# the Tesla Fleet integration is set up, fix them to the real ones.
+template:
+  - binary_sensor:
+      - name: EV plugged in
+        unique_id: ev_plugged_in
+        device_class: plug
+        state: "{{ is_state('binary_sensor.tesla_charge_cable', 'on') }}"
+        availability: "{{ has_value('binary_sensor.tesla_charge_cable') }}"
+
+      - name: EV charging
+        unique_id: ev_charging
+        device_class: battery_charging
+        state: "{{ states('sensor.tesla_charging') in ['charging', 'starting'] }}"
+        availability: "{{ has_value('sensor.tesla_charging') }}"
+
+  - sensor:
+      # Estimated from what we commanded (see header), not reported by the car.
+      - name: EV charging power
+        unique_id: ev_charging_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: >-
+          {% if is_state('binary_sensor.ev_charging', 'on')
+                and is_state('input_boolean.ev_paused_by_balancer', 'off') %}
+            {{ (states('input_number.ev_commanded_current') | float(0)
+                * states('sensor.grid_voltage') | float(230)) | round(0) }}
+          {% else %}0{% endif %}
+
+      - name: House power
+        unique_id: house_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: "{{ states('sensor.grid_power') | float - states('sensor.ev_charging_power') | float(0) }}"
+        availability: "{{ has_value('sensor.grid_power') }}"
+
+script:
+  ev_set_current:
+    alias: EV set charging current
+    mode: queued
+    fields:
+      amps:
+        description: Charging current in amps
+        required: true
+        selector:
+          number: { min: 0, max: 32, unit_of_measurement: A }
+    sequence:
+      - action: number.set_value
+        target: { entity_id: number.tesla_charge_current }
+        data: { value: "{{ amps | int }}" }
+      - action: input_number.set_value
+        target: { entity_id: input_number.ev_commanded_current }
+        data: { value: "{{ amps | int }}" }
+
+  ev_start_charging:
+    alias: EV start charging
+    sequence:
+      - action: switch.turn_on
+        target: { entity_id: switch.tesla_charge }
+
+  ev_stop_charging:
+    alias: EV stop charging
+    sequence:
+      - action: switch.turn_off
+        target: { entity_id: switch.tesla_charge }
+
+# --- 2. Control logic -------------------------------------------------------
+input_boolean:
+  ev_smart_charging:
+    name: EV smart charging
+    icon: mdi:ev-station
+  # Internal: set when the balancer (not a person) paused the charge.
+  ev_paused_by_balancer:
+    name: EV paused by load balancer
+    icon: mdi:pause-octagon
+
+input_number:
+  # Internal: the current the balancer last commanded.
+  ev_commanded_current:
+    name: EV commanded current
+    icon: mdi:current-ac
+    min: 0
+    max: 32
+    step: 1
+    unit_of_measurement: A
+    mode: box
+
+automation:
+  - id: ev_load_balancer
+    alias: EV load balancer
+    description: Keeps total house power under the contracted limit. See packages/ev_charging.yaml.
+    # Grid readings arrive every ~2 s; a run that overlaps a slow API call is
+    # simply dropped, the next reading re-evaluates.
+    mode: single
+    max_exceeded: silent
+    trigger_variables:
+      limit_w: 5400 # keep equal to sensor.grid_power_limit
+      margin_w: 300 # safety margin under the limit
+      min_a: 5 # Tesla's lowest normal charging current
+      max_a: 16 # TODO: the charger/circuit rating
+      raise_every_s: 60
+    triggers:
+      - trigger: state
+        entity_id: sensor.grid_power
+        id: measure
+      - trigger: state
+        entity_id: sensor.grid_power
+        to: unavailable
+        for: { seconds: 30 }
+        id: meter_lost
+      - trigger: state
+        entity_id: binary_sensor.ev_charging
+        to: "on"
+        id: started
+      - trigger: template
+        id: resume
+        value_template: >-
+          {{ is_state('input_boolean.ev_paused_by_balancer', 'on')
+             and is_state('binary_sensor.ev_plugged_in', 'on')
+             and has_value('sensor.house_power')
+             and (limit_w - margin_w - states('sensor.house_power') | float)
+                 / states('sensor.grid_voltage') | float(230) >= min_a + 1 }}
+        for: { minutes: 2 }
+      - trigger: state
+        entity_id: binary_sensor.ev_plugged_in
+        to: "off"
+        id: unplugged
+    conditions:
+      - condition: state
+        entity_id: input_boolean.ev_smart_charging
+        state: "on"
+    actions:
+      - variables:
+          grid_w: "{{ states('sensor.grid_power') | float(none) }}"
+          ev_w: "{{ states('sensor.ev_charging_power') | float(0) }}"
+          volts: "{{ states('sensor.grid_voltage') | float(230) }}"
+          charging: >-
+            {{ is_state('binary_sensor.ev_charging', 'on')
+               and is_state('input_boolean.ev_paused_by_balancer', 'off') }}
+          commanded: "{{ states('input_number.ev_commanded_current') | int(0) }}"
+          available_a: >-
+            {% if grid_w is none %}-1{% else %}
+            {{ ((limit_w - margin_w - (grid_w - ev_w)) / volts) | round(0, 'floor') | int }}
+            {% endif %}
+          target_a: "{{ [available_a | int, max_a] | min }}"
+          since_change_s: >-
+            {% set s = states.input_number.ev_commanded_current %}
+            {{ (now() - s.last_changed).total_seconds() | int if s else 9999 }}
+      - choose:
+          - alias: Car unplugged, forget our pause
+            conditions: "{{ trigger.id == 'unplugged' }}"
+            sequence:
+              - action: input_boolean.turn_off
+                target: { entity_id: input_boolean.ev_paused_by_balancer }
+
+          - alias: Meter offline while charging, fail safe to minimum
+            conditions: "{{ trigger.id == 'meter_lost' and charging and commanded > min_a }}"
+            sequence:
+              - action: script.ev_set_current
+                data: { amps: "{{ min_a }}" }
+              - action: logbook.log
+                data:
+                  name: EV load balancer
+                  message: "Grid meter offline: car set to {{ min_a }} A"
+
+          - alias: Charging (re)started, take control of the current
+            conditions: "{{ trigger.id == 'started' and grid_w is not none and target_a >= min_a }}"
+            sequence:
+              - action: script.ev_set_current
+                data: { amps: "{{ target_a }}" }
+
+          - alias: Not enough headroom, pause charging
+            conditions: "{{ trigger.id in ['measure', 'started'] and charging and grid_w is not none and target_a < min_a }}"
+            sequence:
+              - action: script.ev_stop_charging
+              - action: input_boolean.turn_on
+                target: { entity_id: input_boolean.ev_paused_by_balancer }
+              - action: logbook.log
+                data:
+                  name: EV load balancer
+                  message: "Paused charging: house load {{ (grid_w - ev_w) | round(0) }} W leaves {{ available_a }} A"
+
+          - alias: Over budget, lower current now
+            conditions: "{{ trigger.id == 'measure' and charging and grid_w is not none and target_a < commanded }}"
+            sequence:
+              - action: script.ev_set_current
+                data: { amps: "{{ target_a }}" }
+
+          - alias: Spare headroom, raise current (rate limited)
+            conditions: >-
+              {{ trigger.id == 'measure' and charging and grid_w is not none
+                 and target_a > commanded and since_change_s >= raise_every_s }}
+            sequence:
+              - action: script.ev_set_current
+                data: { amps: "{{ target_a }}" }
+
+          - alias: Headroom is back, resume the charge we paused
+            conditions: "{{ trigger.id == 'resume' and target_a >= min_a }}"
+            sequence:
+              - action: script.ev_set_current
+                data: { amps: "{{ target_a }}" }
+              - action: script.ev_start_charging
+              - action: input_boolean.turn_off
+                target: { entity_id: input_boolean.ev_paused_by_balancer }
+              - action: logbook.log
+                data:
+                  name: EV load balancer
+                  message: "Resumed charging at {{ target_a }} A"

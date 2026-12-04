@@ -1,0 +1,20 @@
+# Keeps every pinned version current. Each update arrives as a PR that CI
+# validates against the new version. Merge, then run scripts/deploy.sh.
+version: 2
+updates:
+  # Home Assistant + ESPHome images in compose.yaml
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: daily
+    # Let fresh releases settle: HA's .0 releases usually get a fix within days.
+    cooldown:
+      semver-minor-days: 5
+      semver-patch-days: 1
+    labels: [dependencies]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels: [dependencies]

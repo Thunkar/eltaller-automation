@@ -1,0 +1,76 @@
+# Home Assistant configuration for El Taller.
+#
+# Everything here is deployed from git. Do not edit files on the NAS: the
+# deploy refuses to overwrite changes made there (see README, "UI edits").
+#
+# Credentials and anything location-identifying come from secrets.yaml, which
+# scripts/deploy.sh renders from .secrets/homeassistant.yaml.
+
+homeassistant:
+  name: El Taller
+  latitude: !secret home_latitude
+  longitude: !secret home_longitude
+  elevation: !secret home_elevation
+  radius: 50
+  unit_system: metric
+  currency: EUR
+  country: ES
+  language: en
+  time_zone: Europe/Madrid
+  internal_url: http://192.168.1.181:8123
+  # Everything under packages/ is code-managed configuration, one file per topic.
+  packages: !include_dir_named packages
+
+# --- Integrations ---------------------------------------------------------
+# `default_config:` is deliberately NOT used: it loads `cloud` (Nabu Casa) and
+# `homeassistant_alerts` (polls alerts.home-assistant.io). This is the same
+# list as default_config in 2026.11 minus those, and minus `bluetooth`/`usb`
+# because the NAS has no radios. Re-check this list when upgrading:
+#   docker run --rm --entrypoint cat <image> \
+#     /usr/src/homeassistant/homeassistant/components/default_config/manifest.json
+assist_pipeline:
+backup:
+config:
+conversation:
+dhcp:
+energy:
+file:
+frontend:
+history:
+logbook:
+media_source:
+mobile_app:
+my:
+ssdp:
+sun:
+usage_prediction:
+webhook:
+zeroconf:
+
+# HTTP server settings (reverse proxy, IP bans) are NOT configured here: HA
+# ignores an `http:` block since 2026.x. They live in http.yaml, which
+# scripts/deploy.sh applies through HA's API.
+
+recorder:
+  # Short-term history. Long-term statistics (energy dashboard) are kept forever.
+  purge_keep_days: 30
+  commit_interval: 5
+
+logger:
+  default: info
+
+# UI-managed files. The deploy detects UI edits and refuses to overwrite them;
+# run scripts/pull-from-nas.sh and commit to bring them into git.
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+lovelace:
+  dashboards:
+    esphome-dashboard:
+      mode: yaml
+      filename: dashboards/esphome.yaml
+      title: ESPHome
+      icon: mdi:chip
+      show_in_sidebar: true
+      require_admin: true

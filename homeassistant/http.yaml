@@ -1,0 +1,24 @@
+# HTTP server settings. NOT loaded by Home Assistant directly.
+#
+# Since 2026.x, HA keeps HTTP settings in .storage (UI: Settings > System >
+# Network) and ignores an `http:` block in configuration.yaml. scripts/deploy.sh
+# applies this file through HA's API (scripts/ha-http-config.py):
+#   - HA restarts with the new settings as a trial.
+#   - The deploy confirms them once HA answers. If HA never comes back, HA
+#     reverts on its own after 5 minutes.
+# Only the keys listed here are managed; anything else keeps its UI value.
+
+# Ban IPs after repeated failed logins.
+ip_ban_enabled: true
+login_attempts_threshold: 5
+
+# Reverse proxy in front of HA (HA listens on the NAS's port 8123, host
+# network). X-Forwarded-For is accepted only from these addresses; proxied
+# requests from anywhere else get a 400. The proxy must pass WebSocket
+# upgrades (/api/websocket).
+use_x_forwarded_for: true
+trusted_proxies:
+  - 127.0.0.1 # DSM's built-in reverse proxy (Login Portal)
+  - ::1
+  - 172.16.0.0/12 # a proxy container on the NAS's docker networks
+  # - 192.168.1.x # if the proxy runs on another host

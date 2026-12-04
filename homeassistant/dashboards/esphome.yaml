@@ -1,0 +1,13 @@
+# Puts the ESPHome dashboard (separate container on the same NAS) in the HA
+# sidebar. It has its own login (ESPHOME_DASHBOARD_PASSWORD).
+#
+# This works when HA is opened over plain http on the LAN. Over HTTPS the
+# browser blocks the http iframe as mixed content; open :6052 directly then.
+views:
+  - title: ESPHome
+    path: esphome
+    panel: true
+    cards:
+      - type: iframe
+        url: http://192.168.1.181:6052
+        aspect_ratio: "100%"

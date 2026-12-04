@@ -1,0 +1,23 @@
+# Real secrets never enter git. They live in .secrets/ on the deploying
+# machine (back it up in a password manager); scripts/deploy.sh renders them.
+.secrets/
+secrets.yaml
+!secrets.example.yaml
+.env
+
+# Home Assistant runtime state (only exists if you run HA locally from this dir)
+homeassistant/.storage/
+homeassistant/.cloud/
+homeassistant/deps/
+homeassistant/tts/
+homeassistant/backups/
+homeassistant/*.db
+homeassistant/*.db-*
+homeassistant/*.log*
+homeassistant/.HA_VERSION
+homeassistant/.ha_run.lock
+
+# ESPHome build cache
+esphome/.esphome/
+
+__pycache__/

@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Create the local secrets files in .secrets/ (gitignored) from the templates,
+# generating every value that can be random. Never overwrites a value that
+# already exists, so it is safe to re-run after adding a device: it only
+# fills in the new keys.
+#
+#   scripts/init-secrets.sh && $EDITOR .secrets/*   # then scripts/deploy.sh
+#
+# .secrets/ exists only on this machine: back it up in your password manager.
+# Losing ota_password means reflashing devices over USB.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p .secrets
+chmod 700 .secrets
+
+rand() { openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c "${1:-24}"; }
+
+# fill <template> <target>: append keys from the template missing in target.
+fill() {
+  local template="$1" target="$2"
+  touch "$target"
+  chmod 600 "$target"
+  grep -E '^[a-z_0-9]+:' "$template" | while IFS=: read -r key _; do
+    grep -qE "^$key:" "$target" && continue
+    case "$key" in
+      api_key_*) value="$(openssl rand -base64 32)" ;;
+      ota_password | fallback_ap_password) value="$(rand 24)" ;;
+      wifi_ssid | wifi_password) value="CHANGE_ME" ;;
+      *) value="$(sed -nE "s/^$key:[[:space:]]*//p" "$template")" ;;
+    esac
+    echo "$key: $value" >>"$target"
+    echo "  + $key"
+  done
+}
+
+echo ".secrets/homeassistant.yaml"
+fill homeassistant/secrets.example.yaml .secrets/homeassistant.yaml
+echo ".secrets/esphome.yaml"
+fill esphome/secrets.example.yaml .secrets/esphome.yaml
+
+if [[ ! -f .secrets/stack.env ]]; then
+  ( umask 077; echo "ESPHOME_DASHBOARD_PASSWORD=$(rand 24)" >.secrets/stack.env )
+  echo ".secrets/stack.env created"
+fi
+
+if grep -q CHANGE_ME .secrets/*.yaml; then
+  echo
+  echo "Edit the CHANGE_ME values:"
+  grep -l CHANGE_ME .secrets/*.yaml
+fi
+echo "Review home_latitude/home_longitude/home_elevation in .secrets/homeassistant.yaml too."

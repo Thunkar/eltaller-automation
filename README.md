@@ -1,0 +1,182 @@
+# El Taller home automation
+
+Home Assistant + ESPHome on the Synology NAS (`192.168.1.181`), configured
+entirely from this repo.
+
+| | |
+|---|---|
+| Home Assistant | http://192.168.1.181:8123 (put your reverse proxy in front of this) |
+| ESPHome dashboard | http://192.168.1.181:6052 (also in the HA sidebar) |
+
+## Rules
+
+1. **Local control only.** No cloud integrations at runtime. If a device can
+   be made local (custom firmware, swapped WiFi module, wiring an ESP32 into a
+   serial/Modbus port), we do it. Exception: the Tesla uses the Fleet API.
+2. A cloud account may be used **once, for setup**, never on a recurring basis.
+3. **Before reverse engineering anything, look for an existing integration,
+   HACS component or ESPHome recipe.**
+4. **Everything is in git.** No credentials in git: they live in `.secrets/`
+   on the deploying machine.
+5. **Secure and updatable.** Images are pinned by version and digest, and
+   Dependabot proposes updates that CI validates.
+
+## Layout
+
+```
+compose.yaml            the stack: homeassistant + esphome (host network)
+homeassistant/          HA config dir (/config)
+  configuration.yaml      core config, explicit integration list (no cloud)
+  packages/               code-managed config, one file per topic
+  automations.yaml …      UI-editable; see "UI edits"
+esphome/                one <device>.yaml per device
+  common/base.yaml        shared: encrypted API, OTA password, WiFi, fallback AP
+scripts/                deploy, checks, secrets, flashing
+docs/devices.md         devices and their local-control plan
+site/                   public web folder (GitHub Pages, car.anothercoffeefor.me): Tesla key
+```
+
+## Deploying
+
+From this machine (needs docker, jq, and key-based ssh to the NAS):
+
+```sh
+git commit … && git push
+scripts/deploy.sh
+```
+
+`scripts/deploy.sh` runs these steps:
+
+1. Stages the committed files plus the secrets from `.secrets/`.
+2. Validates them with the exact images `compose.yaml` pins.
+3. Ships them over ssh. A throwaway root container on the NAS applies them,
+   since HA's config dir is root-owned.
+4. Runs `docker compose up`, and restarts HA if its config changed.
+5. Waits for HA to answer.
+6. Applies `homeassistant/http.yaml` (HTTP server settings) through HA's API.
+
+It only ever writes files tracked here. HA runtime state (`.storage/`, the
+database, backups) is never touched. Flags: `--dirty` deploys uncommitted
+changes (for trying things out); `--force` overwrites edits made on the NAS.
+
+GitHub Actions only **validates** every push and PR (`.github/workflows/`),
+with dummy secrets. It never touches the NAS.
+
+Validate locally:
+
+```sh
+scripts/check-homeassistant.sh
+scripts/check-esphome.sh                     # config validation, fast
+scripts/check-esphome.sh --compile <device>  # full build, slow
+```
+
+## UI edits
+
+Integrations (Shelly, Tesla Fleet, ESPHome devices, …) are configured in the
+UI. They are config entries holding credentials, stored in `.storage/`. Those
+are covered by HA backups, not git.
+
+Automations, scripts and scenes can be edited in the UI. They are written to
+`automations.yaml` / `scripts.yaml` / `scenes.yaml`, which **are** tracked.
+The deploy notices when a tracked file was changed on the NAS and refuses to
+overwrite it. To bring the edits into git:
+
+```sh
+scripts/pull-from-nas.sh && git diff && git commit -am "…"
+```
+
+Prefer writing anything non-trivial as a package in `homeassistant/packages/`.
+
+## Secrets
+
+All secrets live in `.secrets/` (gitignored) on the deploying machine.
+
+| File | Contents |
+|---|---|
+| `.secrets/homeassistant.yaml` | HA `secrets.yaml`: home location, Shelly login |
+| `.secrets/esphome.yaml` | WiFi, OTA password, per-device API keys |
+| `.secrets/stack.env` | compose `.env`: ESPHome dashboard password |
+| `.secrets/ha-owner.txt` | HA owner login created during setup |
+| `.secrets/devices.env` | device logins (Shelly EM web UI) |
+| `.secrets/ha-token` | HA long-lived access token, used by the deploy for HTTP settings |
+
+`scripts/init-secrets.sh` creates or extends them from the
+`secrets.example.yaml` templates, generating random values where it can.
+Every key used with `!secret` must be in the matching template, because CI
+validates with those dummy values.
+
+**Back up `.secrets/` in a password manager.** It exists only on this
+machine (and, deployed, on the NAS).
+
+## HTTP settings and the deploy token
+
+Since 2026.x, HA ignores an `http:` block in `configuration.yaml` (it only
+imports it once). The HTTP server settings (IP bans, reverse proxy) live in
+`homeassistant/http.yaml` instead, and the deploy applies them through HA's
+API:
+
+- HA restarts with the new settings as a trial.
+- The deploy confirms them once HA answers. If HA never comes back, HA
+  reverts on its own after 5 minutes.
+
+The deploy needs an admin token for this:
+
+1. In HA, go to *Profile → Security → Long-lived access tokens → Create
+   token*.
+2. Save it with `(umask 077; cat > .secrets/ha-token)`, paste the token,
+   then press Ctrl-D.
+
+Without the token, the deploy skips this step and warns.
+
+## Reverse proxy
+
+HA uses host networking (it needs it for discovery and the Shelly's UDP
+pushes), so it listens directly on the NAS's port 8123. Point the proxy at
+`http://192.168.1.181:8123`, or at `127.0.0.1:8123` if it runs on the NAS.
+
+- The proxy must pass WebSocket upgrades.
+- HA only accepts proxied requests from `trusted_proxies` in
+  `homeassistant/http.yaml`: localhost and the docker networks. Add your
+  proxy's IP if it runs elsewhere. The rest get a 400.
+- Set `external_url` (next to `internal_url` in `configuration.yaml`).
+- The sidebar ESPHome panel is an `http://` iframe, so browsers block it on
+  an HTTPS page. Proxy ESPHome too, or open :6052 directly.
+
+## Adding an ESPHome device
+
+1. Create `esphome/<name>.yaml` including `common/base.yaml` (see the comment
+   in it). `name` is the device's hostname: never change it after deploying.
+2. Add `api_key_<name>` to `esphome/secrets.example.yaml`, then run
+   `scripts/init-secrets.sh`.
+3. Commit, push, `scripts/deploy.sh`.
+4. Flash it:
+   - The first time, over USB: compile it, then flash the `.bin` with
+     web.esphome.io.
+   - After that, OTA from here with `scripts/flash-esphome.sh <name>`.
+5. HA discovers it. Adopt it with the device's API key.
+
+## Updates
+
+- **Home Assistant / ESPHome**: once a release has settled for a few days,
+  Dependabot opens a PR and CI checks the config against the new version.
+  Read the release notes for breaking changes, merge, pull, and run
+  `scripts/deploy.sh`.
+- **Roll back** with `git revert` and redeploy. HA refuses to start on a
+  database from a newer version; if that happens, restore a backup.
+- **DSM**: keep auto-updates on for security fixes.
+
+## Security notes
+
+- This repo is public: never commit anything from `.secrets/`. The deploy
+  only reads secrets from there, and `.gitignore` excludes it.
+
+- No ports are forwarded. Use Tailscale (already on the NAS) for remote
+  access, or your reverse proxy.
+- HA bans IPs after 5 failed logins and is not in `default_config` mode:
+  `cloud`, `homeassistant_alerts` and `analytics` are not loaded.
+- ESPHome's dashboard has its own login. Every ESPHome device uses an
+  encrypted API and a password-protected OTA, with no unauthenticated
+  `web_server` or improv provisioning.
+- Containers run with `no-new-privileges` and without `privileged`.
+- On the NAS, secrets are root-only (`.env` is owned by the NAS user so its
+  `docker compose` can read it).

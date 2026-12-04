@@ -1,0 +1,43 @@
+# The Home Assistant stack that runs on the NAS (deployed to /volume2/docker/eltaller).
+#
+# Images are pinned by tag AND digest. Dependabot opens a PR for each new
+# release; CI validates the config against the new image before it can merge.
+name: eltaller
+
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.11.3@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847
+    container_name: homeassistant
+    # Host networking is needed for local discovery (mDNS/zeroconf for ESPHome
+    # and Shelly, SSDP) and for Shelly Gen1 CoIoT push updates on udp/5683.
+    network_mode: host
+    restart: unless-stopped
+    # No `privileged`: nothing here needs USB/Bluetooth/dbus from the host.
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: Europe/Madrid
+    volumes:
+      - ./homeassistant:/config
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8123/manifest.json"]
+      interval: 30s
+      timeout: 10s
+      start_period: 120s
+      retries: 3
+
+  esphome:
+    image: ghcr.io/esphome/esphome:2026.11.2@sha256:1898bdecfa289519a5a345178f33a10b9d90fee0600d85349660733098bd1e70
+    container_name: esphome
+    # Host networking: mDNS device status and OTA uploads to devices on the LAN.
+    network_mode: host
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: Europe/Madrid
+      # Dashboard login. Without it anyone on the LAN could reflash devices.
+      USERNAME: admin
+      PASSWORD: ${ESPHOME_DASHBOARD_PASSWORD:?set in .env (rendered from .secrets/stack.env by scripts/deploy.sh)}
+    volumes:
+      - ./esphome:/config
