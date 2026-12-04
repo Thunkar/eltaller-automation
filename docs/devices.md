@@ -71,7 +71,18 @@ Local fallback if the API ever goes away: an ESP32 next to the car running
 controls charging over Bluetooth, and only the car adapter section would
 change.
 
-## Heat pump: Kosner + iLetComfort 🔧❓
+## Studio ceiling fan and light (ESPHome `studio`) 🔧
+
+`esphome/studio.yaml`. A NodeMCU v2 (ESP8266) with a 433 MHz transmitter
+replays the codes cloned from the fan's remote: light toggle, fan off and
+speeds 1-6. The file header lists the codes.
+
+- The remote is one-way, so HA shows the state it last commanded, not the
+  fan's real state.
+- Planned: a smart wall switch reports to HA as a sensor. It doesn't cut the
+  fan's power.
+
+## Heat pump: Kosner Aquaris MD 12 Integra + iLetComfort 🔧❓
 
 iLetComfort is a Midea OEM app running on Midea's "Dollin" cloud. Kosner units
 paired with it are reported to be Midea M-Thermal heat pumps with a
@@ -88,7 +99,8 @@ paired with it are reported to be Midea M-Thermal heat pumps with a
   - Core Midea integration: needs a Midea cloud key and is reported not to
     decode these units.
 - ❓ Before buying hardware, check:
-  - The outdoor unit's rating-plate model.
+  - The outdoor unit's rating-plate model. The model is a Kosner Aquaris
+    MD 12 Integra; the plate should confirm the Midea model behind it.
   - The wired controller's back label, which should read `KJRH-120F/…`. If it
     reads `KDA-120`, the unit is the newer Aquaris D HT and
     [eibidia/kosner-aerotermia-esphome](https://github.com/eibidia/kosner-aerotermia-esphome)

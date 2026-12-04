@@ -1,0 +1,135 @@
+# Studio ceiling fan and light, driven by replaying the fan's 433 MHz remote.
+#
+# Hardware: NodeMCU v2 (ESP8266) with a 433 MHz transmitter on D1 (GPIO5).
+#
+# The codes were cloned from the remote (rc-switch, 24 bits, 330 us pulses):
+#   0xD66601        fan off
+#   0xD66602        light toggle (the remote has no separate on and off)
+#   0xD66603-08     fan speed 1-6 (0xD66602 + speed), also turns the fan on
+#
+# Codes go through a queue: the fan misses codes sent back to back, so the
+# queue waits "Command delay" between codes, and sends each one 4 times.
+#
+# The remote is one-way, so the device can't read the fan's real state. After
+# a reboot it assumes the light and fan are off, and sends nothing.
+substitutions:
+  name: studio
+  friendly_name: Studio
+  api_key: !secret api_key_studio
+
+packages:
+  base: !include common/base.yaml
+
+esp8266:
+  board: nodemcuv2
+
+globals:
+  - id: rf_queue
+    type: std::vector<uint32_t>
+  - id: light_is_on
+    type: bool
+    initial_value: "false"
+
+number:
+  - platform: template
+    id: queue_delay
+    name: Command delay
+    icon: mdi:clock-fast
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: 1000
+    min_value: 10
+    max_value: 1000
+    step: 50
+    unit_of_measurement: ms
+    mode: box
+
+script:
+  # Adds a code to the queue and starts the sender if it's idle.
+  - id: send_rf
+    mode: queued
+    parameters:
+      code: int
+    then:
+      - lambda: id(rf_queue).push_back(code);
+      - if:
+          condition:
+            not:
+              script.is_running: rf_sender
+          then:
+            - script.execute: rf_sender
+
+  - id: rf_sender
+    mode: single
+    then:
+      - while:
+          condition:
+            lambda: return !id(rf_queue).empty();
+          then:
+            - remote_transmitter.transmit_rc_switch_raw:
+                code: !lambda |-
+                  uint32_t code = id(rf_queue).front();
+                  id(rf_queue).erase(id(rf_queue).begin());
+                  std::string bits;
+                  for (int i = 23; i >= 0; i--) bits += ((code >> i) & 1) ? '1' : '0';
+                  return bits;
+                protocol:
+                  pulse_length: 330
+                  sync: [1, 31]
+                  zero: [1, 3]
+                  one: [3, 1]
+                  inverted: false
+                repeat:
+                  times: 4
+                  wait_time: 0us
+            - delay: !lambda return id(queue_delay).state;
+
+remote_transmitter:
+  pin: GPIO5 # D1
+  carrier_duty_percent: 100% # 433 MHz OOK: no carrier
+
+output:
+  # The light code is a toggle, so send it only when the state changes.
+  - platform: template
+    id: light_output
+    type: binary
+    write_action:
+      - if:
+          condition:
+            lambda: return state != id(light_is_on);
+          then:
+            - lambda: id(light_is_on) = state;
+            - script.execute:
+                id: send_rf
+                code: 0xD66602
+
+light:
+  - platform: binary
+    id: ceiling_light
+    name: Ceiling light
+    output: light_output
+    restore_mode: ALWAYS_OFF
+
+fan:
+  - platform: template
+    id: ceiling_fan
+    name: Ceiling fan
+    speed_count: 6
+    restore_mode: ALWAYS_OFF
+    on_turn_off:
+      - script.execute:
+          id: send_rf
+          code: 0xD66601
+    on_turn_on:
+      - script.execute:
+          id: send_rf
+          code: !lambda return 0xD66602 + id(ceiling_fan).speed;
+    on_speed_set:
+      - if:
+          condition:
+            lambda: return id(ceiling_fan).state;
+          then:
+            - script.execute:
+                id: send_rf
+                code: !lambda return 0xD66602 + id(ceiling_fan).speed;
