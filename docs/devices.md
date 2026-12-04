@@ -71,11 +71,17 @@ Local fallback if the API ever goes away: an ESP32 next to the car running
 controls charging over Bluetooth, and only the car adapter section would
 change.
 
-## Studio ceiling fan and light (ESPHome `studio`) 🔧
+## Studio ceiling fan and light (ESPHome `studio`) ✅
 
-`esphome/studio.yaml`. A NodeMCU v2 (ESP8266) with a 433 MHz transmitter
-replays the codes cloned from the fan's remote: light toggle, fan off and
-speeds 1-6. The file header lists the codes.
+`esphome/studio.yaml`. A NodeMCU v2 (ESP8266, MAC C8C9A369B32B) with a
+433 MHz transmitter replays the codes cloned from the fan's remote: light
+toggle, fan off and speeds 1-6. The file header lists the codes.
+
+- Moved to the new WiFi through its old fallback hotspot, then updated over
+  the air. Added to HA on 2026-12-04 as `light.studio_ceiling_light` and
+  `fan.studio_ceiling_fan`.
+- 🔧 Router: give it a DHCP reservation (it's at 192.168.1.15). HA finds it
+  by name, so this is optional.
 
 - The remote is one-way, so HA shows the state it last commanded, not the
   fan's real state.

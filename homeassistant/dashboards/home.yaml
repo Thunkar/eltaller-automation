@@ -93,6 +93,24 @@ views:
       - type: grid
         cards:
           - type: heading
+            heading: Studio
+            icon: mdi:ceiling-fan-light
+          # Driven by the fan's 433 MHz remote, so these show the last command,
+          # not the fan's real state.
+          - type: tile
+            entity: light.studio_ceiling_light
+            name: Ceiling light
+          - type: tile
+            entity: fan.studio_ceiling_fan
+            name: Ceiling fan
+            features:
+              - type: fan-speed
+            grid_options:
+              columns: 12
+
+      - type: grid
+        cards:
+          - type: heading
             heading: Energy
             icon: mdi:lightning-bolt
           - type: statistics-graph
