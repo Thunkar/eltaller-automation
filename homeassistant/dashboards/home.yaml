@@ -1,137 +1,136 @@
+# Main dashboard ("Overview"), exported from HA by scripts/dashboard.sh pull
+# (also run by scripts/pull-from-nas.sh). Edit it in the HA UI, not here: HA
+# keeps the live copy in .storage, and this file is its history in git.
+# `scripts/dashboard.sh push` loads this file back into HA, e.g. to restore.
 title: El Taller
 views:
-  - title: Home
-    path: home
-    icon: mdi:home-lightning-bolt-outline
-    type: sections
-    max_columns: 3
-    sections:
-      - type: grid
-        cards:
-          - type: heading
-            heading: Power
-            icon: mdi:transmission-tower
-          - type: gauge
-            entity: sensor.grid_power
-            name: Grid (limit 5,400 W)
-            unit: W
-            min: 0
-            max: 6500
-            needle: true
-            segments:
-              - from: 0
-                color: var(--success-color)
-              - from: 4500
-                color: var(--warning-color)
-              - from: 5400
-                color: var(--error-color)
-            grid_options:
-              columns: 12
-          - type: tile
-            entity: sensor.grid_headroom
-            name: Headroom
-            icon: mdi:gauge
-          - type: tile
-            entity: sensor.house_power
-            name: House
-            icon: mdi:home-lightning-bolt
-          - type: tile
-            entity: sensor.ev_charging_power
-            name: EV (estimated)
-            icon: mdi:car-electric
-          - type: tile
-            entity: sensor.shelly_em_channel_1_voltage
-            name: Voltage
-          - type: history-graph
-            title: Last 6 hours
-            hours_to_show: 6
-            entities:
-              - entity: sensor.shelly_em_channel_1_power
-                name: Grid
-              - entity: sensor.ev_charging_power
-                name: EV
-            grid_options:
-              columns: 12
-
-      - type: grid
-        cards:
-          - type: heading
-            heading: Tesla
-            icon: mdi:car-electric
-          - type: tile
-            entity: input_boolean.ev_smart_charging
-            name: Smart charging
-          - type: tile
-            entity: sensor.model_3_charging
-            name: Status
-          - type: tile
-            entity: sensor.model_3_battery_level
-            name: Battery
-          - type: tile
-            entity: number.model_3_charge_limit
-            name: Charge limit
-          - type: tile
-            entity: input_number.ev_commanded_current
-            name: Current set by balancer
-          - type: tile
-            entity: input_boolean.ev_paused_by_balancer
-            name: Paused by balancer
-            icon_tap_action:
-              action: none
-          - type: tile
-            entity: binary_sensor.ev_plugged_in
-            name: Plugged in
-          - type: tile
-            entity: sensor.model_3_battery_range
-            name: Range
-
-      - type: grid
-        cards:
-          - type: heading
-            heading: Studio
-            icon: mdi:ceiling-fan-light
-          # Driven by the fan's 433 MHz remote, so these show the last command,
-          # not the fan's real state.
-          - type: tile
-            entity: light.studio_ceiling_light
-            name: Ceiling light
-          - type: tile
-            entity: fan.studio_ceiling_fan
-            name: Ceiling fan
-            features:
-              - type: fan-speed
-            grid_options:
-              columns: 12
-
-      - type: grid
-        cards:
-          - type: heading
-            heading: Energy
-            icon: mdi:lightning-bolt
-          - type: statistics-graph
-            title: Daily energy (kWh)
-            chart_type: bar
-            period: day
-            days_to_show: 14
-            stat_types:
-              - change
-            entities:
-              - entity: sensor.shelly_em_channel_1_energy
-                name: Grid (whole house)
-              - entity: sensor.ev_charging_energy
-                name: EV
-            grid_options:
-              columns: 12
-          - type: statistics-graph
-            title: Power, last 7 days (hourly mean)
-            chart_type: line
-            period: hour
-            days_to_show: 7
-            stat_types:
-              - mean
-              - max
-            entities:
-              - entity: sensor.shelly_em_channel_1_power
-                name: Grid
-            grid_options:
-              columns: 12
+- title: Home
+  path: home
+  icon: mdi:home-lightning-bolt-outline
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Power
+      icon: mdi:transmission-tower
+    - type: gauge
+      entity: sensor.grid_power
+      name: Grid (limit 5,400 W)
+      unit: W
+      min: 0
+      max: 6500
+      needle: true
+      segments:
+      - from: 0
+        color: var(--success-color)
+      - from: 4500
+        color: var(--warning-color)
+      - from: 5400
+        color: var(--error-color)
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: sensor.grid_headroom
+      name: Headroom
+      icon: mdi:gauge
+    - type: tile
+      entity: sensor.house_power
+      name: House
+      icon: mdi:home-lightning-bolt
+    - type: tile
+      entity: sensor.ev_charging_power
+      name: EV (estimated)
+      icon: mdi:car-electric
+    - type: tile
+      entity: sensor.shelly_em_channel_1_voltage
+      name: Voltage
+    - type: history-graph
+      title: Last 6 hours
+      hours_to_show: 6
+      entities:
+      - entity: sensor.shelly_em_channel_1_power
+        name: Grid
+      - entity: sensor.ev_charging_power
+        name: EV
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Tesla
+      icon: mdi:car-electric
+    - type: tile
+      entity: input_boolean.ev_smart_charging
+      name: Smart charging
+    - type: tile
+      entity: sensor.model_3_charging
+      name: Status
+    - type: tile
+      entity: sensor.model_3_battery_level
+      name: Battery
+    - type: tile
+      entity: number.model_3_charge_limit
+      name: Charge limit
+    - type: tile
+      entity: input_number.ev_commanded_current
+      name: Current set by balancer
+    - type: tile
+      entity: input_boolean.ev_paused_by_balancer
+      name: Paused by balancer
+      icon_tap_action:
+        action: none
+    - type: tile
+      entity: binary_sensor.ev_plugged_in
+      name: Plugged in
+    - type: tile
+      entity: sensor.model_3_battery_range
+      name: Range
+  - type: grid
+    cards:
+    - type: heading
+      heading: Studio
+      icon: mdi:ceiling-fan-light
+    - type: tile
+      entity: light.studio_ceiling_light
+      name: Ceiling light
+    - type: tile
+      entity: fan.studio_ceiling_fan
+      name: Ceiling fan
+      features:
+      - type: fan-speed
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Energy
+      icon: mdi:lightning-bolt
+    - type: statistics-graph
+      title: Daily energy (kWh)
+      chart_type: bar
+      period: day
+      days_to_show: 14
+      stat_types:
+      - change
+      entities:
+      - entity: sensor.shelly_em_channel_1_energy
+        name: Grid (whole house)
+      - entity: sensor.ev_charging_energy
+        name: EV
+      grid_options:
+        columns: 12
+    - type: statistics-graph
+      title: Power, last 7 days (hourly mean)
+      chart_type: line
+      period: hour
+      days_to_show: 7
+      stat_types:
+      - mean
+      - max
+      entities:
+      - entity: sensor.shelly_em_channel_1_power
+        name: Grid
+      grid_options:
+        columns: 12

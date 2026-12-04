@@ -19,7 +19,6 @@ import aiohttp
 import yaml
 
 URL = "http://127.0.0.1:8123/api/websocket"
-URL_PATH = "lovelace"
 HEADER = """\
 # Main dashboard ("Overview"), exported from HA by scripts/dashboard.sh pull
 # (also run by scripts/pull-from-nas.sh). Edit it in the HA UI, not here: HA
@@ -45,7 +44,9 @@ async def main(action: str) -> None:
             sys.exit("authentication failed: check .secrets/ha-token")
 
         if action == "export":
-            msg = await call(ws, 1, {"type": "lovelace/config", "url_path": URL_PATH})
+            # No url_path: HA picks the main dashboard, whether it's the
+            # built-in default or a migrated "lovelace" dashboard entry.
+            msg = await call(ws, 1, {"type": "lovelace/config"})
             if not msg["success"]:
                 sys.exit(f"export failed: {msg['error']}")
             print(HEADER + yaml.safe_dump(
@@ -53,18 +54,7 @@ async def main(action: str) -> None:
             return
 
         config = yaml.safe_load(sys.stdin.read())
-        dashboards = await call(ws, 1, {"type": "lovelace/dashboards/list"})
-        if not any(d["url_path"] == URL_PATH for d in dashboards["result"]):
-            msg = await call(ws, 2, {
-                "type": "lovelace/dashboards/create", "url_path": URL_PATH,
-                "allow_single_word": True, "title": "Overview",
-                "icon": "mdi:view-dashboard", "show_in_sidebar": True,
-                "require_admin": False,
-            })
-            if not msg["success"]:
-                sys.exit(f"creating the dashboard failed: {msg['error']}")
-        msg = await call(ws, 3, {
-            "type": "lovelace/config/save", "url_path": URL_PATH, "config": config})
+        msg = await call(ws, 1, {"type": "lovelace/config/save", "config": config})
         if not msg["success"]:
             sys.exit(f"import failed: {msg['error']}")
         print("imported")

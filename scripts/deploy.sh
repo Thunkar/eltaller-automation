@@ -62,7 +62,10 @@ stage="$work/stage"
 tree="$stage/tree"
 mkdir -p "$tree"
 log "staging $(git rev-parse --short HEAD)$([[ $dirty == 1 ]] && echo ' + local changes')"
-git ls-files -co --exclude-standard homeassistant esphome compose.yaml | tar -cT - | tar -x -C "$tree"
+# dashboards/home.yaml is only an export of the UI-edited main dashboard (see
+# scripts/dashboard.sh). HA doesn't read it, so it would only cause restarts.
+git ls-files -co --exclude-standard homeassistant esphome compose.yaml \
+  ':!homeassistant/dashboards/home.yaml' | tar -cT - | tar -x -C "$tree"
 rm -f "$tree"/{homeassistant,esphome}/secrets.example.yaml
 install -m 600 .secrets/homeassistant.yaml "$tree/homeassistant/secrets.yaml"
 install -m 600 .secrets/esphome.yaml "$tree/esphome/secrets.yaml"
