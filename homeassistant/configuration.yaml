@@ -67,6 +67,14 @@ scene: !include scenes.yaml
 
 lovelace:
   dashboards:
+    # The main dashboard (replaces the auto-generated Overview).
+    lovelace:
+      mode: yaml
+      filename: dashboards/home.yaml
+      title: Overview
+      icon: mdi:view-dashboard
+      show_in_sidebar: true
+      require_admin: false
     esphome-dashboard:
       mode: yaml
       filename: dashboards/esphome.yaml

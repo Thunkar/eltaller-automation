@@ -29,6 +29,7 @@ homeassistant/          HA config dir (/config)
   configuration.yaml      core config, explicit integration list (no cloud)
   packages/               code-managed config, one file per topic
   automations.yaml …      UI-editable; see "UI edits"
+  dashboards/             YAML dashboards; home.yaml is the main Overview
 esphome/                one <device>.yaml per device
   common/base.yaml        shared: encrypted API, OTA password, WiFi, fallback AP
 scripts/                deploy, checks, secrets, flashing

@@ -76,6 +76,43 @@ template:
         state: "{{ states('sensor.grid_power_limit') | float - states('sensor.grid_power') | float }}"
         availability: "{{ has_value('sensor.grid_power') }}"
 
+# Phone alert when the house stays over the contracted power. It goes to every
+# phone with the HA companion app, so no device name is needed here. The
+# 10 s delay ignores motor start-up spikes and the EV balancer's own
+# corrections. The 5 min delay at the end limits it to one alert per 5 min.
+automation:
+  - id: grid_over_limit_alert
+    alias: Alert when grid power is over the limit
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.grid_power
+        above: sensor.grid_power_limit
+        for:
+          seconds: 10
+    variables:
+      phones: "{{ integration_entities('mobile_app') | select('match', 'notify\\.') | list }}"
+    conditions:
+      - condition: template
+        value_template: "{{ phones | count > 0 }}"
+    actions:
+      - action: notify.send_message
+        target:
+          entity_id: "{{ phones }}"
+        data:
+          title: Power over the limit
+          message: >-
+            Grid at {{ states('sensor.grid_power') | float(0) | round(0) | int }} W
+            (limit {{ states('sensor.grid_power_limit') }} W).
+            {% if is_state('binary_sensor.ev_charging', 'on') -%}
+            The EV is charging at {{ states('input_number.ev_commanded_current') | int(0) }} A.
+            {%- else -%}
+            The EV is not charging.
+            {%- endif %}
+      - delay:
+          minutes: 5
+
 # The 2 s sensors would add ~40k rows/day each to the database. History comes
 # from the 15 s Shelly sensors instead.
 recorder:

@@ -19,9 +19,12 @@ house mains; channel 2 has no clamp.
   `sensor.grid_headroom`.
 - 🔧 Router: give it a DHCP reservation for 192.168.1.4. The 2 s poll uses
   that IP.
-- 🔧 Energy dashboard: *Settings → Dashboards → Energy*, grid consumption =
-  `sensor.shelly_em_channel_1_energy`. This setting is UI-only and is stored
-  in `.storage`.
+- Energy dashboard: grid consumption is `sensor.shelly_em_channel_1_energy`
+  (power `sensor.shelly_em_channel_1_power`). The EV is an individual device,
+  `sensor.ev_charging_energy`. HA stores these settings in `.storage`, not
+  git. Change them in *Settings → Dashboards → Energy*.
+- Phone alert: `grid_over_limit_alert` (in `packages/energy.yaml`) notifies
+  every companion-app phone when the grid stays above 5,400 W for 10 s.
 
 ## EV: Tesla, charged within the 5.4 kW limit ✅
 
