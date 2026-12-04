@@ -29,7 +29,8 @@ homeassistant/          HA config dir (/config)
   configuration.yaml      core config, explicit integration list (no cloud)
   packages/               code-managed config, one file per topic
   automations.yaml …      UI-editable; see "UI edits"
-  dashboards/             YAML dashboards; home.yaml is the main Overview
+  dashboards/             YAML dashboards, plus home.yaml: an export of the
+                          UI-edited main dashboard (scripts/dashboard.sh)
 esphome/                one <device>.yaml per device
   common/base.yaml        shared: encrypted API and OTA, WiFi, fallback AP
 scripts/                deploy, checks, secrets, flashing
@@ -87,6 +88,13 @@ scripts/pull-from-nas.sh && git diff && git commit -am "…"
 ```
 
 Prefer writing anything non-trivial as a package in `homeassistant/packages/`.
+
+The main dashboard (Overview) is also edited in the UI, including its raw
+YAML (*Edit dashboard → ⋮ → Raw configuration editor*). HA stores it in
+`.storage`, so the deploy never touches it. `scripts/pull-from-nas.sh` exports
+it to `homeassistant/dashboards/home.yaml`; commit that to keep its history.
+`scripts/dashboard.sh push` loads the repo copy back into HA, for example to
+restore it.
 
 ## Secrets
 

@@ -65,16 +65,10 @@ automation: !include automations.yaml
 script: !include scripts.yaml
 scene: !include scenes.yaml
 
+# The main dashboard ("Overview") is edited in the UI and stored in .storage;
+# scripts/dashboard.sh keeps a copy in dashboards/home.yaml.
 lovelace:
   dashboards:
-    # The main dashboard (replaces the auto-generated Overview).
-    lovelace:
-      mode: yaml
-      filename: dashboards/home.yaml
-      title: Overview
-      icon: mdi:view-dashboard
-      show_in_sidebar: true
-      require_admin: false
     esphome-dashboard:
       mode: yaml
       filename: dashboards/esphome.yaml
