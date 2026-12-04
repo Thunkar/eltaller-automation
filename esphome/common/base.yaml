@@ -9,7 +9,7 @@
 #
 # Security baseline:
 #   - Native API encrypted with a per-device key (HA asks for it when adopting).
-#   - OTA uploads require a password.
+#   - OTA uploads are encrypted and authenticated with the same API key.
 #   - No web_server / improv provisioning (both unauthenticated).
 #   - Fallback AP (when WiFi is down) is password protected, for recovery.
 
@@ -25,7 +25,7 @@ api:
 
 ota:
   - platform: esphome
-    password: !secret ota_password
+    encryption: {} # reuses the api key
 
 wifi:
   ssid: !secret wifi_ssid

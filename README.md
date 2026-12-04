@@ -31,7 +31,7 @@ homeassistant/          HA config dir (/config)
   automations.yaml …      UI-editable; see "UI edits"
   dashboards/             YAML dashboards; home.yaml is the main Overview
 esphome/                one <device>.yaml per device
-  common/base.yaml        shared: encrypted API, OTA password, WiFi, fallback AP
+  common/base.yaml        shared: encrypted API and OTA, WiFi, fallback AP
 scripts/                deploy, checks, secrets, flashing
 docs/devices.md         devices and their local-control plan
 site/                   public web folder (GitHub Pages, car.anothercoffeefor.me): Tesla key
@@ -95,7 +95,7 @@ All secrets live in `.secrets/` (gitignored) on the deploying machine.
 | File | Contents |
 |---|---|
 | `.secrets/homeassistant.yaml` | HA `secrets.yaml`: home location, Shelly login |
-| `.secrets/esphome.yaml` | WiFi, OTA password, per-device API keys |
+| `.secrets/esphome.yaml` | WiFi, fallback AP password, per-device API keys (also used for OTA) |
 | `.secrets/stack.env` | compose `.env`: ESPHome dashboard password |
 | `.secrets/ha-owner.txt` | HA owner login created during setup |
 | `.secrets/devices.env` | device logins (Shelly EM web UI) |
@@ -176,8 +176,8 @@ pushes), so it listens directly on the NAS's port 8123. Point the proxy at
 - HA bans IPs after 5 failed logins and is not in `default_config` mode:
   `cloud`, `homeassistant_alerts` and `analytics` are not loaded.
 - ESPHome's dashboard has its own login. Every ESPHome device uses an
-  encrypted API and a password-protected OTA, with no unauthenticated
-  `web_server` or improv provisioning.
+  encrypted API, and OTA updates encrypted with the same per-device key.
+  There is no unauthenticated `web_server` or improv provisioning.
 - Containers run with `no-new-privileges` and without `privileged`.
 - On the NAS, secrets are root-only (`.env` is owned by the NAS user so its
   `docker compose` can read it).

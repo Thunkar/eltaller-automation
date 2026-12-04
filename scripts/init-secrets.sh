@@ -7,7 +7,8 @@
 #   scripts/init-secrets.sh && $EDITOR .secrets/*   # then scripts/deploy.sh
 #
 # .secrets/ exists only on this machine: back it up in your password manager.
-# Losing ota_password means reflashing devices over USB.
+# Losing a device's api_key_<name> means reflashing it over USB: the key also
+# authenticates its OTA updates.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .secrets
@@ -24,7 +25,7 @@ fill() {
     grep -qE "^$key:" "$target" && continue
     case "$key" in
       api_key_*) value="$(openssl rand -base64 32)" ;;
-      ota_password | fallback_ap_password) value="$(rand 24)" ;;
+      fallback_ap_password) value="$(rand 24)" ;;
       wifi_ssid | wifi_password) value="CHANGE_ME" ;;
       *) value="$(sed -nE "s/^$key:[[:space:]]*//p" "$template")" ;;
     esac
