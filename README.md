@@ -140,8 +140,11 @@ pushes), so it listens directly on the NAS's port 8123. Point the proxy at
   `homeassistant/http.yaml`: localhost and the docker networks. Add your
   proxy's IP if it runs elsewhere. The rest get a 400.
 - Set `external_url` (next to `internal_url` in `configuration.yaml`).
-- The sidebar ESPHome panel is an `http://` iframe, so browsers block it on
-  an HTTPS page. Proxy ESPHome too, or open :6052 directly.
+- The sidebar ESPHome panel is an iframe, and browsers block an `http://`
+  iframe on an HTTPS page. Proxy ESPHome (`http://127.0.0.1:6052`) on its
+  own hostname, with WebSocket upgrades, and put that `https://` URL in
+  `esphome_dashboard_url` in `.secrets/homeassistant.yaml`. Limit that proxy
+  entry to the LAN and Tailscale: the ESPHome login has no IP bans.
 
 ## Adding an ESPHome device
 

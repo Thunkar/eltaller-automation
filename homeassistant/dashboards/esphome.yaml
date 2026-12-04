@@ -1,13 +1,14 @@
 # Puts the ESPHome dashboard (separate container on the same NAS) in the HA
 # sidebar. It has its own login (ESPHOME_DASHBOARD_PASSWORD).
 #
-# This works when HA is opened over plain http on the LAN. Over HTTPS the
-# browser blocks the http iframe as mixed content; open :6052 directly then.
+# The URL is a secret so the public repo doesn't name the reverse proxy host.
+# Use the HTTPS proxy URL: an https:// iframe loads on both http and https
+# HA pages, but browsers block an http:// one on an https page.
 views:
   - title: ESPHome
     path: esphome
     panel: true
     cards:
       - type: iframe
-        url: http://192.168.1.181:6052
+        url: !secret esphome_dashboard_url
         aspect_ratio: "100%"
