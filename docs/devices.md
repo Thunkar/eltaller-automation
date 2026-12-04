@@ -23,10 +23,14 @@ house mains; channel 2 has no clamp.
   `sensor.shelly_em_channel_1_energy`. This setting is UI-only and is stored
   in `.storage`.
 
-## EV: Tesla, charged within the 5.4 kW limit 🔧
+## EV: Tesla, charged within the 5.4 kW limit ✅
 
 The logic lives in `homeassistant/packages/ev_charging.yaml`. Control goes
 through the core **Tesla Fleet** integration (cloud API, accepted for the car).
+
+- Config entry made 2026-12-04. The car is "Model 3", so its entities are
+  `model_3_*`.
+- The car reports 16 A as its maximum charging current.
 
 Setup (one time):
 

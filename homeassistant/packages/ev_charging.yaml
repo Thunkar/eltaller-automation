@@ -27,21 +27,21 @@
 #   2. Control logic: the automation, which only uses ev_* and grid_* names.
 
 # --- 1. Car adapter (core `tesla_fleet` integration) ------------------------
-# TODO(tesla): entity IDs are placeholders for a vehicle named "tesla". Once
-# the Tesla Fleet integration is set up, fix them to the real ones.
+# The Tesla Fleet integration names the car "Model 3", so its entities are
+# model_3_*.
 template:
   - binary_sensor:
       - name: EV plugged in
         unique_id: ev_plugged_in
         device_class: plug
-        state: "{{ is_state('binary_sensor.tesla_charge_cable', 'on') }}"
-        availability: "{{ has_value('binary_sensor.tesla_charge_cable') }}"
+        state: "{{ is_state('binary_sensor.model_3_charge_cable', 'on') }}"
+        availability: "{{ has_value('binary_sensor.model_3_charge_cable') }}"
 
       - name: EV charging
         unique_id: ev_charging
         device_class: battery_charging
-        state: "{{ states('sensor.tesla_charging') in ['charging', 'starting'] }}"
-        availability: "{{ has_value('sensor.tesla_charging') }}"
+        state: "{{ states('sensor.model_3_charging') in ['charging', 'starting'] }}"
+        availability: "{{ has_value('sensor.model_3_charging') }}"
 
   - sensor:
       # Estimated from what we commanded (see header), not reported by the car.
@@ -77,7 +77,7 @@ script:
           number: { min: 0, max: 32, unit_of_measurement: A }
     sequence:
       - action: number.set_value
-        target: { entity_id: number.tesla_charge_current }
+        target: { entity_id: number.model_3_charge_current }
         data: { value: "{{ amps | int }}" }
       - action: input_number.set_value
         target: { entity_id: input_number.ev_commanded_current }
@@ -87,13 +87,13 @@ script:
     alias: EV start charging
     sequence:
       - action: switch.turn_on
-        target: { entity_id: switch.tesla_charge }
+        target: { entity_id: switch.model_3_charge }
 
   ev_stop_charging:
     alias: EV stop charging
     sequence:
       - action: switch.turn_off
-        target: { entity_id: switch.tesla_charge }
+        target: { entity_id: switch.model_3_charge }
 
 # --- 2. Control logic -------------------------------------------------------
 input_boolean:
@@ -128,7 +128,7 @@ automation:
       limit_w: 5400 # keep equal to sensor.grid_power_limit
       margin_w: 300 # safety margin under the limit
       min_a: 5 # Tesla's lowest normal charging current
-      max_a: 16 # TODO: the charger/circuit rating
+      max_a: 16 # the car reports 16 A as its maximum (number.model_3_charge_current)
       raise_every_s: 60
     triggers:
       - trigger: state
