@@ -163,7 +163,7 @@ automation:
         id: resume
         value_template: >-
           {{ is_state('input_boolean.ev_paused_by_balancer', 'on')
-             and is_state('binary_sensor.ev_plugged_in', 'on')
+             and not is_state('binary_sensor.ev_plugged_in', 'off')
              and has_value('sensor.house_power')
              and (limit_w - margin_w - states('sensor.house_power') | float)
                  / states('sensor.grid_voltage') | float(230) >= min_a + 1 }}
@@ -190,8 +190,11 @@ automation:
             {{ ((limit_w - margin_w - (grid_w - ev_w)) / volts) | round(0, 'floor') | int }}
             {% endif %}
           # The car sets the maximum, and it changes (16 A, later 13 A).
-          # HA refuses any value above it.
-          max_a: "{{ state_attr('number.model_3_charge_current', 'max') | int(13) }}"
+          # HA refuses any value above it. Without car data (asleep since an
+          # HA restart) HA shows 32 A, so start low; 'started' raises it.
+          max_a: >-
+            {{ state_attr('number.model_3_charge_current', 'max') | int(0)
+               if has_value('number.model_3_charge_current') else min_a + 1 }}
           target_a: "{{ [available_a | int, max_a] | min }}"
           since_change_s: >-
             {% set s = states.input_number.ev_commanded_current %}
@@ -263,6 +266,25 @@ automation:
                 data:
                   name: EV load balancer
                   message: "Resumed charging at {{ target_a }} A"
+
+  # The resume trigger fires only when its template turns true. If it is
+  # already true when HA starts (paused, and the car's data unknown because
+  # it sleeps), it would never fire. Switch the flag off and on to re-arm it.
+  - id: ev_rearm_resume_after_restart
+    alias: EV re-arm the resume after a restart
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: input_boolean.ev_paused_by_balancer
+        state: "on"
+    actions:
+      - delay: { seconds: 30 } # let the balancer's triggers attach
+      - action: input_boolean.turn_off
+        target: { entity_id: input_boolean.ev_paused_by_balancer }
+      - action: input_boolean.turn_on
+        target: { entity_id: input_boolean.ev_paused_by_balancer }
 
   # The Tesla data is polled every 10 min, so HA can learn late that a charge
   # started. If the grid nears the limit while HA thinks the car isn't
