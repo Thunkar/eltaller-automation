@@ -17,9 +17,12 @@
 # can be minutes old and every command is billed, so the logic does NOT trust
 # the car's reported current/power. It tracks the current it commanded itself
 # (input_number.ev_commanded_current) and estimates the car's load as
-# commanded amps x grid voltage. If the car actually draws less, the house
-# load is overestimated, which errs on the safe side. Commands are only sent
-# when the commanded value changes.
+# commanded amps x grid voltage. While the car draws less than commanded
+# (ramping up after a start, or tapering), the house load is UNDERestimated,
+# which would allow too high a current. Two things cover that: the current
+# rises at most once a minute, by when the car has reached the last command,
+# and any reading over budget lowers it at once. Commands are only sent when
+# the commanded value changes.
 #
 # Layout:
 #   1. Car adapter: maps the car's entities to ev_* names and wraps commands.
