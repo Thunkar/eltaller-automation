@@ -12,25 +12,6 @@ views:
     max_columns: 3
     sections:
       - type: grid
-        column_span: 3
-        cards:
-          - type: markdown
-            grid_options: {columns: full}
-            content: |
-              {% set ns = namespace(on=0) %}
-              {% for z in ['living_room', 'studio', 'bedroom_a', 'bedroom_l', 'main_bedroom'] %}
-              {% if is_state('binary_sensor.thermostat_' ~ z ~ '_heating', 'on') %}{% set ns.on = ns.on + 1 %}{% endif %}
-              {% endfor %}
-              ## {{ ns.on }} of 5 zones heating now
-              Five Pressman thermostats left the Tuya cloud on 5 December 2026.
-              They run ESPHome now, and Home Assistant controls them locally.
-              The attic's replacement, a Meross Matter thermostat, is on its way.
-
-              <ha-icon icon="mdi:fire"></ha-icon> Orange room: heating now.
-              Hatched: no heating control. Dotted: terrace.
-              Tap a temperature to open its thermostat.
-
-      - type: grid
         cards:
           - type: heading
             heading: Ground floor
