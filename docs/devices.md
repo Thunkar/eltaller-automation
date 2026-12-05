@@ -88,6 +88,22 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
 - Planned: a smart wall switch reports to HA as a sensor. It doesn't cut the
   fan's power.
 
+## Living room lights: Sonoff MINIR4M (Matter) 🔧
+
+Sonoff MINIR4M relays, controlled locally over Matter through the
+`matter-server` container. One is installed; three more are planned. The
+wall switch stays wired to the relay's S1/S2 input, so it keeps working.
+
+- Matter is local, so no flashing or vendor app is needed.
+- Pair each relay with the HA app on the phone, which has the Bluetooth the
+  NAS lacks: *Settings → Devices & services → Add device → Add Matter
+  device*, then scan the code on the relay or its box. The phone sends the
+  WiFi details over Bluetooth, then hands the relay to HA's Matter server.
+  The relay joins only HA's fabric.
+- The phone must be on the home WiFi. The relay only supports 2.4 GHz.
+- The Amazon Echos at 192.168.1.5 and .7 are Matter controllers with their
+  own fabrics. Don't pair the relays with Alexa: that adds a cloud path.
+
 ## Heat pump: Kosner Aquaris MD 12 Integra + iLetComfort 🔧❓
 
 iLetComfort is a Midea OEM app running on Midea's "Dollin" cloud. Kosner units

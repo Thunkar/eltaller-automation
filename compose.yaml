@@ -47,6 +47,35 @@ services:
     volumes:
       - ./esphome:/config
 
+  # Matter controller for Home Assistant's Matter integration, which connects
+  # to ws://127.0.0.1:5580/ws. It holds the Matter fabric: losing
+  # /volume2/docker/matter-server means re-pairing every Matter device.
+  matter-server:
+    image: ghcr.io/matter-js/matterjs-server:1.6.1@sha256:5591f9f65926ca4b13b34cfd9c9888cb9d9ee9f147fe0b04c8e025cbeeee0eb7
+    container_name: matter-server
+    # Host networking: Matter talks to devices over IPv6 link-local and mDNS.
+    # The NAS's LAN interface needs IPv6 (DSM: Link-Local Only is enough).
+    network_mode: host
+    user: "1026:100"
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: Europe/Madrid
+      # The WebSocket API has no authentication. Only HA, on this host, may
+      # use it. This also keeps the server's dashboard off the LAN.
+      LISTEN_ADDRESS: 127.0.0.1
+      PRIMARY_INTERFACE: eth0
+      # No recurring internet access: no firmware update checks, and device
+      # certificates are checked against the data bundled in the image. If a
+      # new device fails attestation while pairing, set DCL_OFFLINE to false
+      # for the pairing only.
+      DISABLE_OTA: "true"
+      DCL_OFFLINE: "true"
+    volumes:
+      - /volume2/docker/matter-server:/data
+
   # --- Media -----------------------------------------------------------------
   # The media, config and cache folders predate this stack: they're bind
   # mounts by absolute path, so the data stays where it was.
