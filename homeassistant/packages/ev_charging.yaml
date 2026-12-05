@@ -145,7 +145,6 @@ automation:
       limit_w: 5400 # keep equal to sensor.grid_power_limit
       margin_w: 300 # safety margin under the limit
       min_a: 5 # Tesla's lowest normal charging current
-      max_a: 16 # the car reports 16 A as its maximum (number.model_3_charge_current)
       raise_every_s: 60
     triggers:
       - trigger: state
@@ -190,6 +189,9 @@ automation:
             {% if grid_w is none %}-1{% else %}
             {{ ((limit_w - margin_w - (grid_w - ev_w)) / volts) | round(0, 'floor') | int }}
             {% endif %}
+          # The car sets the maximum, and it changes (16 A, later 13 A).
+          # HA refuses any value above it.
+          max_a: "{{ state_attr('number.model_3_charge_current', 'max') | int(13) }}"
           target_a: "{{ [available_a | int, max_a] | min }}"
           since_change_s: >-
             {% set s = states.input_number.ev_commanded_current %}

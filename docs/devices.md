@@ -33,7 +33,8 @@ through the core **Tesla Fleet** integration (cloud API, accepted for the car).
 
 - Config entry made 2026-12-04. The car is "Model 3", so its entities are
   `model_3_*`.
-- The car reports 16 A as its maximum charging current.
+- The car sets the maximum charging current. It reported 16 A, then 13 A.
+  The balancer reads it from `number.model_3_charge_current`.
 
 Setup (one time):
 
@@ -58,7 +59,7 @@ Setup (one time):
 4. On your phone, open `https://tesla.com/_ak/car.anothercoffeefor.me` to add
    the key to the car.
 5. Fix the placeholder entity IDs in the "Car adapter" section of
-   `ev_charging.yaml`. Set `max_a` to the charger or circuit rating. Deploy.
+   `ev_charging.yaml`. Deploy.
 6. Turn on `input_boolean.ev_smart_charging`.
 
 The Fleet API bills per use (about $1 per 1,000 commands, with a monthly

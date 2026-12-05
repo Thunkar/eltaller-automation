@@ -17,6 +17,10 @@ services:
     # and Shelly, SSDP) and for Shelly Gen1 CoIoT push updates on udp/5683.
     network_mode: host
     restart: unless-stopped
+    # Docker's default 10 s isn't enough: HA was killed mid-shutdown, so it
+    # never saved helper states (the EV balancer's pause flag) or closed its
+    # database. HA's shutdown stages can take ~3 min before that final write.
+    stop_grace_period: 4m
     # No `privileged`: nothing here needs USB/Bluetooth/dbus from the host.
     security_opt:
       - no-new-privileges:true
