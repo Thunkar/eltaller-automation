@@ -1,14 +1,59 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 194 366" width="582" height="1098">
 <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#8c8c8c" stroke-width="1" stroke-opacity="0.5"/></pattern><pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="0.7" fill="#8c8c8c" fill-opacity="0.5"/></pattern></defs>
-<path d="M6,6 L143,6 L143,163 L6,163 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
-<path d="M6,163 L66,163 L66,230 L6,230 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
-<path d="M66,163 L108,163 L108,360 L66,360 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
-<path d="M6,230 L66,230 L66,360 L6,360 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
-<path d="M108,163 L188,163 L188,230 L108,230 Z" fill="url(#hatch)" stroke="#8c8c8c" stroke-width="1"/>
-<path d="M108,230 L188,230 L188,333 L108,333 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M6,6 L143,6 L143,163 L6,163 Z" fill="none" stroke="none"/>
+<path d="M6,163 L66,163 L66,230 L6,230 Z" fill="none" stroke="none"/>
+<path d="M66,163 L108,163 L108,360 L66,360 Z" fill="none" stroke="none"/>
+<path d="M6,230 L66,230 L66,360 L6,360 Z" fill="none" stroke="none"/>
+<path d="M108,163 L188,163 L188,230 L108,230 Z" fill="url(#hatch)" stroke="none"/>
+<path d="M108,230 L188,230 L188,333 L108,333 Z" fill="none" stroke="none"/>
+<line x1="6" y1="6" x2="143" y2="6" stroke="#8c8c8c" stroke-width="1" />
+<line x1="143" y1="6" x2="143" y2="163" stroke="#8c8c8c" stroke-width="1" />
+<line x1="6" y1="163" x2="66" y2="163" stroke="#8c8c8c" stroke-width="1" />
+<line x1="66" y1="163" x2="108" y2="163" stroke="#8c8c8c" stroke-width="1" stroke-dasharray="2 3" stroke-opacity="0.7"/>
+<line x1="108" y1="163" x2="143" y2="163" stroke="#8c8c8c" stroke-width="1" />
+<line x1="6" y1="6" x2="6" y2="163" stroke="#8c8c8c" stroke-width="1" />
+<line x1="66" y1="163" x2="66" y2="230" stroke="#8c8c8c" stroke-width="1" />
+<line x1="6" y1="230" x2="66" y2="230" stroke="#8c8c8c" stroke-width="1" />
+<line x1="6" y1="163" x2="6" y2="230" stroke="#8c8c8c" stroke-width="1" />
+<line x1="108" y1="163" x2="108" y2="230" stroke="#8c8c8c" stroke-width="1" />
+<line x1="108" y1="230" x2="108" y2="333" stroke="#8c8c8c" stroke-width="1" />
+<line x1="108" y1="333" x2="108" y2="360" stroke="#8c8c8c" stroke-width="1" />
+<line x1="66" y1="360" x2="108" y2="360" stroke="#8c8c8c" stroke-width="1" />
+<line x1="66" y1="230" x2="66" y2="360" stroke="#8c8c8c" stroke-width="1" stroke-dasharray="2 3" stroke-opacity="0.7"/>
+<line x1="6" y1="360" x2="66" y2="360" stroke="#8c8c8c" stroke-width="1" />
+<line x1="6" y1="230" x2="6" y2="360" stroke="#8c8c8c" stroke-width="1" />
+<line x1="143" y1="163" x2="188" y2="163" stroke="#8c8c8c" stroke-width="1" />
+<line x1="188" y1="163" x2="188" y2="230" stroke="#8c8c8c" stroke-width="1" />
+<line x1="108" y1="230" x2="188" y2="230" stroke="#8c8c8c" stroke-width="1" />
+<line x1="188" y1="230" x2="188" y2="333" stroke="#8c8c8c" stroke-width="1" />
+<line x1="108" y1="333" x2="188" y2="333" stroke="#8c8c8c" stroke-width="1" />
+<rect x="6" y="163" width="60" height="67" fill="none" stroke="#8c8c8c" stroke-width="1"/>
+<line x1="25.200000000000003" y1="196.5" x2="66" y2="196.5" stroke="#8c8c8c" stroke-width="1"/>
+<line x1="25.200000000000003" y1="163" x2="25.200000000000003" y2="196.5" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="25.200000000000003" y1="196.5" x2="25.200000000000003" y2="230" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="30.200000000000003" y1="163" x2="30.200000000000003" y2="196.5" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="30.200000000000003" y1="196.5" x2="30.200000000000003" y2="230" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="35.2" y1="163" x2="35.2" y2="196.5" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="35.2" y1="196.5" x2="35.2" y2="230" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="40.2" y1="163" x2="40.2" y2="196.5" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="40.2" y1="196.5" x2="40.2" y2="230" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="45.2" y1="163" x2="45.2" y2="196.5" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="45.2" y1="196.5" x2="45.2" y2="230" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="50.2" y1="163" x2="50.2" y2="196.5" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="50.2" y1="196.5" x2="50.2" y2="230" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="55.2" y1="163" x2="55.2" y2="196.5" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="55.2" y1="196.5" x2="55.2" y2="230" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="60.2" y1="163" x2="60.2" y2="196.5" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="60.2" y1="196.5" x2="60.2" y2="230" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="25.200000000000003" y1="196.5" x2="6" y2="163" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="25.200000000000003" y1="196.5" x2="6" y2="196.5" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="25.200000000000003" y1="196.5" x2="6" y2="230" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="25.200000000000003" y1="196.5" x2="15.600000000000001" y2="163" stroke="#8c8c8c" stroke-width="0.6"/>
+<line x1="25.200000000000003" y1="196.5" x2="15.600000000000001" y2="230" stroke="#8c8c8c" stroke-width="0.6"/>
+<path d="M63,213.25 L15.600000000000001,213.25 L15.600000000000001,179.75 L60,179.75" fill="none" stroke="#8c8c8c" stroke-width="0.9"/>
+<path d="M63,179.75 L59,177.25 L59,182.25 Z" fill="#8c8c8c"/>
 <path d="M6,6 L143,6 L143,163 L188,163 L188,333 L108,333 L108,360 L6,360 Z" fill="none" stroke="#8c8c8c" stroke-width="3" stroke-linejoin="round"/>
 <text x="10" y="17" font-family="sans-serif" font-size="8" fill="#8c8c8c">Living-dining</text>
-<text x="10" y="174" font-family="sans-serif" font-size="8" fill="#8c8c8c">Stairs</text>
 <text x="70" y="174" font-family="sans-serif" font-size="8" fill="#8c8c8c">Hall</text>
 <text x="10" y="241" font-family="sans-serif" font-size="8" fill="#8c8c8c">Kitchen</text>
 <text x="112" y="174" font-family="sans-serif" font-size="8" fill="#8c8c8c">Bath</text>
