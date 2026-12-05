@@ -55,7 +55,7 @@ The thermostat has two boards. They connect through an 8-pin header (JP1).
 - MCU module: v1.0.1.
 - The MAC OUI is a Tuya range, so the T1-3S is the device on WiFi.
 - "Auto Upgrade" is OFF. Keep it off on every unit. A firmware update could
-  move a unit past the exploitable range before it is flashed.
+  move a unit past the compatible range before it is flashed.
 
 ## Software support (confirmed)
 
@@ -83,18 +83,17 @@ Properties of this route:
 
 - The flash runs over WiFi while the thermostat is powered normally. There is
   no live-mains handling, because nobody opens the unit.
-- If the exploit fails, the device stays unchanged. The owner can retry or
+- If it fails, the device stays unchanged. The owner can retry or
   stop.
 - The tool is Linux-only. It needs `iw`, root, and a WiFi adapter. It ships a
   Docker image (host networking, `NET_ADMIN` + `NET_RAW`, `--device
-  /dev/rfkill`).
+/dev/rfkill`).
 - This machine has `wlan0`, currently down and unused. Use it, so the wired
   network stays up.
 
 ## Why not the alternatives
 
-- **tuya-cloudcutter**: does not support the BK7238 / TuyaOS3. Its OTA exploit
-  is a different one. UnTuyaOS3 is its successor for this chip.
+- **tuya-cloudcutter**: does not support the BK7238 / TuyaOS3. UnTuyaOS3 is its successor for this chip.
 - **OpenBeken**: its BK7238 support needs serial flashing on Tuya devices (no
   OTA bootloader path yet). It also needs MQTT in HA. Rejected.
 - **tuya-local (no reflash)**: keeps the units bound to the Tuya cloud account
@@ -115,7 +114,7 @@ Properties of this route:
 
 1. **Review the tool first.** Clone UnTuyaOS3. Read `UnTuyaOS3.sh`,
    `ap-ota.py` and the Docker files before you run anything. Report what the
-   scripts do. It is third-party exploit code with network-admin rights.
+   scripts do. It is third-party code with network-admin rights.
 2. **Pick the test unit.** Use the least critical room. If the flash fails
    mid-way, that room loses its thermostat until recovery. Other rooms keep
    heating.
@@ -152,11 +151,11 @@ packages:
 bk72xx:
   board: t1-3s
 logger:
-  hardware_uart: UART2   # keep UART1 free for the TuyaMCU
+  hardware_uart: UART2 # keep UART1 free for the TuyaMCU
 uart:
   tx_pin: TX1
   rx_pin: RX1
-  baud_rate: 9600        # confirm from the log; some TuyaMCUs use 115200
+  baud_rate: 9600 # confirm from the log; some TuyaMCUs use 115200
 tuya:
 # climate:
 #   - platform: tuya
