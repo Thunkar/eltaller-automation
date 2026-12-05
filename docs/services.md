@@ -35,7 +35,8 @@ which `scripts/deploy.sh` never touches.
   which is root access. Keep its reverse proxy entry LAN-only.
 - It shows this stack as created outside Portainer. Don't edit the stack in
   Portainer: the next deploy reverts it.
-- `TRUSTED_ORIGINS` (its proxy hostname) comes from `.secrets/stack.env`.
+- `TRUSTED_ORIGINS` (its proxy origin, `https://host`) comes from
+  `.secrets/stack.env`.
 - Port 8000 is the Edge agent tunnel. It's only used if you add Edge agents.
 
 ## History

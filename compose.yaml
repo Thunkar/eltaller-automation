@@ -98,8 +98,9 @@ services:
     security_opt:
       - no-new-privileges:true
     environment:
-      # The reverse proxy hostname. Portainer rejects requests from other
-      # origins. Kept in .secrets/stack.env, out of the public repo.
+      # The reverse proxy origin, as https://host (since 2.41 Portainer won't
+      # start with a bare host). It rejects requests from other origins.
+      # Kept in .secrets/stack.env, out of the public repo.
       TRUSTED_ORIGINS: ${PORTAINER_TRUSTED_ORIGINS:?set in .env (rendered from .secrets/stack.env by scripts/deploy.sh)}
     ports:
       - 9000:9000 # web UI (http)

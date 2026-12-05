@@ -48,7 +48,7 @@ stack_var() {
   echo "  + $1"
 }
 stack_var ESPHOME_DASHBOARD_PASSWORD "$(rand 24)"
-stack_var PORTAINER_TRUSTED_ORIGINS CHANGE_ME # its reverse proxy hostname
+stack_var PORTAINER_TRUSTED_ORIGINS CHANGE_ME # its reverse proxy origin: https://host
 
 if grep -q CHANGE_ME .secrets/*.yaml .secrets/stack.env; then
   echo
