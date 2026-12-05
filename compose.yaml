@@ -51,7 +51,7 @@ services:
   # The media, config and cache folders predate this stack: they're bind
   # mounts by absolute path, so the data stays where it was.
   jellyfin:
-    image: jellyfin/jellyfin:10.11.5@sha256:6d819e9ab067efcf712993b23455cc100ee5585919bb297ea5a109ac00cb626e
+    image: jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
     container_name: jellyfin
     # Host networking: the web UI on :8096 and client discovery (udp/7359).
     network_mode: host
@@ -68,7 +68,7 @@ services:
       - /volume3/torrent:/media
 
   qbittorrent:
-    image: ghcr.io/linuxserver/qbittorrent:5.1.2-r3-ls419@sha256:032801369ba08f6a40e852f5334671c413c38036847927e1cf14b66784f74adb
+    image: ghcr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls491@sha256:bed7ec2b4268d7a904c864440a78c18ecc53e6b7e054413e9d1c99afb8c7f163
     container_name: qbittorrent
     restart: unless-stopped
     security_opt:
@@ -92,7 +92,7 @@ services:
   # Portainer can control every container through the docker socket, which is
   # root on the NAS. Keep its proxy entry LAN-only.
   portainer:
-    image: portainer/portainer-ce:2.27.9@sha256:224a378fbc5ae579dc9d570c5ca2e5e981a4a003c8d7c2c5b5e482af97c2f87c
+    image: portainer/portainer-ce:2.45.4@sha256:18616fff2998f8ca0e8ebe7f028658ae1682859cf43f212f81a849c1093ad639
     container_name: portainer
     restart: unless-stopped
     security_opt:
