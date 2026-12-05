@@ -76,3 +76,9 @@ lovelace:
       icon: mdi:chip
       show_in_sidebar: true
       require_admin: true
+    heating-dashboard:
+      mode: yaml
+      filename: dashboards/heating.yaml
+      title: Heating
+      icon: mdi:home-thermometer
+      show_in_sidebar: true

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 203 335" width="609" height="1005">
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#8c8c8c" stroke-width="1" stroke-opacity="0.5"/></pattern><pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="0.7" fill="#8c8c8c" fill-opacity="0.5"/></pattern></defs>
+<path d="M14,6 L144,6 L144,54 L14,54 Z" fill="url(#dots)" stroke="#8c8c8c" stroke-width="1" stroke-dasharray="3 2"/>
+<path d="M6,54 L149,54 L149,104 L99,104 L99,167 L6,167 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M99,104 L149,104 L149,167 L99,167 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M6,167 L74,167 L74,229 L6,229 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M74,167 L129,167 L129,229 L74,229 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M129,167 L197,167 L197,229 L129,229 Z" fill="url(#hatch)" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M6,229 L101,229 L101,329 L6,329 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M101,229 L197,229 L197,329 L101,329 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M6,54 L149,54 L149,167 L197,167 L197,329 L6,329 Z" fill="none" stroke="#8c8c8c" stroke-width="3" stroke-linejoin="round"/>
+<text x="10" y="65" font-family="sans-serif" font-size="8" fill="#8c8c8c">Main bedroom</text>
+<text x="103" y="115" font-family="sans-serif" font-size="8" fill="#8c8c8c">En-suite</text>
+<text x="10" y="178" font-family="sans-serif" font-size="8" fill="#8c8c8c">Stairs</text>
+<text x="78" y="178" font-family="sans-serif" font-size="8" fill="#8c8c8c">Landing</text>
+<text x="133" y="178" font-family="sans-serif" font-size="8" fill="#8c8c8c">Bath</text>
+<text x="10" y="240" font-family="sans-serif" font-size="8" fill="#8c8c8c">Bedroom L</text>
+<text x="105" y="240" font-family="sans-serif" font-size="8" fill="#8c8c8c">Bedroom A</text>
+<text x="18" y="17" font-family="sans-serif" font-size="8" fill="#8c8c8c">Terrace</text>
+</svg>

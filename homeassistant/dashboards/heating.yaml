@@ -1,0 +1,237 @@
+# Heating: the thermostats on the house plans (docs/devices.md).
+#
+# The plans in www/floorplan/ are schematics traced from the architect's
+# plans. Each zone has a base image and a "-heat" overlay, shown while its
+# thermostat's Heating sensor is on. Element positions are percentages of
+# the image. Bump ?v= when an image changes, to skip the browser cache.
+views:
+  - title: Heating
+    path: heating
+    icon: mdi:home-thermometer
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        column_span: 3
+        cards:
+          - type: markdown
+            grid_options: {columns: full}
+            content: |
+              {% set ns = namespace(on=0) %}
+              {% for z in ['living_room', 'studio', 'bedroom_a', 'bedroom_l', 'main_bedroom'] %}
+              {% if is_state('binary_sensor.thermostat_' ~ z ~ '_heating', 'on') %}{% set ns.on = ns.on + 1 %}{% endif %}
+              {% endfor %}
+              ## {{ ns.on }} of 5 zones heating now
+              Five Pressman thermostats left the Tuya cloud on 5 December 2026.
+              They run ESPHome now, and Home Assistant controls them locally.
+              The attic's replacement, a Meross Matter thermostat, is on its way.
+
+              <ha-icon icon="mdi:fire"></ha-icon> Orange room: heating now.
+              Hatched: no heating control. Dotted: terrace.
+              Tap a temperature to open its thermostat.
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Ground floor
+          - type: picture-elements
+            image: /local/floorplan/ground.svg?v=1
+            grid_options: {columns: full}
+            elements:
+              # Living room thermostat: living-dining room, hall and kitchen.
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: binary_sensor.thermostat_living_room_heating
+                    state: "on"
+                elements:
+                  - type: image
+                    image: /local/floorplan/ground-living_room-heat.svg?v=1
+                    tap_action: {action: none}
+                    hold_action: {action: none}
+                    style: {left: 50%, top: 50%, width: 100%, pointer-events: none}
+                  - type: icon
+                    icon: mdi:fire
+                    entity: climate.thermostat_living_room
+                    tap_action: {action: more-info}
+                    style: {left: 38%, top: 13%, color: "#f47230"}
+              - type: state-label
+                entity: climate.thermostat_living_room
+                attribute: current_temperature
+                suffix: " °C"
+                tap_action: {action: more-info}
+                style: {left: 38%, top: 21%, font-size: 20px, font-weight: 600}
+              - type: state-label
+                entity: climate.thermostat_living_room
+                attribute: temperature
+                prefix: "set "
+                suffix: " °C"
+                tap_action: {action: more-info}
+                style: {left: 38%, top: 27%, font-size: 12px, color: var(--secondary-text-color)}
+              # Studio thermostat.
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: binary_sensor.thermostat_studio_heating
+                    state: "on"
+                elements:
+                  - type: image
+                    image: /local/floorplan/ground-studio-heat.svg?v=1
+                    tap_action: {action: none}
+                    hold_action: {action: none}
+                    style: {left: 50%, top: 50%, width: 100%, pointer-events: none}
+                  - type: icon
+                    icon: mdi:fire
+                    entity: climate.thermostat_studio
+                    tap_action: {action: more-info}
+                    style: {left: 76%, top: 71%, color: "#f47230"}
+              - type: state-label
+                entity: climate.thermostat_studio
+                attribute: current_temperature
+                suffix: " °C"
+                tap_action: {action: more-info}
+                style: {left: 76%, top: 78%, font-size: 20px, font-weight: 600}
+              - type: state-label
+                entity: climate.thermostat_studio
+                attribute: temperature
+                prefix: "set "
+                suffix: " °C"
+                tap_action: {action: more-info}
+                style: {left: 76%, top: 84%, font-size: 12px, color: var(--secondary-text-color)}
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: First floor
+          - type: picture-elements
+            image: /local/floorplan/first.svg?v=1
+            grid_options: {columns: full}
+            elements:
+              # Main bedroom thermostat: the bedroom and its en-suite bathroom.
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: binary_sensor.thermostat_main_bedroom_heating
+                    state: "on"
+                elements:
+                  - type: image
+                    image: /local/floorplan/first-main_bedroom-heat.svg?v=1
+                    tap_action: {action: none}
+                    hold_action: {action: none}
+                    style: {left: 50%, top: 50%, width: 100%, pointer-events: none}
+                  - type: icon
+                    icon: mdi:fire
+                    entity: climate.thermostat_main_bedroom
+                    tap_action: {action: more-info}
+                    style: {left: 26%, top: 26%, color: "#f47230"}
+              - type: state-label
+                entity: climate.thermostat_main_bedroom
+                attribute: current_temperature
+                suffix: " °C"
+                tap_action: {action: more-info}
+                style: {left: 26%, top: 34%, font-size: 20px, font-weight: 600}
+              - type: state-label
+                entity: climate.thermostat_main_bedroom
+                attribute: temperature
+                prefix: "set "
+                suffix: " °C"
+                tap_action: {action: more-info}
+                style: {left: 26%, top: 40%, font-size: 12px, color: var(--secondary-text-color)}
+              # Bedroom L thermostat.
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: binary_sensor.thermostat_bedroom_l_heating
+                    state: "on"
+                elements:
+                  - type: image
+                    image: /local/floorplan/first-bedroom_l-heat.svg?v=1
+                    tap_action: {action: none}
+                    hold_action: {action: none}
+                    style: {left: 50%, top: 50%, width: 100%, pointer-events: none}
+                  - type: icon
+                    icon: mdi:fire
+                    entity: climate.thermostat_bedroom_l
+                    tap_action: {action: more-info}
+                    style: {left: 27%, top: 77%, color: "#f47230"}
+              - type: state-label
+                entity: climate.thermostat_bedroom_l
+                attribute: current_temperature
+                suffix: " °C"
+                tap_action: {action: more-info}
+                style: {left: 27%, top: 85%, font-size: 20px, font-weight: 600}
+              - type: state-label
+                entity: climate.thermostat_bedroom_l
+                attribute: temperature
+                prefix: "set "
+                suffix: " °C"
+                tap_action: {action: more-info}
+                style: {left: 27%, top: 91%, font-size: 12px, color: var(--secondary-text-color)}
+              # Bedroom A thermostat.
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: binary_sensor.thermostat_bedroom_a_heating
+                    state: "on"
+                elements:
+                  - type: image
+                    image: /local/floorplan/first-bedroom_a-heat.svg?v=1
+                    tap_action: {action: none}
+                    hold_action: {action: none}
+                    style: {left: 50%, top: 50%, width: 100%, pointer-events: none}
+                  - type: icon
+                    icon: mdi:fire
+                    entity: climate.thermostat_bedroom_a
+                    tap_action: {action: more-info}
+                    style: {left: 73%, top: 77%, color: "#f47230"}
+              - type: state-label
+                entity: climate.thermostat_bedroom_a
+                attribute: current_temperature
+                suffix: " °C"
+                tap_action: {action: more-info}
+                style: {left: 73%, top: 85%, font-size: 20px, font-weight: 600}
+              - type: state-label
+                entity: climate.thermostat_bedroom_a
+                attribute: temperature
+                prefix: "set "
+                suffix: " °C"
+                tap_action: {action: more-info}
+                style: {left: 73%, top: 91%, font-size: 12px, color: var(--secondary-text-color)}
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Attic
+          - type: picture-elements
+            image: /local/floorplan/attic.svg?v=1
+            grid_options: {columns: full}
+            elements:
+              - type: icon
+                icon: mdi:package-variant-closed
+                title: Meross MTS215B on its way
+                tap_action: {action: none}
+                style: {left: 27%, top: 30%, color: var(--secondary-text-color), --mdc-icon-size: 40px}
+          - type: markdown
+            content: >-
+              The Meross MTS215B arrives soon. It joins Home Assistant over
+              Matter, like the switches already paired.
+
+      - type: grid
+        column_span: 3
+        cards:
+          - type: heading
+            heading: Last 24 hours
+          - type: history-graph
+            grid_options: {columns: full}
+            hours_to_show: 24
+            entities:
+              - entity: sensor.living_room_temperature
+                name: Living room
+              - entity: sensor.studio_temperature
+                name: Studio
+              - entity: sensor.bedroom_a_temperature
+                name: Bedroom A
+              - entity: sensor.bedroom_l_temperature
+                name: Bedroom L
+              - entity: sensor.main_bedroom_temperature
+                name: Main bedroom

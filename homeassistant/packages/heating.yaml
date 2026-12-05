@@ -1,0 +1,43 @@
+# Room temperatures from the ESPHome thermostats (docs/devices.md).
+#
+# The climate entities carry the room temperature only as an attribute. These
+# sensors expose it as a measurement, so the Heating dashboard
+# (dashboards/heating.yaml) can plot all rooms in one history graph and HA keeps
+# long-term statistics for them.
+template:
+  - sensor:
+      - name: Living room temperature
+        unique_id: heating_living_room_temperature
+        unit_of_measurement: °C
+        device_class: temperature
+        state_class: measurement
+        state: "{{ state_attr('climate.thermostat_living_room', 'current_temperature') }}"
+        availability: "{{ state_attr('climate.thermostat_living_room', 'current_temperature') is number }}"
+      - name: Studio temperature
+        unique_id: heating_studio_temperature
+        unit_of_measurement: °C
+        device_class: temperature
+        state_class: measurement
+        state: "{{ state_attr('climate.thermostat_studio', 'current_temperature') }}"
+        availability: "{{ state_attr('climate.thermostat_studio', 'current_temperature') is number }}"
+      - name: Bedroom A temperature
+        unique_id: heating_bedroom_a_temperature
+        unit_of_measurement: °C
+        device_class: temperature
+        state_class: measurement
+        state: "{{ state_attr('climate.thermostat_bedroom_a', 'current_temperature') }}"
+        availability: "{{ state_attr('climate.thermostat_bedroom_a', 'current_temperature') is number }}"
+      - name: Bedroom L temperature
+        unique_id: heating_bedroom_l_temperature
+        unit_of_measurement: °C
+        device_class: temperature
+        state_class: measurement
+        state: "{{ state_attr('climate.thermostat_bedroom_l', 'current_temperature') }}"
+        availability: "{{ state_attr('climate.thermostat_bedroom_l', 'current_temperature') is number }}"
+      - name: Main bedroom temperature
+        unique_id: heating_main_bedroom_temperature
+        unit_of_measurement: °C
+        device_class: temperature
+        state_class: measurement
+        state: "{{ state_attr('climate.thermostat_main_bedroom', 'current_temperature') }}"
+        availability: "{{ state_attr('climate.thermostat_main_bedroom', 'current_temperature') is number }}"

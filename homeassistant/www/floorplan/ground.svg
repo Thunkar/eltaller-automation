@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 194 366" width="582" height="1098">
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#8c8c8c" stroke-width="1" stroke-opacity="0.5"/></pattern><pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="0.7" fill="#8c8c8c" fill-opacity="0.5"/></pattern></defs>
+<path d="M6,6 L143,6 L143,163 L6,163 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M6,163 L66,163 L66,230 L6,230 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M66,163 L108,163 L108,360 L66,360 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M6,230 L66,230 L66,360 L6,360 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M108,163 L188,163 L188,230 L108,230 Z" fill="url(#hatch)" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M108,230 L188,230 L188,333 L108,333 Z" fill="none" stroke="#8c8c8c" stroke-width="1"/>
+<path d="M6,6 L143,6 L143,163 L188,163 L188,333 L108,333 L108,360 L6,360 Z" fill="none" stroke="#8c8c8c" stroke-width="3" stroke-linejoin="round"/>
+<text x="10" y="17" font-family="sans-serif" font-size="8" fill="#8c8c8c">Living-dining</text>
+<text x="10" y="174" font-family="sans-serif" font-size="8" fill="#8c8c8c">Stairs</text>
+<text x="70" y="174" font-family="sans-serif" font-size="8" fill="#8c8c8c">Hall</text>
+<text x="10" y="241" font-family="sans-serif" font-size="8" fill="#8c8c8c">Kitchen</text>
+<text x="112" y="174" font-family="sans-serif" font-size="8" fill="#8c8c8c">Bath</text>
+<text x="112" y="241" font-family="sans-serif" font-size="8" fill="#8c8c8c">Studio</text>
+</svg>
