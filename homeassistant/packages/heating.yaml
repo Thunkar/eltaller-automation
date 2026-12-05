@@ -10,6 +10,20 @@
 # while its thermostat's Heating sensor is on. Element positions are
 # percentages of the image. Bump ?v= when an image changes, to skip the
 # browser cache.
+#
+# House mode: every room runs in the same mode (heat or cool), and only the
+# target temperatures differ. The heat pump does not follow it: set the heat
+# pump's season on the heat pump itself.
+#   - Changing the house mode switches every room that is on. Off turns every
+#     room off. Heat or Cool from Off, set by hand, turns every room on.
+#   - A room that switches between heat and cool, at the wall or in HA, sets
+#     the house mode, so the other rooms follow.
+#   - A room that turns on in the other mode switches to the house mode. A room
+#     that turns on while the house is off sets the house mode, and only that
+#     room turns on.
+#   - A room that turns off affects only that room.
+# House target: setting it sets the target of every room, on or off. Each room
+# can then still change its own target.
 template:
   - sensor:
       - name: Living room temperature
@@ -47,3 +61,108 @@ template:
         state_class: measurement
         state: "{{ state_attr('climate.thermostat_main_bedroom', 'current_temperature') }}"
         availability: "{{ state_attr('climate.thermostat_main_bedroom', 'current_temperature') is number }}"
+
+input_select:
+  house_mode:
+    name: House mode
+    icon: mdi:sun-snowflake-variant
+    options:
+      - Heat
+      - Cool
+      - "Off"
+
+input_number:
+  house_target:
+    name: House target
+    icon: mdi:thermometer
+    min: 5
+    max: 35
+    step: 0.5
+    unit_of_measurement: °C
+
+automation:
+  - id: house_mode_to_rooms
+    alias: House mode to the rooms
+    description: Switches every room to the house mode. See packages/heating.yaml.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: input_select.house_mode
+        not_from: [unknown, unavailable]
+        not_to: [unknown, unavailable]
+    variables:
+      rooms: &rooms
+        - climate.thermostat_living_room
+        - climate.thermostat_studio
+        - climate.thermostat_main_bedroom
+        - climate.thermostat_bedroom_l
+        - climate.thermostat_bedroom_a
+      mode: "{{ trigger.to_state.state | lower }}"
+      # A change from the UI has no parent context. A change from the other
+      # automation has one, and then only rooms that are on follow.
+      all_rooms: "{{ trigger.from_state.state == 'Off' and trigger.to_state.context.parent_id is none }}"
+      targets: >-
+        {%- set live = rooms | reject('is_state', ['unavailable', 'unknown']) | list -%}
+        {%- if mode == 'off' or all_rooms -%}
+          {{ live | reject('is_state', mode) | list }}
+        {%- else -%}
+          {{ live | select('is_state', ['heat', 'cool']) | reject('is_state', mode) | list }}
+        {%- endif -%}
+    conditions:
+      - "{{ targets | count > 0 }}"
+    actions:
+      - action: climate.set_hvac_mode
+        target:
+          entity_id: "{{ targets }}"
+        data:
+          hvac_mode: "{{ mode }}"
+
+  - id: house_mode_from_rooms
+    alias: Rooms keep the house mode
+    description: Aligns a room that turns on or changes mode with the house mode. See packages/heating.yaml.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: *rooms
+        to: [heat, cool]
+        not_from: [unknown, unavailable]
+    conditions:
+      - "{{ trigger.to_state.state != states('input_select.house_mode') | lower }}"
+    actions:
+      - if:
+          - "{{ trigger.from_state.state == 'off' and not is_state('input_select.house_mode', 'Off') }}"
+        then:
+          - action: climate.set_hvac_mode
+            target:
+              entity_id: "{{ trigger.entity_id }}"
+            data:
+              hvac_mode: "{{ states('input_select.house_mode') | lower }}"
+        else:
+          - action: input_select.select_option
+            target:
+              entity_id: input_select.house_mode
+            data:
+              option: "{{ trigger.to_state.state | capitalize }}"
+
+  - id: house_target_to_rooms
+    alias: House target to the rooms
+    description: Sets every room's target to the house target. See packages/heating.yaml.
+    mode: queued
+    triggers:
+      # Wait for the value to settle, so a few presses of +/- send one change.
+      - trigger: state
+        entity_id: input_number.house_target
+        not_to: [unknown, unavailable]
+        for:
+          seconds: 2
+    conditions:
+      # Skip creation and restore at startup: they have no previous state.
+      - "{{ trigger.from_state is not none and trigger.from_state.state not in ['unknown', 'unavailable'] }}"
+    variables:
+      rooms: *rooms
+    actions:
+      - action: climate.set_temperature
+        target:
+          entity_id: "{{ rooms | reject('is_state', ['unavailable', 'unknown']) | list }}"
+        data:
+          temperature: "{{ trigger.to_state.state | float }}"

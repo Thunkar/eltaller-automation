@@ -143,9 +143,12 @@ control.
   | Bedroom L | T1-3S | 3.0.22 | BC351E1AE1C1 | 192.168.1.24 |
   | Main bedroom | CB3S | 3.1.17 | 38A5C9C1CAE4 | 192.168.1.25 |
 
-  - Entities per unit, for example `thermostat_living_room`: a heat-only
-    `climate`, a `binary_sensor` *Heating* (the MCU's real work state),
-    `select` *Preset* and *System mode*, and `sensor` *Humidity*.
+  - Entities per unit, for example `thermostat_living_room`: a `climate`
+    with heat, cool and off, a `binary_sensor` *Heating* (the MCU's real work
+    state: on while the valve output is on, in either mode), a `select`
+    *Preset*, and a `sensor` *Humidity*.
+  - The House mode and House target helpers on the Heating tab switch every
+    unit together. See `homeassistant/packages/heating.yaml`.
   - Each unit passed a relay test: a target change over the API switched
     the relay on terminal 3 within 10 s.
   - 🔧 Router: give them DHCP reservations. HA finds them by name, so this

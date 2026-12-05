@@ -107,11 +107,28 @@ views:
   - type: grid
     column_span: 3
     cards:
+    - type: tile
+      entity: input_select.house_mode
+      name: House mode
+      features:
+      - type: select-options
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: input_number.house_target
+      name: House target
+      features:
+      - type: numeric-input
+        style: buttons
+      grid_options:
+        columns: 6
     - type: heading
       heading: Last 24 hours
+      grid_options:
+        columns: 30
     - type: history-graph
       grid_options:
-        columns: full
+        columns: 30
       hours_to_show: 24
       entities:
       - entity: sensor.living_room_temperature
@@ -138,6 +155,9 @@ views:
         - condition: state
           entity: binary_sensor.thermostat_living_room_heating
           state: 'on'
+        - condition: state
+          entity: climate.thermostat_living_room
+          state: heat
         elements:
         - type: image
           image: /local/floorplan/ground-living_room-heat.svg?v=2
@@ -159,6 +179,35 @@ views:
             left: 38%
             top: 11%
             color: '#f47230'
+      - type: conditional
+        conditions:
+        - condition: state
+          entity: binary_sensor.thermostat_living_room_heating
+          state: 'on'
+        - condition: state
+          entity: climate.thermostat_living_room
+          state: cool
+        elements:
+        - type: image
+          image: /local/floorplan/ground-living_room-cool.svg?v=2
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          style:
+            left: 50%
+            top: 50%
+            width: 100%
+            pointer-events: none
+        - type: icon
+          icon: mdi:snowflake
+          entity: climate.thermostat_living_room
+          tap_action:
+            action: more-info
+          style:
+            left: 38%
+            top: 11%
+            color: '#3b8fd9'
       - type: state-label
         entity: climate.thermostat_living_room
         attribute: current_temperature
@@ -197,6 +246,9 @@ views:
         - condition: state
           entity: binary_sensor.thermostat_studio_heating
           state: 'on'
+        - condition: state
+          entity: climate.thermostat_studio
+          state: heat
         elements:
         - type: image
           image: /local/floorplan/ground-studio-heat.svg?v=2
@@ -218,6 +270,35 @@ views:
             left: 76%
             top: 68%
             color: '#f47230'
+      - type: conditional
+        conditions:
+        - condition: state
+          entity: binary_sensor.thermostat_studio_heating
+          state: 'on'
+        - condition: state
+          entity: climate.thermostat_studio
+          state: cool
+        elements:
+        - type: image
+          image: /local/floorplan/ground-studio-cool.svg?v=2
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          style:
+            left: 50%
+            top: 50%
+            width: 100%
+            pointer-events: none
+        - type: icon
+          icon: mdi:snowflake
+          entity: climate.thermostat_studio
+          tap_action:
+            action: more-info
+          style:
+            left: 76%
+            top: 68%
+            color: '#3b8fd9'
       - type: state-label
         entity: climate.thermostat_studio
         attribute: current_temperature
@@ -265,6 +346,9 @@ views:
         - condition: state
           entity: binary_sensor.thermostat_main_bedroom_heating
           state: 'on'
+        - condition: state
+          entity: climate.thermostat_main_bedroom
+          state: heat
         elements:
         - type: image
           image: /local/floorplan/first-main_bedroom-heat.svg?v=2
@@ -286,6 +370,35 @@ views:
             left: 26%
             top: 23%
             color: '#f47230'
+      - type: conditional
+        conditions:
+        - condition: state
+          entity: binary_sensor.thermostat_main_bedroom_heating
+          state: 'on'
+        - condition: state
+          entity: climate.thermostat_main_bedroom
+          state: cool
+        elements:
+        - type: image
+          image: /local/floorplan/first-main_bedroom-cool.svg?v=2
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          style:
+            left: 50%
+            top: 50%
+            width: 100%
+            pointer-events: none
+        - type: icon
+          icon: mdi:snowflake
+          entity: climate.thermostat_main_bedroom
+          tap_action:
+            action: more-info
+          style:
+            left: 26%
+            top: 23%
+            color: '#3b8fd9'
       - type: state-label
         entity: climate.thermostat_main_bedroom
         attribute: current_temperature
@@ -324,6 +437,9 @@ views:
         - condition: state
           entity: binary_sensor.thermostat_bedroom_l_heating
           state: 'on'
+        - condition: state
+          entity: climate.thermostat_bedroom_l
+          state: heat
         elements:
         - type: image
           image: /local/floorplan/first-bedroom_l-heat.svg?v=2
@@ -345,6 +461,35 @@ views:
             left: 27%
             top: 74%
             color: '#f47230'
+      - type: conditional
+        conditions:
+        - condition: state
+          entity: binary_sensor.thermostat_bedroom_l_heating
+          state: 'on'
+        - condition: state
+          entity: climate.thermostat_bedroom_l
+          state: cool
+        elements:
+        - type: image
+          image: /local/floorplan/first-bedroom_l-cool.svg?v=2
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          style:
+            left: 50%
+            top: 50%
+            width: 100%
+            pointer-events: none
+        - type: icon
+          icon: mdi:snowflake
+          entity: climate.thermostat_bedroom_l
+          tap_action:
+            action: more-info
+          style:
+            left: 27%
+            top: 74%
+            color: '#3b8fd9'
       - type: state-label
         entity: climate.thermostat_bedroom_l
         attribute: current_temperature
@@ -383,6 +528,9 @@ views:
         - condition: state
           entity: binary_sensor.thermostat_bedroom_a_heating
           state: 'on'
+        - condition: state
+          entity: climate.thermostat_bedroom_a
+          state: heat
         elements:
         - type: image
           image: /local/floorplan/first-bedroom_a-heat.svg?v=2
@@ -404,6 +552,35 @@ views:
             left: 73%
             top: 74%
             color: '#f47230'
+      - type: conditional
+        conditions:
+        - condition: state
+          entity: binary_sensor.thermostat_bedroom_a_heating
+          state: 'on'
+        - condition: state
+          entity: climate.thermostat_bedroom_a
+          state: cool
+        elements:
+        - type: image
+          image: /local/floorplan/first-bedroom_a-cool.svg?v=2
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          style:
+            left: 50%
+            top: 50%
+            width: 100%
+            pointer-events: none
+        - type: icon
+          icon: mdi:snowflake
+          entity: climate.thermostat_bedroom_a
+          tap_action:
+            action: more-info
+          style:
+            left: 73%
+            top: 74%
+            color: '#3b8fd9'
       - type: state-label
         entity: climate.thermostat_bedroom_a
         attribute: current_temperature
