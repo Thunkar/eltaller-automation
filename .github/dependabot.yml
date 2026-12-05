@@ -2,7 +2,7 @@
 # validates against the new version. Merge, then run scripts/deploy.sh.
 version: 2
 updates:
-  # Home Assistant + ESPHome images in compose.yaml
+  # Every image in compose.yaml
   - package-ecosystem: docker-compose
     directory: /
     schedule:

@@ -1,10 +1,15 @@
-# The Home Assistant stack that runs on the NAS (deployed to /volume2/docker/eltaller).
+# Every service on the NAS except dangerous-inclinations, as one stack
+# (deployed to /volume2/docker/eltaller by scripts/deploy.sh).
 #
 # Images are pinned by tag AND digest. Dependabot opens a PR for each new
 # release; CI validates the config against the new image before it can merge.
+#
+# Every container runs with no-new-privileges and without `privileged`.
+# docs/services.md lists each service's ports and data folders.
 name: eltaller
 
 services:
+  # --- Home automation -------------------------------------------------------
   homeassistant:
     image: ghcr.io/home-assistant/home-assistant:2026.11.3@sha256:24e541ddae5818bf8eb27898b9ba00d0c344a655aa5097e9e9bd4b19356be847
     container_name: homeassistant
@@ -41,3 +46,64 @@ services:
       PASSWORD: ${ESPHOME_DASHBOARD_PASSWORD:?set in .env (rendered from .secrets/stack.env by scripts/deploy.sh)}
     volumes:
       - ./esphome:/config
+
+  # --- Media -----------------------------------------------------------------
+  # The media, config and cache folders predate this stack: they're bind
+  # mounts by absolute path, so the data stays where it was.
+  jellyfin:
+    image: jellyfin/jellyfin:10.11.5@sha256:6d819e9ab067efcf712993b23455cc100ee5585919bb297ea5a109ac00cb626e
+    container_name: jellyfin
+    # Host networking: the web UI on :8096 and client discovery (udp/7359).
+    network_mode: host
+    # The NAS user (lookatflowersofthemountain:users), owner of the data.
+    user: "1026:100"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    devices:
+      - /dev/dri:/dev/dri # Intel Quick Sync hardware transcoding
+    volumes:
+      - /volume2/docker/jellyfin/config:/config
+      - /volume2/docker/jellyfin/cache:/cache
+      - /volume3/torrent:/media
+
+  qbittorrent:
+    image: ghcr.io/linuxserver/qbittorrent:5.1.2-r3-ls419@sha256:032801369ba08f6a40e852f5334671c413c38036847927e1cf14b66784f74adb
+    container_name: qbittorrent
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    # Time to write torrent resume data before docker kills it.
+    stop_grace_period: 60s
+    environment:
+      PUID: "1026"
+      PGID: "100"
+      TZ: Europe/Madrid
+      WEBUI_PORT: "9865"
+    ports:
+      - 9865:9865 # web UI
+      - 6881:6881 # BitTorrent
+      - 6881:6881/udp
+    volumes:
+      - /volume2/docker/qbittorrent/config:/config
+      - /volume3/torrent:/downloads
+
+  # --- Admin -----------------------------------------------------------------
+  # Portainer can control every container through the docker socket, which is
+  # root on the NAS. Keep its proxy entry LAN-only.
+  portainer:
+    image: portainer/portainer-ce:2.27.9@sha256:224a378fbc5ae579dc9d570c5ca2e5e981a4a003c8d7c2c5b5e482af97c2f87c
+    container_name: portainer
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      # The reverse proxy hostname. Portainer rejects requests from other
+      # origins. Kept in .secrets/stack.env, out of the public repo.
+      TRUSTED_ORIGINS: ${PORTAINER_TRUSTED_ORIGINS:?set in .env (rendered from .secrets/stack.env by scripts/deploy.sh)}
+    ports:
+      - 9000:9000 # web UI (http)
+      - 8000:8000 # Edge agent tunnel
+    volumes:
+      - /volume2/docker/portainer:/data
+      - /var/run/docker.sock:/var/run/docker.sock

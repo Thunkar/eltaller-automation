@@ -1,12 +1,19 @@
-# El Taller home automation
+# El Taller NAS stack
 
-Home Assistant + ESPHome on the Synology NAS (`192.168.1.181`), configured
-entirely from this repo.
+The services on the Synology NAS (`192.168.1.181`), configured from this
+repo: Home Assistant and ESPHome for home automation, plus Jellyfin,
+qBittorrent and Portainer. dangerous-inclinations has its own deploy and is
+not part of this stack.
 
 | | |
 |---|---|
 | Home Assistant | http://192.168.1.181:8123 (put your reverse proxy in front of this) |
 | ESPHome dashboard | http://192.168.1.181:6052 (also in the HA sidebar) |
+| Jellyfin | http://192.168.1.181:8096 |
+| qBittorrent | http://192.168.1.181:9865 |
+| Portainer | http://192.168.1.181:9000 |
+
+`docs/services.md` lists each service's data folders and notes.
 
 ## Rules
 
@@ -24,7 +31,7 @@ entirely from this repo.
 ## Layout
 
 ```
-compose.yaml            the stack: homeassistant + esphome (host network)
+compose.yaml            the stack: every service, one Compose project
 homeassistant/          HA config dir (/config)
   configuration.yaml      core config, explicit integration list (no cloud)
   packages/               code-managed config, one file per topic
@@ -35,6 +42,7 @@ esphome/                one <device>.yaml per device
   common/base.yaml        shared: encrypted API and OTA, WiFi, fallback AP
 scripts/                deploy, checks, secrets, flashing
 docs/devices.md         devices and their local-control plan
+docs/services.md        services: ports, data folders, notes
 site/                   public web folder (GitHub Pages, car.anothercoffeefor.me): Tesla key
 ```
 
@@ -104,7 +112,7 @@ All secrets live in `.secrets/` (gitignored) on the deploying machine.
 |---|---|
 | `.secrets/homeassistant.yaml` | HA `secrets.yaml`: home location, Shelly login |
 | `.secrets/esphome.yaml` | WiFi, fallback AP password, per-device API keys (also used for OTA) |
-| `.secrets/stack.env` | compose `.env`: ESPHome dashboard password |
+| `.secrets/stack.env` | compose `.env`: ESPHome dashboard password, Portainer's proxy hostname |
 | `.secrets/ha-owner.txt` | HA owner login created during setup |
 | `.secrets/devices.env` | device logins (Shelly EM web UI) |
 | `.secrets/ha-token` | HA long-lived access token, used by the deploy for HTTP settings |
@@ -169,10 +177,11 @@ pushes), so it listens directly on the NAS's port 8123. Point the proxy at
 
 ## Updates
 
-- **Home Assistant / ESPHome**: once a release has settled for a few days,
-  Dependabot opens a PR and CI checks the config against the new version.
-  Read the release notes for breaking changes, merge, pull, and run
-  `scripts/deploy.sh`.
+- **Every image** in `compose.yaml`: once a release has settled for a few
+  days, Dependabot opens a PR. CI checks the HA and ESPHome configs against
+  new versions of those two. Read the release notes for breaking changes,
+  merge, pull, and run `scripts/deploy.sh`. It recreates only the services
+  whose image changed.
 - **Roll back** with `git revert` and redeploy. HA refuses to start on a
   database from a newer version; if that happens, restore a backup.
 - **DSM**: keep auto-updates on for security fixes.

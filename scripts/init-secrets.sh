@@ -39,14 +39,20 @@ fill homeassistant/secrets.example.yaml .secrets/homeassistant.yaml
 echo ".secrets/esphome.yaml"
 fill esphome/secrets.example.yaml .secrets/esphome.yaml
 
-if [[ ! -f .secrets/stack.env ]]; then
-  ( umask 077; echo "ESPHOME_DASHBOARD_PASSWORD=$(rand 24)" >.secrets/stack.env )
-  echo ".secrets/stack.env created"
-fi
+# Compose .env: variables that compose.yaml requires.
+echo ".secrets/stack.env"
+( umask 077; touch .secrets/stack.env )
+stack_var() {
+  grep -q "^$1=" .secrets/stack.env && return
+  echo "$1=$2" >>.secrets/stack.env
+  echo "  + $1"
+}
+stack_var ESPHOME_DASHBOARD_PASSWORD "$(rand 24)"
+stack_var PORTAINER_TRUSTED_ORIGINS CHANGE_ME # its reverse proxy hostname
 
-if grep -q CHANGE_ME .secrets/*.yaml; then
+if grep -q CHANGE_ME .secrets/*.yaml .secrets/stack.env; then
   echo
   echo "Edit the CHANGE_ME values:"
-  grep -l CHANGE_ME .secrets/*.yaml
+  grep -l CHANGE_ME .secrets/*.yaml .secrets/stack.env
 fi
 echo "Review home_latitude/home_longitude/home_elevation in .secrets/homeassistant.yaml too."
