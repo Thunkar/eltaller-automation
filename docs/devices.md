@@ -104,6 +104,44 @@ wall switch stays wired to the relay's S1/S2 input, so it keeps working.
 - The Amazon Echos at 192.168.1.5 and .7 are Matter controllers with their
   own fabrics. Don't pair the relays with Alexa: that adds a cloud path.
 
+## Thermostats: Pressman WiFi (Tuya / Smart Life) 🔧❓
+
+Several identical Pressman thermostats, ref. **0180085003** ([manual](https://sistemasdetuberiapressman.com/wp-content/uploads/2024/10/0180085003-Manual-on-line-TERMOSTATO-DIGITAL-PROGRAMABLE-CWIFI-PRESSMAN.pdf)),
+today on the Tuya Smart Life cloud.
+
+- From the manual:
+  - 230 V supply, 3 A max load.
+  - Terminal 3 ("Load") switches 230 V phase when heat is needed. It's a live
+    output, not a dry contact.
+  - NTC sensor plus a humidity sensor; heat and cool modes; presets; a 7-day
+    schedule.
+  - Pairs over "BLE + Wi-Fi", so the radio is a BLE/WiFi combo module.
+- Not confirmed:
+  - The OEM. It doesn't match Beca/Moes BHT-002.
+  - The module. Likely a Tuya BK7231N or RTL8720CF module (CB3S, CBU, T1,
+    WBR3) bridging to a separate TuyaMCU over UART, as in most Tuya
+    thermostats.
+- **Plan: ESPHome on the WiFi module.** Use ESPHome's `tuya` MCU component
+  with `climate: platform: tuya`, on LibreTiny (`bk72xx`/`rtl87xx`). LibreTiny
+  doesn't support the T2-U, T3 or T1-LC5 modules.
+  - A 2024 firmware is probably patched against tuya-cloudcutter, so expect
+    to open one unit and flash it over serial with ltchiptool.
+  - No datapoint map is published. The `tuya` component logs every datapoint
+    at boot, so the first flashed unit gives us the map.
+- Fallbacks:
+  - OpenBeken, which supports more chips but needs MQTT.
+  - Without reflashing: the tuya-local HACS integration with the device's
+    local key, fetched once from the cloud. The thermostat must then be cut
+    off from the internet, and re-pairing changes the key.
+- ❓ Needed:
+  - The label, and whether all units are identical.
+  - Smart Life *Device information*: module and MCU firmware versions.
+  - What terminal 3 drives.
+  - With one unit opened, a photo of the WiFi module's markings.
+- ⚠ Mains-powered. Switch off at the breaker before opening. Never connect a
+  USB-serial adapter while the thermostat is on mains: flash it on the bench,
+  powered from the adapter's 3.3 V only.
+
 ## Heat pump: Kosner Aquaris MD 12 Integra + iLetComfort 🔧❓
 
 iLetComfort is a Midea OEM app running on Midea's "Dollin" cloud. Kosner units
