@@ -45,7 +45,16 @@ uart:
   rx_pin: RX1
   baud_rate: 9600
 
+# The MCU asks for the local time (LOCAL_TIME_QUERY) when its clock is lost,
+# for example after a power cut. Left unanswered, the WiFi module resets
+# about 10 s after each boot. The time also keeps the Schedule preset right.
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: Europe/Madrid
+
 tuya:
+  time_id: sntp_time
   on_datapoint_update:
     - sensor_datapoint: 3
       datapoint_type: enum

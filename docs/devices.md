@@ -135,13 +135,20 @@ procedure.
   - Verified on 2026-12-05: a 30 °C target set over the API makes the MCU
     report heating within 10 s, and the relay on terminal 3 clicks. At
     23 °C it goes idle again.
+- ✅ Studio (`esphome/thermostat-studio.yaml`, MAC BC351E8D1EBC,
+  192.168.1.22): flashed and added to HA on 2026-12-05. Same
+  datapoints and product ID as the living room. Its entities use the prefix
+  `thermostat_studio` (for example `climate.thermostat_studio`). Relay test
+  passed.
+- The MCU blinks its WiFi icon until HA connects. The firmware reports
+  "cloud connected" only while an API client is connected.
 - 🔧 The other units: same procedure, reusing the living room config.
   Zones, from the floor plans:
 
   | Floor | Thermostat | Controls |
   | --- | --- | --- |
   | Ground | Living room ✅ | Living-dining room, hallway, kitchen |
-  | Ground | Studio (also home of the `studio` fan) | The studio |
+  | Ground | Studio ✅ (also home of the `studio` fan) | The studio |
   | First | Rear bedroom (the large one, with the terrace) | The bedroom and its en-suite bathroom |
   | First | Front bedroom (left) | The bedroom |
   | First | Front bedroom (right) | The bedroom |
@@ -149,9 +156,10 @@ procedure.
 
   Six thermostats in all. The ground-floor bathroom and the first-floor
   hall bathroom have no heating control.
-- ❓ Needed: what terminal 3 drives, and whether all units are identical.
+- ❓ Needed: whether all units are identical.
 - Mains-powered: 230 V supply, 3 A max load. Terminal 3 ("Load") switches
-  230 V phase. It is a live output, not a dry contact. The WiFi flash needs
+  230 V phase to the zone's electrovalves. They open the flow to that zone's
+  underfloor heating. It is a live output, not a dry contact. The WiFi flash needs
   no opening. If a unit must be opened, switch it off at the breaker first.
 
 ## Heat pump: Kosner Aquaris MD 12 Integra + iLetComfort 🔧❓

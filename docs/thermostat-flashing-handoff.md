@@ -143,6 +143,8 @@ Properties of this route:
   UART1 (`TX1`/`RX1`) at 9600 baud reaches the MCU. Step 8 passed: a 30 °C
   target over the API switched the relay. Added to HA through the ESPHome
   config flow. `docs/devices.md` lists the zone of each unit.
+- **Studio: flashed on 2026-12-05.** Same datapoints. It needed a breaker
+  cycle after the upload, and the SNTP time fix. Relay test passed. In HA.
 
 ## Verified procedure for the remaining units
 
@@ -174,7 +176,10 @@ commit `14b56c3`).
    upload. Trust the last `file_offset` + `data_block_len`. It must equal
    the file size (432324).
 6. Return wlan0: `nmcli dev set wlan0 managed yes`. About 15 s later the
-   `kickstart-bk7238-tuya` AP appears.
+   `kickstart-bk7238-tuya` AP appears. The studio unit did not reboot by
+   itself after a complete upload. If no AP appears within 2 minutes,
+   switch the thermostat's breaker off for 10 s. The kickstart AP then came
+   up within 10 s.
 7. Join that AP with a temporary profile that never takes the default route:
    `nmcli con add type wifi ifname wlan0 con-name kickstart-tmp ssid kickstart-bk7238-tuya ipv4.never-default yes ipv4.ignore-auto-dns yes`,
    then `nmcli con up kickstart-tmp`.
@@ -192,6 +197,14 @@ commit `14b56c3`).
     does. Never commit that option.
 12. After that, `scripts/flash-esphome.sh thermostat-<room>` works with
     encrypted OTA.
+13. Add the unit to HA. Until HA connects, the thermostat blinks its WiFi
+    icon: the firmware reports "cloud connected" only while an API client
+    is connected.
+
+A unit whose MCU clock was lost (the studio, after the breaker cycle) sends
+`LOCAL_TIME_QUERY` and resets the WiFi module about 10 s after each boot if
+nothing answers. The configs therefore give the `tuya` component an SNTP
+time source.
 
 ## ESPHome config notes
 
