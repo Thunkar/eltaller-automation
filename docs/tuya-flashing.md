@@ -77,7 +77,19 @@ device from Smart Life. The AP turns off after about 3 minutes, so be ready
 before you start it.
 
 The flashing machine must be close to the device. At -75 dBm the link was
-unusable. At -60 dBm it worked.
+unusable. At -60 dBm it worked. If the device is far away, bring it to the
+machine. For the Pressman thermostats, the front unit (WiFi module, MCU and
+settings) fits any base. Switch off the breaker of the nearby base, fit the
+front unit, switch the breaker back on, and flash. The device keeps its
+name and config when it goes back to its own base.
+
+Check that the AP you flash is the device in front of you. Its name comes
+from the device's MAC, and its MAC prefix matches the other units of the
+same model. Upstairs, a foreign `SmartLife-CAE4` (MAC prefix 38:A5:C9) was
+the only open AP in range, and it reported a different firmware (3.1.17).
+The thermostats' own APs (MAC prefix BC:35:1E) were too weak to show. Run
+`scripts/tuya-ap-devinfo.py` first, and flash only when the product key and
+firmware match.
 
 ### From the Linux machine (`wlan0`)
 
@@ -157,7 +169,7 @@ needs OpenSSL headers.
 
 1. Wait for the `kickstart-<chip>-tuya` AP, for example
    `kickstart-bk7238-tuya`. It appeared about 15 s after the upload on one
-   thermostat. Two others did not reboot by themselves. If no AP appears
+   thermostat. Three others did not reboot by themselves. If no AP appears
    within 2 minutes, switch the device's power off for 10 s. The AP then came
    up within 10 s.
 2. Give it the IoT WiFi credentials (`ElTallerIoT2.4GHz`, from

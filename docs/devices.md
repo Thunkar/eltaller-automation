@@ -123,7 +123,7 @@ lists the datapoint map.
 | Ground | Living room (`thermostat-livingroom`) | Living-dining room, hallway, kitchen | ✅ |
 | Ground | Studio (`thermostat-studio`) | The studio | ✅ |
 | First | Bedroom A (`thermostat-bedroom-a`), front, next to the hall bathroom | The bedroom | ✅ |
-| First | Bedroom L (`thermostat-bedroom-l`), front, next to the stairs | The bedroom | 🔧 |
+| First | Bedroom L (`thermostat-bedroom-l`), front, next to the stairs | The bedroom | ✅ |
 | First | Main bedroom, rear, with the terrace | The bedroom and its en-suite bathroom | 🔧 |
 | Top ("bajo cubierta") | Attic | The attic room | 🔧 |
 
@@ -137,6 +137,7 @@ control.
   | Living room | BC351E8D1E21 | 192.168.1.21 |
   | Studio | BC351E8D1EBC | 192.168.1.22 |
   | Bedroom A | BC351E8D19B5 | 192.168.1.23 |
+  | Bedroom L | BC351E1AE1C1 | 192.168.1.24 |
 
   - Entities per unit, for example `thermostat_living_room`: a heat-only
     `climate`, a `binary_sensor` *Heating* (the MCU's real work state),
@@ -145,9 +146,11 @@ control.
     the relay on terminal 3 within 10 s.
   - 🔧 Router: give them DHCP reservations. HA finds them by name, so this
     is optional.
-- 🔧 Bedroom L: the config is ready. Its AP (`SmartLife-CAE4`, MAC prefix
-  38:A5:C9) reached the Linux machine at only -75 dBm, too weak to flash.
-  Flash it from a laptop near the room.
+- The upstairs units are out of range of the Linux machine. Bedroom L was
+  flashed with its front unit fitted to the studio base, next to the
+  machine. See `docs/tuya-flashing.md`.
+- `SmartLife-CAE4` (MAC 38:A5:C9:C1:CA:E5) is a foreign Tuya device that is
+  visible upstairs, not a thermostat. It reports firmware 3.1.17.
 - The WiFi icon blinks until HA connects: the firmware reports "cloud
   connected" only while an API client is connected.
 - Hardware:
