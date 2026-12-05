@@ -136,36 +136,75 @@ Properties of this route:
 9. **Roll out.** Repeat steps 2–8 on each remaining unit. They are identical,
    so reuse the DP map.
 
+## Progress
+
+- **Living room: flashed on 2026-12-05.** It runs
+  `esphome/thermostat-livingroom.yaml`. Its header holds the datapoint map.
+  UART1 (`TX1`/`RX1`) at 9600 baud reaches the MCU. Step 8 passed: a 30 °C
+  target over the API switched the relay. `docs/devices.md` lists the zone
+  of each unit.
+
+## Verified procedure for the remaining units
+
+The living room flash used these commands. The scratchpad paths are gone
+after a reboot, so clone UnTuyaOS3 again
+(`git clone https://github.com/tuya-cloudcutter/UnTuyaOS3`, reviewed at
+commit `14b56c3`).
+
+1. Build the image: `docker build -t untuyaos3 <clone>`.
+2. Download the official kickstart image into `<fw>/T1/`:
+   `kickstart-bk7238-tuya-2026-10-06.ota.ug.bin` from the libretiny-eu/esphome-kickstart
+   release `v26.10.06`. Its SHA-256 is
+   `905ed60557238f36028028e9b6505b7d5a89e89940f60c10d408af44b10f07f5`. Do
+   not use the 10-01 image bundled with UnTuyaOS3: no upstream release
+   contains it.
+3. Put the unit in AP mode. Check that exactly one open `*-XXXX` network is
+   visible: `nmcli dev wifi list ifname wlan0 --rescan yes`. The tool joins
+   the first open match.
+4. Take wlan0 from NetworkManager: `nmcli dev set wlan0 managed no`.
+5. Flash:
+
+   ```bash
+   docker run --rm --network host --cap-add NET_ADMIN --cap-add NET_RAW \
+     --device /dev/rfkill -v <fw>:/app/custom-firmware:ro untuyaos3 \
+     -i wlan0 -p T1 -f kickstart-bk7238-tuya-2026-10-06.ota.ug.bin
+   ```
+
+   With `-v`, `ap-ota.py` prints "Socket timed out" even after a complete
+   upload. Trust the last `file_offset` + `data_block_len`. It must equal
+   the file size (432324).
+6. Return wlan0: `nmcli dev set wlan0 managed yes`. About 15 s later the
+   `kickstart-bk7238-tuya` AP appears.
+7. Join that AP with a temporary profile that never takes the default route:
+   `nmcli con add type wifi ifname wlan0 con-name kickstart-tmp ssid kickstart-bk7238-tuya ipv4.never-default yes ipv4.ignore-auto-dns yes`,
+   then `nmcli con up kickstart-tmp`.
+8. Send the IoT WiFi credentials. The portal accepts only **GET** on
+   `/wifisave` (POST returns 404): `curl -G --data-urlencode ssid=... --data-urlencode psk@- http://192.168.4.1/wifisave`.
+   Then delete the profile: `nmcli con delete kickstart-tmp`.
+9. Find the device: `avahi-resolve -4 -n kickstart-bk7238-tuya.local`.
+10. Copy `thermostat-livingroom.yaml` to `thermostat-<room>.yaml`. Add the
+    API key (step 6 of Procedure).
+11. The first OTA needs plaintext. The kickstart predates encrypted OTA, so
+    the client refuses to upload. Build from a temporary copy of `esphome/`
+    in which `common/base.yaml` has
+    `encryption: {allow_plaintext_upload: true}`. Upload with
+    `run <file> --no-logs --device <ip>`, as `scripts/flash-esphome.sh`
+    does. Never commit that option.
+12. After that, `scripts/flash-esphome.sh thermostat-<room>` works with
+    encrypted OTA.
+
 ## ESPHome config notes
 
-Start from this skeleton (it compiled here). Confirm the UART pins and baud by
-watching the boot log. The owner's units use a separate TuyaMCU.
-
-```yaml
-substitutions:
-  name: thermostat-<room>
-  friendly_name: Thermostat <room>
-  api_key: !secret api_key_thermostat_<room>
-packages:
-  base: !include common/base.yaml
-bk72xx:
-  board: t1-3s
-logger:
-  hardware_uart: UART2 # keep UART1 free for the TuyaMCU
-uart:
-  tx_pin: TX1
-  rx_pin: RX1
-  baud_rate: 9600 # confirm from the log; some TuyaMCUs use 115200
-tuya:
-# climate:
-#   - platform: tuya
-#     ...  # fill in DP ids from the boot log
-```
+Start from `esphome/thermostat-livingroom.yaml`. Change only the three
+substitutions. UART1 (`TX1`/`RX1`) at 9600 baud is confirmed, and the file
+header holds the datapoint map. Check the boot log of each new unit: its
+datapoint list must match the map.
 
 - `common/base.yaml` already gives the encrypted API, key-encrypted OTA, WiFi
   and the fallback AP. Do not add BLE.
-- No public DP map exists for this model. The first flashed unit is the
-  discovery unit.
+- The tuya climate has no `active_state`. That datapoint doubles as the mode
+  that the component writes, and DP3 is read-only. The *Heating* binary
+  sensor shows the MCU's real heating state.
 
 ## Safety
 
