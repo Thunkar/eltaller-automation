@@ -90,6 +90,11 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
 
 ## Living room lights: Sonoff MINIR4M (Matter) 🔧
 
+- ✅ Living room light 1 (`switch.living_room_light_1`): Matter node 1 at
+  192.168.1.20 on ElTallerIoT2.4GHz, paired 2026-12-05. Its firmware
+  entity is disabled because Matter firmware updates are off (see
+  `docs/services.md`).
+
 Sonoff MINIR4M relays, controlled locally over Matter through the
 `matter-server` container. One is installed; three more are planned. The
 wall switch stays wired to the relay's S1/S2 input, so it keeps working.
