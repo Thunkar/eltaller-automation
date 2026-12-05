@@ -46,21 +46,10 @@ views:
       name: House
       icon: mdi:home-lightning-bolt
     - type: tile
-      entity: sensor.shelly_em_channel_1_voltage
-      name: Voltage
-    - type: tile
       entity: sensor.ev_charging_power
       name: EV (estimated)
       icon: mdi:car-electric
-    - type: tile
-      entity: sensor.grid_headroom
-      name: Headroom
-      icon: mdi:gauge
     - type: energy-date-selection
-      grid_options:
-        columns: 12
-    - type: energy-devices-detail-graph
-      title: Energy use, EV and rest of the house
       grid_options:
         columns: 12
     - type: statistics-graph
@@ -76,7 +65,11 @@ views:
         name: Grid
       grid_options:
         columns: 12
-    column_span: 3
+    - type: energy-devices-detail-graph
+      title: Energy use, EV and rest of the house
+      grid_options:
+        columns: 12
+    column_span: 2
   - type: grid
     cards:
     - type: heading
@@ -105,21 +98,6 @@ views:
     - type: tile
       entity: sensor.model_3_battery_range
       name: Range
-  - type: grid
-    cards:
-    - type: heading
-      heading: Studio
-      icon: mdi:ceiling-fan-light
-    - type: tile
-      entity: light.studio_ceiling_light
-      name: Ceiling light
-    - type: tile
-      entity: fan.studio_ceiling_fan
-      name: Ceiling fan
-      features:
-      - type: fan-speed
-      grid_options:
-        columns: 12
 - title: Heating
   path: heating
   icon: mdi:home-thermometer
