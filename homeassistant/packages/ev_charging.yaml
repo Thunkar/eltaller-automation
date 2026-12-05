@@ -192,11 +192,18 @@ automation:
             {% set s = states.input_number.ev_commanded_current %}
             {{ (now() - s.last_changed).total_seconds() | int if s else 9999 }}
       - choose:
-          - alias: Car unplugged, forget our pause
+          - alias: Car unplugged, forget our pause and start the next session low
             conditions: "{{ trigger.id == 'unplugged' }}"
             sequence:
               - action: input_boolean.turn_off
                 target: { entity_id: input_boolean.ev_paused_by_balancer }
+              # HA sees a new session up to 10 min late (polling). The car
+              # keeps its current per location, so leave it at the minimum
+              # until the balancer takes control.
+              - if: "{{ is_state('device_tracker.model_3_location', 'home') }}"
+                then:
+                  - action: script.ev_set_current
+                    data: { amps: "{{ min_a }}" }
 
           - alias: Meter offline while charging, fail safe to minimum
             conditions: "{{ trigger.id == 'meter_lost' and charging and commanded > min_a }}"
@@ -251,3 +258,28 @@ automation:
                 data:
                   name: EV load balancer
                   message: "Resumed charging at {{ target_a }} A"
+
+  # The Tesla data is polled every 10 min, so HA can learn late that a charge
+  # started. If the grid nears the limit while HA thinks the car isn't
+  # charging, fetch the car's data now (one billed data request) so the
+  # balancer can take control. At most one refresh every 2 min.
+  - id: ev_refresh_near_limit
+    alias: EV refresh car data near the limit
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.grid_power
+        above: 5000 # 400 W under the 5400 W limit
+        for: { seconds: 4 }
+    conditions:
+      - condition: state
+        entity_id: input_boolean.ev_smart_charging
+        state: "on"
+      - condition: state
+        entity_id: binary_sensor.ev_charging
+        state: "off"
+    actions:
+      - action: homeassistant.update_entity
+        target: { entity_id: sensor.model_3_charging }
+      - delay: { minutes: 2 }
