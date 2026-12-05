@@ -113,8 +113,9 @@ wall switch stays wired to the relay's S1/S2 input, so it keeps working.
 ## Thermostats: Pressman WiFi (Tuya → ESPHome) ✅🔧
 
 Six Pressman thermostats, ref. **0180085003** ([manual](https://sistemasdetuberiapressman.com/wp-content/uploads/2024/10/0180085003-Manual-on-line-TERMOSTATO-DIGITAL-PROGRAMABLE-CWIFI-PRESSMAN.pdf)).
-They are flashed to ESPHome over WiFi, so they no longer use the Tuya cloud.
-`docs/tuya-flashing.md` has the procedure. They are the same model, with the
+Five are flashed to ESPHome over WiFi, so they no longer use the Tuya cloud.
+`docs/tuya-flashing.md` has the procedure. The attic unit was damaged in a
+serial flash attempt. They are the same model, with the
 same product key and MCU, but not the same WiFi module: the main bedroom has
 a CB3S (BK7231N) where the others have a T1-3S (BK7238). Every unit uses the
 same config apart from its name and `board:`. The file header of
@@ -127,7 +128,7 @@ same config apart from its name and `board:`. The file header of
 | First | Bedroom A (`thermostat-bedroom-a`), front, next to the hall bathroom | The bedroom | ✅ |
 | First | Bedroom L (`thermostat-bedroom-l`), front, next to the stairs | The bedroom | ✅ |
 | First | Main bedroom (`thermostat-main-bedroom`), rear, with the terrace | The bedroom and its en-suite bathroom | ✅ |
-| Top ("bajo cubierta") | Attic | The attic room | 🔧 |
+| Top ("bajo cubierta") | Attic | The attic room | 🔧 Replacement ordered |
 
 The ground-floor bathroom and the first-floor hall bathroom have no heating
 control.
@@ -154,8 +155,15 @@ control.
   base, next to the machine. See `docs/tuya-flashing.md`.
 - Main bedroom: the CB3S MCU never reports DP104 (the away setpoint). The
   config does not use DP104, so this changes nothing.
-- 🔧 Attic: check its module and firmware before you flash it. It may be
-  either module.
+- 🔧 Attic: a Meross MTS215B (Matter SKU MTS215BMA) replaces it. It is a
+  230 V water-heating thermostat with a 3 A output, wired with live,
+  neutral and the valve output, and it joins HA over Matter on WiFi.
+- The original attic unit had a CB3S (BK7231N) on board E66A-019-V1.3,
+  with Tuya firmware 2.1.17. UnTuyaOS3 does not support that firmware, so
+  the module was flashed over serial, in place on the board. The ESPHome
+  flash worked. Lifting CB3S pin 15 (RX1) tore the pad of pin 14, and the
+  board's MCU stopped running. A full dump of the original flash is in
+  `.secrets/backups/`.
 - The WiFi icon blinks until HA connects: the firmware reports "cloud
   connected" only while an API client is connected.
 - Hardware:
@@ -163,6 +171,12 @@ control.
     BK7238) and the TuyaMCU U9 (`0C019L2 535FZ01`). U9 runs the setpoint,
     relay and schedule. They talk over UART1 at 9600 baud. A coin cell
     (BAT1) backs up the clock.
+  - U9 is a Renesas R7F0C019L2DFB (RL78, LQFP-64, with an LCD driver).
+    On the attic board, the module's TX reached U9 pin 45 (RxD1), so the
+    MCU's TX is pin 44 (TxD1). Pin 1 is at the corner with the dimple.
+    Section 1.3 of the
+    [hardware manual](https://www.renesas.com/en/document/mah/r7f0c019l2dfb-users-manual-hardware)
+    has the pinout.
   - An empty 16-pad footprint next to the T1-3S (`ANT`/`RF1`) fits an
     ESP-12F. It is the soldering fallback.
   - Base board `2581(P588) OB-Y-10A-V1.0`: a non-isolated mains supply and

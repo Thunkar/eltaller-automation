@@ -4,8 +4,10 @@ This guide replaces the cloud firmware of a Tuya WiFi device with ESPHome,
 with no soldering and no opening of the case. It uses
 [UnTuyaOS3](https://github.com/tuya-cloudcutter/UnTuyaOS3) to write an
 ESPHome "kickstart" image, then installs the device's config from this repo.
-The Pressman thermostats were done this way. `docs/devices.md` lists each
-flashed device.
+Five Pressman thermostats were done this way. The attic thermostat's
+firmware was too old for UnTuyaOS3. Its serial flash worked, but its board
+did not survive the rework: see [Flash over serial](#flash-over-serial).
+`docs/devices.md` lists each flashed device.
 
 Flash only devices you own, on your own network. A flash that fails can
 leave a device that only serial flashing recovers.
@@ -89,10 +91,11 @@ name and config when it goes back to its own base.
 
 Check that the AP you flash is the device in front of you, and check its
 module before you pick the image. Units of the same model can carry
-different WiFi modules. Five Pressman thermostats were bought together:
-four have a T1-3S (BK7238, Tuya firmware 3.0.22, MAC prefix BC:35:1E), and
-the main bedroom has a CB3S (BK7231N, firmware 3.1.17, MAC prefix
-38:A5:C9). Upstairs, the main bedroom's AP was in range of a bedroom whose
+different WiFi modules. Six Pressman thermostats were bought together.
+Four have a T1-3S (BK7238, Tuya firmware 3.0.22, MAC prefix BC:35:1E).
+The main bedroom has a CB3S (BK7231N, firmware 3.1.17, MAC prefix
+38:A5:C9). The attic has a CB3S with firmware 2.1.17 (MAC prefix
+B8:06:0D), on another board revision. Upstairs, the main bedroom's AP was in range of a bedroom whose
 own AP was too weak, so the wrong unit was probed at first. Run
 `scripts/tuya-ap-devinfo.py`, and flash only when the product key, the
 firmware and the module all match the image. The Tuya firmware version
@@ -245,14 +248,81 @@ which holds `.secrets/`.
   changes the mode. Do not point it at a read-only state datapoint. Map such
   datapoints to sensors with `on_datapoint_update` instead.
 
+## Flash over serial
+
+Use serial flashing when UnTuyaOS3 does not support the firmware. One sign
+is a pairing AP on another subnet that refuses the AP-mode port. The attic
+thermostat (CB3S, Tuya firmware 2.1.17) gave 192.168.175.100 and refused
+port 6668 on 192.168.175.1. Pass that gateway to
+`scripts/tuya-ap-devinfo.py` as its second argument to tell a refused port
+from a weak link. Read the version in the Smart Life app if the probe fails.
+
+You need a USB-to-UART adapter at 3.3 V logic, a 3.3 V supply, a soldering
+iron and a hot-air station. The commands use `ltchiptool`
+(`pip install ltchiptool` in a venv).
+
+1. Take the front unit off its base, with the breaker off. Never connect
+   wires to a unit on a mains base.
+2. Take the module off the board with hot air before you wire it. On the
+   board, the MCU drives RX1 and blocks the link. Do not lift a single
+   castellated pin instead. On the attic thermostat, lifting pin 15 tore
+   the pad of pin 14, and the board's MCU stopped running afterwards.
+3. Wire the module. For a CB3S, seen from the top with the antenna up:
+
+   | CB3S pin | Connect to |
+   | --- | --- |
+   | 8, 3V3 | the 3.3 V supply |
+   | 9, GND | supply GND and adapter GND |
+   | 15, RX1 (P10) | adapter TX |
+   | 16, TX1 (P11) | adapter RX |
+   | 1, CEN | a loose wire, touched to GND to reset the chip |
+
+   The [LibreTiny board pages](https://docs.libretiny.eu/) show other
+   modules.
+4. Use a strong supply. An ESP32 board's 3V3 pin was too weak: the chip
+   linked only after a stronger supply.
+5. Build the device's config with the real secrets, as in
+   [Install the device's config](#install-the-devices-config), but with
+   `compile`. Take `firmware.uf2` from
+   `.esphome/build/<name>/.pioenvs/<name>/`. The first boot then needs no
+   kickstart and no plaintext OTA.
+6. Back up the original flash. Start the read, then touch CEN to GND about
+   once a second until the read starts:
+
+   ```bash
+   ltchiptool -v flash read -d /dev/ttyUSB0 -b 115200 bk7231n \
+     .secrets/backups/<name>-tuya-<version>.bin
+   ```
+
+   Keep `-b 115200`. At the default, faster rate, the chip linked and then
+   stopped answering ("No response received"). The 2 MB read takes about
+   3.5 minutes. The dump holds the device's Tuya keys: keep it in
+   `.secrets/` only.
+7. Write the firmware the same way:
+
+   ```bash
+   ltchiptool -v flash write -d /dev/ttyUSB0 -b 115200 firmware.uf2
+   ```
+
+   The write first erases a test block at 0x11000. That breaks the Tuya
+   firmware. If the chip stops answering after that step, retry: the
+   bootloader is intact.
+8. Touch CEN once to boot ESPHome. Check that `<name>.local` resolves and
+   that port 6053 answers before you remove the wires.
+9. Solder the module back, reassemble, fit the unit on its base, and
+   continue with step 4 of
+   [Install the device's config](#install-the-devices-config).
+
 ## Recovery
 
 - There is no WiFi backup of the Tuya firmware. Going back to Smart Life
-  needs a serial dump taken before the flash.
+  needs a serial dump taken before the flash. To restore a BK7231N dump
+  without its bootloader, run `ltchiptool flash write -f bk7231n
+  -s 0x11000 -S 0x11000 -b 115200 <dump>`. This is untested here.
 - A broken transfer during the upload leaves the Tuya firmware in place:
   the device checks the image before it installs it. Retry.
 - A device that is dead after the upload needs serial flashing with
   `ltchiptool`. That means opening it. For mains devices, switch off at the
-  breaker and flash on the bench from the adapter's 3.3 V only.
+  breaker and flash on the bench. See [Flash over serial](#flash-over-serial).
 - Once a device runs ESPHome, `git revert` plus
   `scripts/flash-esphome.sh <name>` rolls back a config change.
