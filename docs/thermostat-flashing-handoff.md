@@ -141,8 +141,8 @@ Properties of this route:
 - **Living room: flashed on 2026-12-05.** It runs
   `esphome/thermostat-livingroom.yaml`. Its header holds the datapoint map.
   UART1 (`TX1`/`RX1`) at 9600 baud reaches the MCU. Step 8 passed: a 30 °C
-  target over the API switched the relay. `docs/devices.md` lists the zone
-  of each unit.
+  target over the API switched the relay. Added to HA through the ESPHome
+  config flow. `docs/devices.md` lists the zone of each unit.
 
 ## Verified procedure for the remaining units
 

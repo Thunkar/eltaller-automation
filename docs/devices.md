@@ -109,7 +109,7 @@ wall switch stays wired to the relay's S1/S2 input, so it keeps working.
 - The Amazon Echos at 192.168.1.5 and .7 are Matter controllers with their
   own fabrics. Don't pair the relays with Alexa: that adds a cloud path.
 
-## Thermostats: Pressman WiFi (Tuya → ESPHome) 🔧
+## Thermostats: Pressman WiFi (Tuya → ESPHome) ✅🔧
 
 Several Pressman thermostats, ref. **0180085003** ([manual](https://sistemasdetuberiapressman.com/wp-content/uploads/2024/10/0180085003-Manual-on-line-TERMOSTATO-DIGITAL-PROGRAMABLE-CWIFI-PRESSMAN.pdf)).
 Each one has a Tuya **T1-3S** WiFi module (Beken BK7238) and a separate
@@ -117,11 +117,16 @@ TuyaMCU that runs the relay and schedule. They talk over UART1 at 9600 baud.
 `docs/thermostat-flashing-handoff.md` has the hardware details and the flash
 procedure.
 
-- 🔧 Living room (`esphome/thermostat-livingroom.yaml`, MAC BC351E8D1E21,
+- ✅ Living room (`esphome/thermostat-livingroom.yaml`, MAC BC351E8D1E21,
   192.168.1.21): flashed to ESPHome over WiFi on 2026-12-05. It no longer
-  uses the Tuya cloud. It is not in HA yet.
-  - Entities: a heat-only climate entity, a *Heating* binary sensor (the
-    MCU's work state), *Preset* and *System mode* selects, and *Humidity*.
+  uses the Tuya cloud. Added to HA on 2026-12-05.
+  - Entities: `climate.thermostat_living_room` (heat only),
+    `binary_sensor.thermostat_living_room_heating` (the MCU's work state),
+    `select.thermostat_living_room_preset`,
+    `select.thermostat_living_room_system_mode` and
+    `sensor.thermostat_living_room_humidity`.
+  - 🔧 Router: give it a DHCP reservation. HA finds it by name, so this is
+    optional.
   - The file header lists the datapoint map. Every unit is expected to share
     it.
   - Zone (ground floor): the living-dining room ("estar-comedor"), the
@@ -135,17 +140,16 @@ procedure.
 
   | Floor | Thermostat | Controls |
   | --- | --- | --- |
-  | Ground | Living room ✅ flashed | Living-dining room, hallway, kitchen |
+  | Ground | Living room ✅ | Living-dining room, hallway, kitchen |
+  | Ground | Studio (also home of the `studio` fan) | The studio |
   | First | Rear bedroom (the large one, with the terrace) | The bedroom and its en-suite bathroom |
   | First | Front bedroom (left) | The bedroom |
   | First | Front bedroom (right) | The bedroom |
   | Top ("bajo cubierta") | Attic room | The attic room |
 
-- ❓ Needed:
-  - Does the ground-floor bedroom have a thermostat? The ground-floor
-    bathroom has none.
-  - Does anything control the first-floor hall bathroom?
-  - What terminal 3 drives, and whether all units are identical.
+  Six thermostats in all. The ground-floor bathroom and the first-floor
+  hall bathroom have no heating control.
+- ❓ Needed: what terminal 3 drives, and whether all units are identical.
 - Mains-powered: 230 V supply, 3 A max load. Terminal 3 ("Load") switches
   230 V phase. It is a live output, not a dry contact. The WiFi flash needs
   no opening. If a unit must be opened, switch it off at the breaker first.
