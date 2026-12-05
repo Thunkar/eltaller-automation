@@ -171,7 +171,8 @@ pushes), so it listens directly on the NAS's port 8123. Point the proxy at
 3. Commit, push, `scripts/deploy.sh`.
 4. Flash it:
    - The first time, over USB: compile it, then flash the `.bin` with
-     web.esphome.io.
+     web.esphome.io. Tuya devices flash over WiFi instead: see
+     `docs/tuya-flashing.md`.
    - After that, OTA from here with `scripts/flash-esphome.sh <name>`.
 5. HA discovers it. Adopt it with the device's API key.
 

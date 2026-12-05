@@ -111,56 +111,60 @@ wall switch stays wired to the relay's S1/S2 input, so it keeps working.
 
 ## Thermostats: Pressman WiFi (Tuya → ESPHome) ✅🔧
 
-Several Pressman thermostats, ref. **0180085003** ([manual](https://sistemasdetuberiapressman.com/wp-content/uploads/2024/10/0180085003-Manual-on-line-TERMOSTATO-DIGITAL-PROGRAMABLE-CWIFI-PRESSMAN.pdf)).
-Each one has a Tuya **T1-3S** WiFi module (Beken BK7238) and a separate
-TuyaMCU that runs the relay and schedule. They talk over UART1 at 9600 baud.
-`docs/thermostat-flashing-handoff.md` has the hardware details and the flash
-procedure.
+Six identical Pressman thermostats, ref. **0180085003** ([manual](https://sistemasdetuberiapressman.com/wp-content/uploads/2024/10/0180085003-Manual-on-line-TERMOSTATO-DIGITAL-PROGRAMABLE-CWIFI-PRESSMAN.pdf)).
+They are flashed to ESPHome over WiFi, so they no longer use the Tuya cloud.
+`docs/tuya-flashing.md` has the procedure. Every unit uses the same config,
+with its own name: the file header of `esphome/thermostat-livingroom.yaml`
+lists the datapoint map.
 
-- ✅ Living room (`esphome/thermostat-livingroom.yaml`, MAC BC351E8D1E21,
-  192.168.1.21): flashed to ESPHome over WiFi on 2026-12-05. It no longer
-  uses the Tuya cloud. Added to HA on 2026-12-05.
-  - Entities: `climate.thermostat_living_room` (heat only),
-    `binary_sensor.thermostat_living_room_heating` (the MCU's work state),
-    `select.thermostat_living_room_preset`,
-    `select.thermostat_living_room_system_mode` and
-    `sensor.thermostat_living_room_humidity`.
-  - 🔧 Router: give it a DHCP reservation. HA finds it by name, so this is
-    optional.
-  - The file header lists the datapoint map. Every unit is expected to share
-    it.
-  - Zone (ground floor): the living-dining room ("estar-comedor"), the
-    hallway and the kitchen. The ground-floor bathroom has no heating
-    control.
-  - Verified on 2026-12-05: a 30 °C target set over the API makes the MCU
-    report heating within 10 s, and the relay on terminal 3 clicks. At
-    23 °C it goes idle again.
-- ✅ Studio (`esphome/thermostat-studio.yaml`, MAC BC351E8D1EBC,
-  192.168.1.22): flashed and added to HA on 2026-12-05. Same
-  datapoints and product ID as the living room. Its entities use the prefix
-  `thermostat_studio` (for example `climate.thermostat_studio`). Relay test
-  passed.
-- The MCU blinks its WiFi icon until HA connects. The firmware reports
-  "cloud connected" only while an API client is connected.
-- 🔧 The other units: same procedure, reusing the living room config.
-  Zones, from the floor plans:
+| Floor | Thermostat | Controls | Status |
+| --- | --- | --- | --- |
+| Ground | Living room (`thermostat-livingroom`) | Living-dining room, hallway, kitchen | ✅ |
+| Ground | Studio (`thermostat-studio`) | The studio | ✅ |
+| First | Bedroom A (`thermostat-bedroom-a`), front, next to the hall bathroom | The bedroom | ✅ |
+| First | Bedroom L (`thermostat-bedroom-l`), front, next to the stairs | The bedroom | 🔧 |
+| First | Main bedroom, rear, with the terrace | The bedroom and its en-suite bathroom | 🔧 |
+| Top ("bajo cubierta") | Attic | The attic room | 🔧 |
 
-  | Floor | Thermostat | Controls |
+The ground-floor bathroom and the first-floor hall bathroom have no heating
+control.
+
+- Flashed units, all on 2026-12-05 and in HA:
+
+  | Unit | MAC | IP |
   | --- | --- | --- |
-  | Ground | Living room ✅ | Living-dining room, hallway, kitchen |
-  | Ground | Studio ✅ (also home of the `studio` fan) | The studio |
-  | First | Rear bedroom (the large one, with the terrace) | The bedroom and its en-suite bathroom |
-  | First | Front bedroom (left) | The bedroom |
-  | First | Front bedroom (right) | The bedroom |
-  | Top ("bajo cubierta") | Attic room | The attic room |
+  | Living room | BC351E8D1E21 | 192.168.1.21 |
+  | Studio | BC351E8D1EBC | 192.168.1.22 |
+  | Bedroom A | BC351E8D19B5 | 192.168.1.23 |
 
-  Six thermostats in all. The ground-floor bathroom and the first-floor
-  hall bathroom have no heating control.
-- ❓ Needed: whether all units are identical.
+  - Entities per unit, for example `thermostat_living_room`: a heat-only
+    `climate`, a `binary_sensor` *Heating* (the MCU's real work state),
+    `select` *Preset* and *System mode*, and `sensor` *Humidity*.
+  - Each unit passed a relay test: a target change over the API switched
+    the relay on terminal 3 within 10 s.
+  - 🔧 Router: give them DHCP reservations. HA finds them by name, so this
+    is optional.
+- 🔧 Bedroom L: the config is ready. Its AP (`SmartLife-CAE4`, MAC prefix
+  38:A5:C9) reached the Linux machine at only -75 dBm, too weak to flash.
+  Flash it from a laptop near the room.
+- The WiFi icon blinks until HA connects: the firmware reports "cloud
+  connected" only while an API client is connected.
+- Hardware:
+  - Front board `2698 E66D-01S-V1.1`: a Tuya **T1-3S** WiFi module (Beken
+    BK7238) and the TuyaMCU U9 (`0C019L2 535FZ01`). U9 runs the setpoint,
+    relay and schedule. They talk over UART1 at 9600 baud. A coin cell
+    (BAT1) backs up the clock.
+  - An empty 16-pad footprint next to the T1-3S (`ANT`/`RF1`) fits an
+    ESP-12F. It is the soldering fallback.
+  - Base board `2581(P588) OB-Y-10A-V1.0`: a non-isolated mains supply and
+    the relay. The low-voltage side is **not isolated from mains**.
+  - Tuya firmware before the flash: main module 3.0.22, MCU 1.0.1, product
+    key `5v8n6dnmpspmwovl`.
 - Mains-powered: 230 V supply, 3 A max load. Terminal 3 ("Load") switches
   230 V phase to the zone's electrovalves. They open the flow to that zone's
-  underfloor heating. It is a live output, not a dry contact. The WiFi flash needs
-  no opening. If a unit must be opened, switch it off at the breaker first.
+  underfloor heating. It is a live output, not a dry contact. The WiFi flash
+  needs no opening. If a unit must be opened, switch it off at the breaker
+  first.
 
 ## Heat pump: Kosner Aquaris MD 12 Integra + iLetComfort 🔧❓
 

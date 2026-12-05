@@ -2,7 +2,7 @@
 #
 # Hardware: Tuya T1-3S WiFi module (Beken BK7238) bridging to a separate
 # TuyaMCU (U9) over UART. The MCU runs the setpoint, relay and schedule.
-# See docs/thermostat-flashing-handoff.md.
+# See docs/tuya-flashing.md.
 #
 # Do not enable BLE: on the BK7238 it erases the bootloader sector on every
 # boot (LibreTiny issue #385).
