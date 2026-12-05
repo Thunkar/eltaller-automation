@@ -112,11 +112,13 @@ wall switch stays wired to the relay's S1/S2 input, so it keeps working.
 
 ## Thermostats: Pressman WiFi (Tuya → ESPHome) ✅🔧
 
-Six identical Pressman thermostats, ref. **0180085003** ([manual](https://sistemasdetuberiapressman.com/wp-content/uploads/2024/10/0180085003-Manual-on-line-TERMOSTATO-DIGITAL-PROGRAMABLE-CWIFI-PRESSMAN.pdf)).
+Six Pressman thermostats, ref. **0180085003** ([manual](https://sistemasdetuberiapressman.com/wp-content/uploads/2024/10/0180085003-Manual-on-line-TERMOSTATO-DIGITAL-PROGRAMABLE-CWIFI-PRESSMAN.pdf)).
 They are flashed to ESPHome over WiFi, so they no longer use the Tuya cloud.
-`docs/tuya-flashing.md` has the procedure. Every unit uses the same config,
-with its own name: the file header of `esphome/thermostat-livingroom.yaml`
-lists the datapoint map.
+`docs/tuya-flashing.md` has the procedure. They are the same model, with the
+same product key and MCU, but not the same WiFi module: the main bedroom has
+a CB3S (BK7231N) where the others have a T1-3S (BK7238). Every unit uses the
+same config apart from its name and `board:`. The file header of
+`esphome/thermostat-livingroom.yaml` lists the datapoint map.
 
 | Floor | Thermostat | Controls | Status |
 | --- | --- | --- | --- |
@@ -124,7 +126,7 @@ lists the datapoint map.
 | Ground | Studio (`thermostat-studio`) | The studio | ✅ |
 | First | Bedroom A (`thermostat-bedroom-a`), front, next to the hall bathroom | The bedroom | ✅ |
 | First | Bedroom L (`thermostat-bedroom-l`), front, next to the stairs | The bedroom | ✅ |
-| First | Main bedroom, rear, with the terrace | The bedroom and its en-suite bathroom | 🔧 |
+| First | Main bedroom (`thermostat-main-bedroom`), rear, with the terrace | The bedroom and its en-suite bathroom | ✅ |
 | Top ("bajo cubierta") | Attic | The attic room | 🔧 |
 
 The ground-floor bathroom and the first-floor hall bathroom have no heating
@@ -132,12 +134,13 @@ control.
 
 - Flashed units, all on 2026-12-05 and in HA:
 
-  | Unit | MAC | IP |
-  | --- | --- | --- |
-  | Living room | BC351E8D1E21 | 192.168.1.21 |
-  | Studio | BC351E8D1EBC | 192.168.1.22 |
-  | Bedroom A | BC351E8D19B5 | 192.168.1.23 |
-  | Bedroom L | BC351E1AE1C1 | 192.168.1.24 |
+  | Unit | Module | Tuya firmware | MAC | IP |
+  | --- | --- | --- | --- | --- |
+  | Living room | T1-3S | 3.0.22 | BC351E8D1E21 | 192.168.1.21 |
+  | Studio | T1-3S | 3.0.22 | BC351E8D1EBC | 192.168.1.22 |
+  | Bedroom A | T1-3S | 3.0.22 | BC351E8D19B5 | 192.168.1.23 |
+  | Bedroom L | T1-3S | 3.0.22 | BC351E1AE1C1 | 192.168.1.24 |
+  | Main bedroom | CB3S | 3.1.17 | 38A5C9C1CAE4 | 192.168.1.25 |
 
   - Entities per unit, for example `thermostat_living_room`: a heat-only
     `climate`, a `binary_sensor` *Heating* (the MCU's real work state),
@@ -146,11 +149,13 @@ control.
     the relay on terminal 3 within 10 s.
   - 🔧 Router: give them DHCP reservations. HA finds them by name, so this
     is optional.
-- The upstairs units are out of range of the Linux machine. Bedroom L was
-  flashed with its front unit fitted to the studio base, next to the
-  machine. See `docs/tuya-flashing.md`.
-- `SmartLife-CAE4` (MAC 38:A5:C9:C1:CA:E5) is a foreign Tuya device that is
-  visible upstairs, not a thermostat. It reports firmware 3.1.17.
+- The upstairs units are out of range of the Linux machine. Bedroom L and
+  the main bedroom were flashed with their front units fitted to the studio
+  base, next to the machine. See `docs/tuya-flashing.md`.
+- Main bedroom: the CB3S MCU never reports DP104 (the away setpoint). The
+  config does not use DP104, so this changes nothing.
+- 🔧 Attic: check its module and firmware before you flash it. It may be
+  either module.
 - The WiFi icon blinks until HA connects: the firmware reports "cloud
   connected" only while an API client is connected.
 - Hardware:

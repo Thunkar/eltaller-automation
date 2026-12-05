@@ -23,6 +23,10 @@ leave a device that only serial flashing recovers.
    | `BK7231N` | BK7231N (CB2S, CB3S, WB3S…) | `kickstart-bk7231n-tuya-<date>.ota.ug.bin` |
    | `RTL8720CF` | RTL8720CF (WBR3, CBU…) | None as `.ug.bin` (v26.10.06). Find out which file UnTuyaOS3's signature check accepts before you use one. |
 
+   Confirmed here on TuyaMCU thermostats: `T1` with Tuya firmware 3.0.22,
+   and `BK7231N` (CB3S) with firmware 3.1.17. In ESPHome the board is
+   `t1-3s` or `cb3s`. The rest of the config is the same.
+
 2. **Check the firmware.** In the Smart Life app, open the device's *Device
    information* and *Device update*. Note the main module version. Compare it
    with the
@@ -83,13 +87,17 @@ settings) fits any base. Switch off the breaker of the nearby base, fit the
 front unit, switch the breaker back on, and flash. The device keeps its
 name and config when it goes back to its own base.
 
-Check that the AP you flash is the device in front of you. Its name comes
-from the device's MAC, and its MAC prefix matches the other units of the
-same model. Upstairs, a foreign `SmartLife-CAE4` (MAC prefix 38:A5:C9) was
-the only open AP in range, and it reported a different firmware (3.1.17).
-The thermostats' own APs (MAC prefix BC:35:1E) were too weak to show. Run
-`scripts/tuya-ap-devinfo.py` first, and flash only when the product key and
-firmware match.
+Check that the AP you flash is the device in front of you, and check its
+module before you pick the image. Units of the same model can carry
+different WiFi modules. Five Pressman thermostats were bought together:
+four have a T1-3S (BK7238, Tuya firmware 3.0.22, MAC prefix BC:35:1E), and
+the main bedroom has a CB3S (BK7231N, firmware 3.1.17, MAC prefix
+38:A5:C9). Upstairs, the main bedroom's AP was in range of a bedroom whose
+own AP was too weak, so the wrong unit was probed at first. Run
+`scripts/tuya-ap-devinfo.py`, and flash only when the product key, the
+firmware and the module all match the image. The Tuya firmware version
+points to the module type: compare it with the compatibility wiki, then
+confirm by reading the module's marking.
 
 ### From the Linux machine (`wlan0`)
 
@@ -168,8 +176,8 @@ needs OpenSSL headers.
 ## Get the kickstart device onto the IoT WiFi
 
 1. Wait for the `kickstart-<chip>-tuya` AP, for example
-   `kickstart-bk7238-tuya`. It appeared about 15 s after the upload on one
-   thermostat. Three others did not reboot by themselves. If no AP appears
+   `kickstart-bk7238-tuya`. It appeared about 15 s after the upload on two
+   thermostats. Three others did not reboot by themselves. If no AP appears
    within 2 minutes, switch the device's power off for 10 s. The AP then came
    up within 10 s.
 2. Give it the IoT WiFi credentials (`ElTallerIoT2.4GHz`, from
@@ -192,7 +200,11 @@ needs OpenSSL headers.
 
 3. Find the device on the LAN:
    `avahi-resolve -4 -n kickstart-bk7238-tuya.local`
-   (macOS: `dns-sd -G v4 kickstart-bk7238-tuya.local`).
+   (macOS: `dns-sd -G v4 kickstart-bk7238-tuya.local`). The T1 units joined
+   within a minute. The CB3S (BK7231N) unit took about 10 minutes and did
+   not answer meanwhile, with no AP either. Wait, then sweep the LAN and
+   look for its MAC:
+   `for i in $(seq 1 254); do (ping -c1 -W1 192.168.1.$i >/dev/null &); done; sleep 3; ip neigh | grep -i <mac prefix>`.
 
 From here on, the device is on the LAN. Run the rest from the Linux machine,
 which holds `.secrets/`.
