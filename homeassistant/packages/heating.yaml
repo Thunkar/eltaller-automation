@@ -1,9 +1,15 @@
 # Room temperatures from the ESPHome thermostats (docs/devices.md).
 #
 # The climate entities carry the room temperature only as an attribute. These
-# sensors expose it as a measurement, so the Heating dashboard
-# (dashboards/heating.yaml) can plot all rooms in one history graph and HA keeps
+# sensors expose it as a measurement, so the Heating tab of the Overview
+# (dashboards/home.yaml) can plot all rooms in one history graph, and HA keeps
 # long-term statistics for them.
+#
+# The tab's floor plans are in www/floorplan/: schematics traced from the
+# architect's plans. Each zone has a base image and a "-heat" overlay, shown
+# while its thermostat's Heating sensor is on. Element positions are
+# percentages of the image. Bump ?v= when an image changes, to skip the
+# browser cache.
 template:
   - sensor:
       - name: Living room temperature
