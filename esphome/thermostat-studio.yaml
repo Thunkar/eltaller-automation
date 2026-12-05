@@ -56,6 +56,7 @@ time:
     timezone: Europe/Madrid
 
 tuya:
+  id: tuya_mcu
   time_id: sntp_time
   on_datapoint_update:
     - sensor_datapoint: 3
@@ -85,6 +86,15 @@ climate:
       temperature_step:
         target_temperature: 0.5
         current_temperature: 0.1
+    # DP16 is the live target. The MCU also keeps a manual setpoint per system
+    # mode (DP102) and loads it when the mode changes, so a target written
+    # only to DP16 is lost on a heat/cool switch. Write DP102 too.
+    on_control:
+      - lambda: |-
+          auto t = x.get_target_temperature();
+          auto active = id(preset).active_index();
+          if (t.has_value() && active.has_value() && *active == 0)  // Manual
+            id(tuya_mcu).set_integer_datapoint_value(102, (int) lroundf(*t * 10));
     on_state:
       - lambda: |-
           auto *c = id(thermostat);
@@ -107,6 +117,7 @@ binary_sensor:
 
 select:
   - platform: tuya
+    id: preset
     name: Preset
     icon: mdi:thermostat-auto
     enum_datapoint: 2
