@@ -10,7 +10,7 @@
 # Datapoints (DP), mapped on the living room unit on 2026-12-05:
 #   1    switch   power
 #   2    enum     preset: 0 manual, 1 eco, 2 away, 3 schedule
-#   3    enum     work state: 0 idle, 1 heating (read-only)
+#   3    enum     work state: 0 idle, 1 valve on (read-only)
 #   16   int      target temperature x10 (follows the active preset)
 #   24   int      current temperature x10
 #   25   int      humidity %
@@ -22,10 +22,12 @@
 #   27            temperature calibration; 37 schedule (raw); 40 child lock;
 #   45            fault bitmask; 10 unknown switch (ON)
 #
-# The tuya climate writes its `active_state` datapoint when the mode changes,
-# so it has none here: DP3 is read-only, and DP101 is not a heating state.
-# The climate's heating action is an estimate from the temperatures; the
-# "Heating" binary sensor is the MCU's real state.
+# The climate's modes are off, heat and cool: DP1 switches the unit, and DP101
+# (the climate's `active_state`) picks hot or cold. With an active state and
+# no state pins, the tuya climate reports heating or cooling whenever the unit
+# is on. The climate's on_state hook replaces that action with the MCU's work
+# state (DP3), which the "Heating" binary sensor also shows. DP3 is 1 while
+# the valve output is on, in either system mode.
 substitutions:
   name: thermostat-studio
   friendly_name: Thermostat studio
@@ -59,13 +61,21 @@ tuya:
     - sensor_datapoint: 3
       datapoint_type: enum
       then:
-        - lambda: id(heating).publish_state(x == 1);
+        - lambda: |-
+            id(heating).publish_state(x == 1);
+            id(thermostat).publish_state();
 
 climate:
   - platform: tuya
+    id: thermostat
     name: None # the entity takes the device name
     supports_heat: true
+    supports_cool: true
     switch_datapoint: 1
+    active_state:
+      datapoint: 101
+      heating_value: 0
+      cooling_value: 1
     target_temperature_datapoint: 16
     current_temperature_datapoint: 24
     temperature_multiplier: 0.1
@@ -75,6 +85,19 @@ climate:
       temperature_step:
         target_temperature: 0.5
         current_temperature: 0.1
+    on_state:
+      - lambda: |-
+          auto *c = id(thermostat);
+          auto action = climate::CLIMATE_ACTION_OFF;
+          if (c->mode != climate::CLIMATE_MODE_OFF) {
+            action = !id(heating).state ? climate::CLIMATE_ACTION_IDLE
+                     : c->mode == climate::CLIMATE_MODE_COOL ? climate::CLIMATE_ACTION_COOLING
+                                                            : climate::CLIMATE_ACTION_HEATING;
+          }
+          if (c->action != action) {
+            c->action = action;
+            c->publish_state();
+          }
 
 binary_sensor:
   - platform: template
@@ -92,13 +115,6 @@ select:
       1: Eco
       2: Away
       3: Schedule
-  - platform: tuya
-    name: System mode
-    icon: mdi:sun-snowflake-variant
-    enum_datapoint: 101
-    options:
-      0: Hot
-      1: Cold
 
 sensor:
   - platform: tuya
