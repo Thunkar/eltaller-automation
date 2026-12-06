@@ -6,7 +6,9 @@
 #   - no name is both a variable and a secret;
 #   - every ${NAME} in config/templates/ and compose.yaml is defined;
 #   - every ${NAME} in compose.yaml is in the compose .env template;
-#   - every name defined is used by a template, compose.yaml or a script.
+#   - every name defined is used by a template, compose.yaml or a script;
+#   - config/dhcp-reservations.txt is well formed, repeats no MAC or IP, and
+#     reserves every *_HOST address in variables.env.
 #
 # Needs no secrets. CI runs it.
 set -euo pipefail
@@ -38,6 +40,18 @@ while read -r n; do
   # shellcheck disable=SC2086
   grep -qw "$n" $templates compose.yaml scripts/*.sh || fail "$n: defined but never used"
 done <<<"$defined"
+
+echo "==> config/dhcp-reservations.txt"
+reservations="$(grep -vE '^[[:space:]]*(#|$)' config/dhcp-reservations.txt)"
+while read -r line; do fail "dhcp-reservations.txt: not 'name MAC IP why': $line"; done < <(
+  grep -vE '^[a-z0-9-]+ +([0-9A-F]{2}:){5}[0-9A-F]{2} +([0-9]{1,3}\.){3}[0-9]{1,3} +[^ ]' <<<"$reservations" || true)
+for col in 2 3; do
+  while read -r v; do fail "dhcp-reservations.txt: $v appears more than once"; done < <(
+    awk -v c=$col '{print $c}' <<<"$reservations" | sort | uniq -d)
+done
+while IFS='=' read -r n ip; do
+  awk '{print $3}' <<<"$reservations" | grep -qxF "$ip" || fail "$n=$ip: not in dhcp-reservations.txt"
+done < <(grep -E '^[A-Z0-9_]+_HOST=([0-9]{1,3}\.){3}[0-9]{1,3}$' config/variables.env)
 
 if [[ $failed == 1 ]]; then
   echo "config/ is INCONSISTENT" >&2

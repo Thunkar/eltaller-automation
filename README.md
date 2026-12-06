@@ -43,7 +43,8 @@ esphome/                one <device>.yaml per device
   common/base.yaml        shared: encrypted API and OTA, WiFi, fallback AP
 backup/                 offsite backup: restic profiles, ssh settings, HA report
 terraform/              Hetzner resources: the backup's Storage Box
-config/                 variables.env, secret references, templates (see Secrets)
+config/                 variables.env, secret references, templates (see Secrets),
+                        dhcp-reservations.txt (the router's fixed addresses)
 scripts/                deploy, checks, rendering, flashing, terraform
 docs/devices.md         devices and their local-control plan
 docs/services.md        services: ports, data folders, notes; backup setup and restore
@@ -122,6 +123,9 @@ Every value comes from one of two places:
   names each one and holds only its `op://` reference.
 - **Variables** describe this installation: the NAS's address and user,
   folder paths, the time zone. They are in `config/variables.env`, in git.
+
+The router's fixed addresses are in `config/dhcp-reservations.txt`, one line
+per device. After a router reset, enter them again from that file.
 
 Each script loads both through `scripts/lib/env.sh`. It runs the script
 under `op run`, and the 1Password app asks for approval. Templates in

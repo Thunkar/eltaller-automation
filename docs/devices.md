@@ -17,8 +17,8 @@ house mains; channel 2 has no clamp.
 - `packages/energy.yaml` also polls `/status` every 2 s, so the EV balancer
   reacts quickly. It exposes `sensor.grid_power`, `sensor.grid_voltage` and
   `sensor.grid_headroom`.
-- 🔧 Router: give it a DHCP reservation for 192.168.1.4. The 2 s poll uses
-  that IP.
+- 🔧 Router: reserve 192.168.1.4 (`config/dhcp-reservations.txt`). The 2 s
+  poll uses that IP.
 - Energy dashboard: grid consumption is `sensor.shelly_em_channel_1_energy`
   (power `sensor.shelly_em_channel_1_power`). The EV is an individual device,
   `sensor.ev_charging_energy`. HA stores these settings in `.storage`, not
@@ -81,8 +81,8 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
 - Moved to the new WiFi through its old fallback hotspot, then updated over
   the air. Added to HA on 2026-12-04 as `light.studio_ceiling_light` and
   `fan.studio_ceiling_fan`.
-- 🔧 Router: give it a DHCP reservation (it's at 192.168.1.15). HA finds it
-  by name, so this is optional.
+- 🔧 Router: reserve 192.168.1.15 (`config/dhcp-reservations.txt`). HA finds
+  it by name, so this is optional.
 
 - The remote is one-way, so HA shows the state it last commanded, not the
   fan's real state.
@@ -151,8 +151,8 @@ control.
     unit together. See `homeassistant/packages/heating.yaml`.
   - Each unit passed a relay test: a target change over the API switched
     the relay on terminal 3 within 10 s.
-  - 🔧 Router: give them DHCP reservations. HA finds them by name, so this
-    is optional.
+  - 🔧 Router: reserve their addresses (`config/dhcp-reservations.txt`). HA
+    finds them by name, so this is optional.
 - The upstairs units are out of range of the Linux machine. Bedroom L and
   the main bedroom were flashed with their front units fitted to the studio
   base, next to the machine. See `docs/tuya-flashing.md`.
