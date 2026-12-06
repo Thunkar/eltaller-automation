@@ -6,7 +6,9 @@
 # By default it runs the calling script again under `op run`, with
 # config/variables.env and the secrets that config/secrets.env references in
 # 1Password. The 1Password app asks for approval. op run also masks secret
-# values in the script's output.
+# values in the script's output. If the file
+# ~/.config/eltaller/op-service-account-token exists, op uses that token
+# and asks for no approval (docs/secrets-and-variables.md).
 #
 #   ELTALLER_SECRETS=dummy   load config/secrets.dummy.env instead, without
 #                            1Password (CI and the checks)
@@ -29,6 +31,16 @@ if [[ -z "${ELTALLER_ENV:-}" ]]; then
       echo "1Password CLI (op) not found: see docs/secrets-and-variables.md" >&2
       exit 1
     }
+    # With a service account token on this machine, op asks for no approval.
+    _eltaller_token="${XDG_CONFIG_HOME:-$HOME/.config}/eltaller/op-service-account-token"
+    if [[ -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" && -f "$_eltaller_token" ]]; then
+      [[ "$(stat -c %a "$_eltaller_token")" == 600 ]] || {
+        echo "$_eltaller_token must be mode 600: run chmod 600 on it" >&2
+        exit 1
+      }
+      OP_SERVICE_ACCOUNT_TOKEN="$(<"$_eltaller_token")"
+      export OP_SERVICE_ACCOUNT_TOKEN
+    fi
     _eltaller_op=(op run --env-file "$_eltaller_config/variables.env" --env-file "$_eltaller_config/secrets.env")
     [[ -n "${ELTALLER_NO_MASKING:-}" ]] && _eltaller_op+=(--no-masking)
     exec "${_eltaller_op[@]}" -- "$0" "$@"

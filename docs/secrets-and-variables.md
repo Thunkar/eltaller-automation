@@ -46,6 +46,31 @@ secrets file.
 masking takes the terminal away, and `terraform apply` asks for
 confirmation.
 
+### Run without approval prompts
+
+The app's approval lasts 10 minutes, and only in one terminal session. A
+1Password service account removes the prompts. It can read and write the
+`eltaller` vault only, never your other vaults.
+
+1. In 1Password on the web, go to **Developer** > **Service accounts**.
+   Create an account named `eltaller-automation`.
+2. Give it **Read** and **Write** access to the `eltaller` vault. Write is
+   for the Terraform state and `backup/repository`.
+3. Save the token to the file that `env.sh` reads:
+
+   ```sh
+   mkdir -p ~/.config/eltaller
+   (umask 077 && read -rs t && printf %s "$t" > ~/.config/eltaller/op-service-account-token)
+   ```
+
+   Paste the token and press Enter. The file is mode 600. `env.sh`
+   refuses any other mode.
+
+`env.sh` exports the token as `OP_SERVICE_ACCOUNT_TOKEN`, and `op` then
+uses it in place of the app. Every process that runs as you can read the
+file, and with it every secret in `eltaller`. To stop using the token,
+delete the file. If the token leaks, revoke it in 1Password.
+
 ### How a service gets its files
 
 `scripts/render.py <out-dir> [subdir …]` renders the templates from the
@@ -144,7 +169,8 @@ for a few kilobytes, and there is one operator.
 - **Add values in the 1Password app** rather than with
   `op item edit … field=value`, which puts the value on a command line.
 - **Losing this machine** loses nothing: install the 1Password app and
-  `op`, clone the repo, deploy.
+  `op`, clone the repo, deploy. Revoke the lost machine's service account
+  token, and create a new one if you want no prompts.
 
 ## Inventory
 
