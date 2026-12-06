@@ -41,7 +41,7 @@ async def main(action: str) -> None:
         await ws.receive_json()
         await ws.send_json({"type": "auth", "access_token": token})
         if (await ws.receive_json()).get("type") != "auth_ok":
-            sys.exit("authentication failed: check .secrets/ha-token")
+            sys.exit("authentication failed: check HA_TOKEN (op://eltaller/home-assistant/deploy-token)")
 
         if action == "export":
             # No url_path: HA picks the main dashboard, whether it's the

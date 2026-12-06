@@ -1,8 +1,9 @@
 name: Validate
 
 # Validates every push and PR (incl. Dependabot's version bumps) against the
-# images pinned in compose.yaml. Uses dummy secrets; deploying is done from
-# a local machine with scripts/deploy.sh.
+# images pinned in compose.yaml. Uses the dummy secrets in
+# config/secrets.dummy.env, never 1Password; deploying is done from a local
+# machine with scripts/deploy.sh.
 on:
   push:
     branches: [main]
@@ -11,7 +12,19 @@ on:
 permissions:
   contents: read
 
+env:
+  ELTALLER_SECRETS: dummy
+
 jobs:
+  config:
+    name: Check config/ against its users
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/check-env.sh
+
   homeassistant:
     name: Validate Home Assistant config
     runs-on: ubuntu-24.04

@@ -2,12 +2,16 @@
 # Validate ESPHome device configs with the ESPHome image pinned in compose.yaml.
 #
 #   scripts/check-esphome.sh                 all devices, dummy secrets
+#                                            (config/secrets.dummy.env)
 #   scripts/check-esphome.sh -d <dir>        an already-rendered esphome dir (deploy)
 #   scripts/check-esphome.sh [-d dir] --compile [device ...]
 #                                            full compile (slow, minutes per device)
 #
 # Devices are the top-level esphome/*.yaml files except secrets.
 set -euo pipefail
+# Dummy secrets unless a caller (the deploy) already loaded the real ones.
+export ELTALLER_SECRETS="${ELTALLER_SECRETS:-dummy}"
+source "$(dirname "$0")/lib/env.sh"
 cd "$(dirname "$0")/.."
 
 image="$(scripts/image-of.sh esphome)"
@@ -22,11 +26,13 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$dir" ]]; then
-  dir="$(mktemp -d)"
+  tmp="$(mktemp -d)"
+  dir="$tmp/esphome"
   # The container writes root-owned build files; remove them from inside it.
-  trap 'docker run --rm -v "$dir:/config" --entrypoint rm "$image" -rf /config/.esphome; rm -rf "$dir"' EXIT
+  trap 'docker run --rm -v "$dir:/config" --entrypoint rm "$image" -rf /config/.esphome; rm -rf "$tmp"' EXIT
+  mkdir "$dir"
   cp -r esphome/. "$dir/"
-  cp esphome/secrets.example.yaml "$dir/secrets.yaml"
+  scripts/render.py "$tmp" esphome
 fi
 
 if [[ $# -gt 0 ]]; then

@@ -10,7 +10,7 @@ house mains; channel 2 has no clamp.
 - Core `shelly` integration, fully local. Config entry made 2026-12-04.
 - Hardened on the device:
   - Shelly cloud disabled.
-  - Web login enabled (`admin`, password in `.secrets/devices.env`).
+  - Web login enabled (`admin`, password in the `shelly-em` item in 1Password).
   - CoIoT pushes to `192.168.1.181:5683` every 15 s, the firmware minimum.
   - Device name `Shelly EM`.
   - Firmware v1.14.0, the latest for Gen1.
@@ -165,8 +165,8 @@ control.
   with Tuya firmware 2.1.17. UnTuyaOS3 does not support that firmware, so
   the module was flashed over serial, in place on the board. The ESPHome
   flash worked. Lifting CB3S pin 15 (RX1) tore the pad of pin 14, and the
-  board's MCU stopped running. A full dump of the original flash is in
-  `.secrets/backups/`.
+  board's MCU stopped running. The dump of its original flash was deleted
+  with the unit.
 - The WiFi icon blinks until HA connects: the firmware reports "cloud
   connected" only while an API client is connected.
 - Hardware:

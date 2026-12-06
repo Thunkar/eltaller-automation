@@ -5,7 +5,8 @@
 #   scripts/deploy.sh --force    also overwrite files edited on the NAS (DISCARDS UI edits)
 #   scripts/deploy.sh --dirty    allow uncommitted changes (for trying things out)
 #
-#   1. stage   tracked files + secrets from .secrets/ into a temp dir
+#   1. stage   tracked files + the files rendered from config/templates/ into a
+#              temp dir
 #   2. check   HA check_config + esphome config + the backup profiles on exactly
 #              those files, with the images compose.yaml pins and the real secrets
 #   3. ship    tar over ssh into a throwaway root container on the NAS running
@@ -14,15 +15,16 @@
 #   4. up      docker compose up; restart HA or the backup service if only
 #              their config changed
 #   5. health  wait for HA to answer
-#   6. http    apply homeassistant/http.yaml through HA's API (needs .secrets/ha-token)
+#   6. http    apply homeassistant/http.yaml through HA's API
 #
-# Needs: docker + jq locally, key-based ssh to the NAS.
+# Needs: docker, jq, python3 and the 1Password CLI locally, and key-based ssh
+# to the NAS. Values come from config/ and 1Password (scripts/lib/env.sh).
 set -euo pipefail
+source "$(dirname "$0")/lib/env.sh"
 cd "$(dirname "$0")/.."
 
-NAS="${NAS:-lookatflowersofthemountain@192.168.1.181}"
-NAS_HOST="${NAS#*@}"
-STACK_DIR=/volume2/docker/eltaller
+NAS="$NAS_SSH_USER@$NAS_HOST"
+STACK_DIR="$NAS_STACK_DIR"
 DOCKER=/usr/local/bin/docker # Synology keeps docker out of the ssh PATH
 
 force=0
@@ -45,10 +47,6 @@ fi
 if [[ -n "$(git rev-list '@{u}..HEAD' 2>/dev/null)" ]]; then
   echo "warning: HEAD is not pushed yet; push so git stays the source of truth."
 fi
-for f in .secrets/homeassistant.yaml .secrets/esphome.yaml .secrets/stack.env \
-  .secrets/backup/repository .secrets/backup/restic-password .secrets/backup/storagebox_ed25519; do
-  [[ -f "$f" ]] || { echo "missing $f (run scripts/init-secrets.sh)" >&2; exit 1; }
-done
 
 # --- 1. stage ---------------------------------------------------------------
 work="$(mktemp -d)"
@@ -68,18 +66,8 @@ log "staging $(git rev-parse --short HEAD)$([[ $dirty == 1 ]] && echo ' + local 
 # scripts/dashboard.sh). HA doesn't read it, so it would only cause restarts.
 git ls-files -co --exclude-standard homeassistant esphome backup compose.yaml \
   ':!homeassistant/dashboards/home.yaml' | tar -cT - | tar -x -C "$tree"
-rm -f "$tree"/{homeassistant,esphome}/secrets.example.yaml
-install -m 600 .secrets/homeassistant.yaml "$tree/homeassistant/secrets.yaml"
-install -m 600 .secrets/esphome.yaml "$tree/esphome/secrets.yaml"
-install -m 600 .secrets/stack.env "$tree/.env"
-# The backup service's secrets. Its webhook id is the one HA's secrets.yaml has.
-mkdir -p "$tree/backup/secrets"
-for f in repository restic-password storagebox_ed25519; do
-  install -m 600 ".secrets/backup/$f" "$tree/backup/secrets/$f"
-done
-sed -n 's/^backup_webhook_id:[[:space:]]*//p' .secrets/homeassistant.yaml >"$tree/backup/secrets/ha-webhook-id"
-[[ -s "$tree/backup/secrets/ha-webhook-id" ]] || { echo "backup_webhook_id missing from .secrets/homeassistant.yaml (run scripts/init-secrets.sh)" >&2; exit 1; }
-chmod 600 "$tree/backup/secrets/ha-webhook-id"
+# The secrets.yaml files, the compose .env and backup/secrets/.
+scripts/render.py "$tree"
 cp scripts/remote-apply.sh "$stage/"
 
 # --- 2. check ---------------------------------------------------------------
@@ -142,20 +130,16 @@ log "Home Assistant is up: http://$NAS_HOST:8123"
 # it by itself after 5 minutes otherwise).
 ha_http() {
   nas "$DOCKER exec -i homeassistant sh -c 'cat > /tmp/ha-http-config.py'" <scripts/ha-http-config.py
-  nas "$DOCKER exec -i homeassistant python3 /tmp/ha-http-config.py $1" <.secrets/ha-token
+  nas "$DOCKER exec -i homeassistant python3 /tmp/ha-http-config.py $1" <<<"$HA_TOKEN"
 }
-if [[ -f .secrets/ha-token ]]; then
-  result="$(ha_http apply)"
-  if [[ "$result" == restarting ]]; then
-    log "HTTP settings changed: Home Assistant is restarting with them"
-    sleep 15
-    wait_for_ha
-    log "HTTP settings: $(ha_http promote)"
-  else
-    log "HTTP settings: $result"
-  fi
+result="$(ha_http apply)"
+if [[ "$result" == restarting ]]; then
+  log "HTTP settings changed: Home Assistant is restarting with them"
+  sleep 15
+  wait_for_ha
+  log "HTTP settings: $(ha_http promote)"
 else
-  echo "warning: .secrets/ha-token missing, homeassistant/http.yaml NOT applied (see README)."
+  log "HTTP settings: $result"
 fi
 
 errors="$(nas "$DOCKER logs --since 5m homeassistant 2>&1" | grep -E "ERROR|Invalid config" | tail -20 || true)"

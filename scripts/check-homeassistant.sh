@@ -3,10 +3,14 @@
 # image pinned in compose.yaml (so a Dependabot bump is tested against it).
 #
 #   scripts/check-homeassistant.sh            config from homeassistant/, dummy secrets
+#                                             (config/secrets.dummy.env)
 #   scripts/check-homeassistant.sh <dir>      an already-rendered config dir (deploy)
 #
-# Needs docker and jq.
+# Needs docker, jq and python3.
 set -euo pipefail
+# Dummy secrets unless a caller (the deploy) already loaded the real ones.
+export ELTALLER_SECRETS="${ELTALLER_SECRETS:-dummy}"
+source "$(dirname "$0")/lib/env.sh"
 cd "$(dirname "$0")/.."
 
 image="$(scripts/image-of.sh homeassistant)"
@@ -14,11 +18,13 @@ image="$(scripts/image-of.sh homeassistant)"
 if [[ $# -ge 1 ]]; then
   cfg="$1"
 else
-  cfg="$(mktemp -d)"
+  tmp="$(mktemp -d)"
+  cfg="$tmp/homeassistant"
   # The container writes root-owned files (.storage, deps); remove them from inside it.
-  trap 'docker run --rm -v "$cfg:/config" --entrypoint sh "$image" -c "rm -rf /config/* /config/.[!.]*"; rm -rf "$cfg"' EXIT
+  trap 'docker run --rm -v "$cfg:/config" --entrypoint sh "$image" -c "rm -rf /config/* /config/.[!.]*"; rm -rf "$tmp"' EXIT
+  mkdir "$cfg"
   cp -r homeassistant/. "$cfg/"
-  cp homeassistant/secrets.example.yaml "$cfg/secrets.yaml"
+  scripts/render.py "$tmp" homeassistant
 fi
 
 echo "==> check_config with $image"

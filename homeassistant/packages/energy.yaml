@@ -10,10 +10,11 @@
 #     EV load balancer to cut current before the meter trips.
 # sensor.grid_power prefers the fast reading and falls back to CoIoT.
 #
-# The Shelly needs a fixed IP (DHCP reservation on the router).
+# The Shelly needs a fixed IP (DHCP reservation on the router), SHELLY_EM_HOST
+# in config/variables.env.
 
 rest:
-  - resource: http://192.168.1.4/status
+  - resource: !secret shelly_em_status_url
     authentication: basic
     username: !secret shelly_em_username
     password: !secret shelly_em_password

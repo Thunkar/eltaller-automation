@@ -7,7 +7,7 @@
 #
 # Cron jobs don't inherit the container's environment, so everything a run
 # needs comes from files: the repository location and password from
-# secrets/ (rendered from .secrets/backup/ by scripts/deploy.sh), and the
+# secrets/ (rendered from 1Password by scripts/deploy.sh), and the
 # Storage Box's port, key and known_hosts from ssh_config.
 #
 # Every run reports to Home Assistant through notify.sh (see
@@ -35,7 +35,7 @@ default:
     # groups snapshots by host.
     host: eltaller
     source:
-      - /source/memories
+      - /source/archive
       - /source/docker
     exclude:
       # DSM's thumbnails and metadata (in every indexed folder), and the

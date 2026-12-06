@@ -25,8 +25,7 @@ not part of this stack.
 2. A cloud account may be used **once, for setup**, never on a recurring basis.
 3. **Before reverse engineering anything, look for an existing integration,
    HACS component or ESPHome recipe.**
-4. **Everything is in git.** No credentials in git: they live in `.secrets/`
-   on the deploying machine.
+4. **Everything is in git.** No credentials in git: they live in 1Password.
 5. **Secure and updatable.** Images are pinned by version and digest, and
    Dependabot proposes updates that CI validates.
 
@@ -44,7 +43,8 @@ esphome/                one <device>.yaml per device
   common/base.yaml        shared: encrypted API and OTA, WiFi, fallback AP
 backup/                 offsite backup: restic profiles, ssh settings, HA report
 terraform/              Hetzner resources: the backup's Storage Box
-scripts/                deploy, checks, secrets, flashing, terraform
+config/                 variables.env, secret references, templates (see Secrets)
+scripts/                deploy, checks, rendering, flashing, terraform
 docs/devices.md         devices and their local-control plan
 docs/services.md        services: ports, data folders, notes; backup setup and restore
 site/                   public web folder (GitHub Pages, car.anothercoffeefor.me): Tesla key
@@ -52,7 +52,8 @@ site/                   public web folder (GitHub Pages, car.anothercoffeefor.me
 
 ## Deploying
 
-From this machine (needs docker, jq, and key-based ssh to the NAS):
+From this machine (needs docker, jq, python3, the 1Password CLI, and key-based
+ssh to the NAS):
 
 ```sh
 git commit … && git push
@@ -61,7 +62,9 @@ scripts/deploy.sh
 
 `scripts/deploy.sh` runs these steps:
 
-1. Stages the committed files plus the secrets from `.secrets/`.
+1. Stages the committed files, plus the files rendered from
+   `config/templates/`: HA's and ESPHome's `secrets.yaml`, the compose `.env`
+   and the backup's keys.
 2. Validates them with the exact images `compose.yaml` pins.
 3. Ships them over ssh. A throwaway root container on the NAS applies them,
    since HA's config dir is root-owned.
@@ -79,6 +82,7 @@ with dummy secrets. It never touches the NAS.
 Validate locally:
 
 ```sh
+scripts/check-env.sh                         # config/ against its users
 scripts/check-homeassistant.sh
 scripts/check-esphome.sh                     # config validation, fast
 scripts/check-esphome.sh --compile <device>  # full build, slow
@@ -110,29 +114,28 @@ it to `homeassistant/dashboards/home.yaml`; commit that to keep its history.
 `scripts/dashboard.sh push` loads the repo copy back into HA, for example to
 restore it.
 
-## Secrets
+## Secrets and variables
 
-All secrets live in `.secrets/` (gitignored) on the deploying machine.
+Every value comes from one of two places:
 
-| File | Contents |
-|---|---|
-| `.secrets/homeassistant.yaml` | HA `secrets.yaml`: home location, Shelly login |
-| `.secrets/esphome.yaml` | WiFi, fallback AP password, per-device API keys (also used for OTA) |
-| `.secrets/stack.env` | compose `.env`: ESPHome dashboard password, Portainer's proxy hostname |
-| `.secrets/ha-owner.txt` | HA owner login created during setup |
-| `.secrets/devices.env` | device logins (Shelly EM web UI) |
-| `.secrets/ha-token` | HA long-lived access token, used by the deploy for HTTP settings |
-| `.secrets/backup/` | restic password, Storage Box ssh key, repository location |
-| `.secrets/hcloud-token` | Hetzner Console API token, for `scripts/terraform.sh` |
-| `.secrets/terraform.tfstate` | Terraform state: the Storage Box's id and password |
+- **Secrets** are in the 1Password vault `eltaller`. `config/secrets.env`
+  names each one and holds only its `op://` reference.
+- **Variables** describe this installation: the NAS's address and user,
+  folder paths, the time zone. They are in `config/variables.env`, in git.
 
-`scripts/init-secrets.sh` creates or extends them from the
-`secrets.example.yaml` templates, generating random values where it can.
-Every key used with `!secret` must be in the matching template, because CI
-validates with those dummy values.
+Each script loads both through `scripts/lib/env.sh`. It runs the script
+under `op run`, and the 1Password app asks for approval. Templates in
+`config/templates/` describe each file a service needs. The deploy renders
+them into its staging directory, never into the working tree. CI and the
+`check-*.sh` scripts use the dummy values in `config/secrets.dummy.env`.
 
-**Back up `.secrets/` in a password manager.** It exists only on this
-machine (and, deployed, on the NAS).
+`docs/secrets-and-variables.md` explains the design and how to add a
+secret, a variable or a device. Its rules:
+
+- Anything that would be unsafe in a public repo is a secret, even if it
+  isn't a credential (the home location, private host names).
+- Add new values in the 1Password app, not with `op item edit`, which puts
+  the value on a command line.
 
 ## HTTP settings and the deploy token
 
@@ -149,10 +152,8 @@ The deploy needs an admin token for this:
 
 1. In HA, go to *Profile → Security → Long-lived access tokens → Create
    token*.
-2. Save it with `(umask 077; cat > .secrets/ha-token)`, paste the token,
-   then press Ctrl-D.
-
-Without the token, the deploy skips this step and warns.
+2. Paste it into the `deploy-token` field of the `home-assistant` item in
+   1Password.
 
 ## Reverse proxy
 
@@ -168,15 +169,15 @@ pushes), so it listens directly on the NAS's port 8123. Point the proxy at
 - The sidebar ESPHome panel is an iframe, and browsers block an `http://`
   iframe on an HTTPS page. Proxy ESPHome (`http://127.0.0.1:6052`) on its
   own hostname, with WebSocket upgrades, and put that `https://` URL in
-  `esphome_dashboard_url` in `.secrets/homeassistant.yaml`. Limit that proxy
+  the `dashboard-url` field of the `esphome` item in 1Password. Limit that proxy
   entry to the LAN and Tailscale: the ESPHome login has no IP bans.
 
 ## Adding an ESPHome device
 
 1. Create `esphome/<name>.yaml` including `common/base.yaml` (see the comment
    in it). `name` is the device's hostname: never change it after deploying.
-2. Add `api_key_<name>` to `esphome/secrets.example.yaml`, then run
-   `scripts/init-secrets.sh`.
+2. Give it an API key in 1Password, and add it to `config/`, as
+   `docs/secrets-and-variables.md` describes.
 3. Commit, push, `scripts/deploy.sh`.
 4. Flash it:
    - The first time, over USB: compile it, then flash the `.bin` with
@@ -198,8 +199,8 @@ pushes), so it listens directly on the NAS's port 8123. Point the proxy at
 
 ## Security notes
 
-- This repo is public: never commit anything from `.secrets/`. The deploy
-  only reads secrets from there, and `.gitignore` excludes it.
+- This repo is public: secrets stay in 1Password. The repo holds only
+  references to them, and CI never sees a real one.
 
 - No ports are forwarded. Use Tailscale (already on the NAS) for remote
   access, or your reverse proxy.

@@ -1,8 +1,8 @@
-# Real secrets never enter git. They live in .secrets/ on the deploying
-# machine (back it up in a password manager); scripts/deploy.sh renders them.
+# Real secrets never enter git. They live in 1Password, and scripts/deploy.sh
+# renders the files below outside the working tree. .secrets/ held them
+# before the move to 1Password.
 .secrets/
 secrets.yaml
-!secrets.example.yaml
 .env
 
 # Home Assistant runtime state (only exists if you run HA locally from this dir)
@@ -27,3 +27,4 @@ backup/secrets/
 
 # Terraform providers (terraform/.terraform.lock.hcl is tracked).
 terraform/.terraform/
+

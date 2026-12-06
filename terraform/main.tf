@@ -2,10 +2,11 @@
 # backup (backup/ and the `backup` service in compose.yaml).
 #
 #   scripts/terraform.sh plan
-#   scripts/terraform.sh apply    also writes .secrets/backup/repository
+#   scripts/terraform.sh apply    also stores the repository location in 1Password
 #
-# The state is in .secrets/terraform.tfstate, out of git: it holds the box's
-# password. If it is lost, import the box again:
+# The state holds the box's password, so it is kept in 1Password, out of git:
+# scripts/terraform.sh brings it to /state for each run. If it is lost,
+# import the box again:
 #   scripts/terraform.sh import hcloud_storage_box.backup <id>
 
 terraform {
@@ -22,29 +23,28 @@ terraform {
     }
   }
 
+  # /state is a temporary directory that scripts/terraform.sh mounts.
   backend "local" {
-    path = "../.secrets/terraform.tfstate"
+    path = "/state/terraform.tfstate"
   }
 }
 
-# Reads HCLOUD_TOKEN, which scripts/terraform.sh sets from .secrets/hcloud-token.
+# Reads HCLOUD_TOKEN, which scripts/terraform.sh sets from HETZNER_API_TOKEN.
 provider "hcloud" {}
 
 variable "backup_ssh_public_key" {
-  description = "Public key the NAS's backup service logs in with. scripts/terraform.sh reads it from .secrets/backup/storagebox_ed25519.pub."
+  description = "Public key the NAS's backup service logs in with. scripts/terraform.sh sets it from BACKUP_SSH_PUBLIC_KEY."
   type        = string
 }
 
 variable "storage_box_type" {
-  description = "Storage Box plan. bx21 is 5 TB."
+  description = "Storage Box plan: HETZNER_STORAGE_BOX_TYPE in config/variables.env."
   type        = string
-  default     = "bx21"
 }
 
 variable "location" {
-  description = "Hetzner location of the Storage Box."
+  description = "Hetzner location of the Storage Box: HETZNER_LOCATION in config/variables.env."
   type        = string
-  default     = "fsn1"
 }
 
 # The API requires a password. Backups log in with the ssh key; the password
@@ -101,7 +101,7 @@ resource "hcloud_storage_box" "backup" {
 }
 
 output "restic_repository" {
-  description = "restic repository location, for .secrets/backup/repository."
+  description = "restic repository location, stored in 1Password as backup/repository."
   value       = "sftp:${hcloud_storage_box.backup.username}@${hcloud_storage_box.backup.server}:restic"
 }
 

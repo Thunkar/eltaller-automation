@@ -1,5 +1,10 @@
 # Every service on the NAS except dangerous-inclinations, as one stack
-# (deployed to /volume2/docker/eltaller by scripts/deploy.sh).
+# (deployed to NAS_STACK_DIR by scripts/deploy.sh).
+#
+# ${NAME} values come from the .env next to this file, which scripts/deploy.sh
+# renders from config/templates/.env.tmpl: the variables of config/variables.env
+# and the secrets in 1Password. `:?` makes a missing value an error, so a path
+# can't silently become /something.
 #
 # Images are pinned by tag AND digest. Dependabot opens a PR for each new
 # release; CI validates the config against the new image before it can merge.
@@ -25,7 +30,7 @@ services:
     security_opt:
       - no-new-privileges:true
     environment:
-      TZ: Europe/Madrid
+      TZ: ${TZ:?}
     volumes:
       - ./homeassistant:/config
     healthcheck:
@@ -44,29 +49,29 @@ services:
     security_opt:
       - no-new-privileges:true
     environment:
-      TZ: Europe/Madrid
+      TZ: ${TZ:?}
       # Dashboard login. Without it anyone on the LAN could reflash devices.
       USERNAME: admin
-      PASSWORD: ${ESPHOME_DASHBOARD_PASSWORD:?set in .env (rendered from .secrets/stack.env by scripts/deploy.sh)}
+      PASSWORD: ${ESPHOME_DASHBOARD_PASSWORD:?}
     volumes:
       - ./esphome:/config
 
   # Matter controller for Home Assistant's Matter integration, which connects
   # to ws://127.0.0.1:5580/ws. It holds the Matter fabric: losing
-  # /volume2/docker/matter-server means re-pairing every Matter device.
+  # its data folder means re-pairing every Matter device.
   matter-server:
     image: ghcr.io/matter-js/matterjs-server:1.6.1@sha256:5591f9f65926ca4b13b34cfd9c9888cb9d9ee9f147fe0b04c8e025cbeeee0eb7
     container_name: matter-server
     # Host networking: Matter talks to devices over IPv6 link-local and mDNS.
     # The NAS's LAN interface needs IPv6 (DSM: Link-Local Only is enough).
     network_mode: host
-    user: "1026:100"
+    user: "${NAS_UID:?}:${NAS_GID:?}"
     read_only: true
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
     environment:
-      TZ: Europe/Madrid
+      TZ: ${TZ:?}
       # The WebSocket API has no authentication. Only HA, on this host, may
       # use it. This also keeps the server's dashboard off the LAN.
       LISTEN_ADDRESS: 127.0.0.1
@@ -78,7 +83,7 @@ services:
       DISABLE_OTA: "true"
       DCL_OFFLINE: "true"
     volumes:
-      - /volume2/docker/matter-server:/data
+      - ${NAS_DOCKER_DIR:?}/matter-server:/data
 
   # --- Media -----------------------------------------------------------------
   # The media, config and cache folders predate this stack: they're bind
@@ -88,17 +93,17 @@ services:
     container_name: jellyfin
     # Host networking: the web UI on :8096 and client discovery (udp/7359).
     network_mode: host
-    # The NAS user (lookatflowersofthemountain:users), owner of the data.
-    user: "1026:100"
+    # The NAS user (NAS_SSH_USER:users), owner of the data.
+    user: "${NAS_UID:?}:${NAS_GID:?}"
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
     devices:
       - /dev/dri:/dev/dri # Intel Quick Sync hardware transcoding
     volumes:
-      - /volume2/docker/jellyfin/config:/config
-      - /volume2/docker/jellyfin/cache:/cache
-      - /volume3/torrent:/media
+      - ${NAS_DOCKER_DIR:?}/jellyfin/config:/config
+      - ${NAS_DOCKER_DIR:?}/jellyfin/cache:/cache
+      - ${NAS_MEDIA_DIR:?}:/media
 
   qbittorrent:
     image: ghcr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls491@sha256:bed7ec2b4268d7a904c864440a78c18ecc53e6b7e054413e9d1c99afb8c7f163
@@ -109,17 +114,17 @@ services:
     # Time to write torrent resume data before docker kills it.
     stop_grace_period: 60s
     environment:
-      PUID: "1026"
-      PGID: "100"
-      TZ: Europe/Madrid
+      PUID: ${NAS_UID:?}
+      PGID: ${NAS_GID:?}
+      TZ: ${TZ:?}
       WEBUI_PORT: "9865"
     ports:
       - 9865:9865 # web UI
       - 6881:6881 # BitTorrent
       - 6881:6881/udp
     volumes:
-      - /volume2/docker/qbittorrent/config:/config
-      - /volume3/torrent:/downloads
+      - ${NAS_DOCKER_DIR:?}/qbittorrent/config:/config
+      - ${NAS_MEDIA_DIR:?}:/downloads
 
   # --- Backup ----------------------------------------------------------------
   # Offsite backup to a Hetzner Storage Box: restic, scheduled by resticprofile
@@ -138,24 +143,24 @@ services:
     # Time for restic to stop cleanly mid-upload; the next run resumes it.
     stop_grace_period: 60s
     environment:
-      TZ: Europe/Madrid
+      TZ: ${TZ:?}
     # Install the schedules from profiles.yaml into crond, then run crond.
     entrypoint: ["sh", "-c", "resticprofile schedule --all && exec crond -f -d 8"]
     volumes:
       - ./backup:/resticprofile:ro
       - ./backup/ssh_config:/root/.ssh/config:ro
       # Cache, status file, lock and the Storage Box's known host key.
-      - /volume2/docker/restic:/state
+      - ${NAS_DOCKER_DIR:?}/restic:/state
       # What is backed up. A missing folder stops the service from starting,
       # instead of an empty folder being backed up.
       - type: bind
-        source: /volume1/Memories
-        target: /source/memories
+        source: ${NAS_ARCHIVE_DIR:?}
+        target: /source/archive
         read_only: true
         bind:
           create_host_path: false
       - type: bind
-        source: /volume2/docker
+        source: ${NAS_DOCKER_DIR:?}
         target: /source/docker
         read_only: true
         bind:
@@ -173,11 +178,11 @@ services:
     environment:
       # The reverse proxy origin, as https://host (since 2.41 Portainer won't
       # start with a bare host). It rejects requests from other origins.
-      # Kept in .secrets/stack.env, out of the public repo.
-      TRUSTED_ORIGINS: ${PORTAINER_TRUSTED_ORIGINS:?set in .env (rendered from .secrets/stack.env by scripts/deploy.sh)}
+      # A secret, to keep the proxy host out of the public repo.
+      TRUSTED_ORIGINS: ${PORTAINER_TRUSTED_ORIGINS:?}
     ports:
       - 9000:9000 # web UI (http)
       - 8000:8000 # Edge agent tunnel
     volumes:
-      - /volume2/docker/portainer:/data
+      - ${NAS_DOCKER_DIR:?}/portainer:/data
       - /var/run/docker.sock:/var/run/docker.sock

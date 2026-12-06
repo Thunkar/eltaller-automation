@@ -53,7 +53,7 @@ uart:
 time:
   - platform: sntp
     id: sntp_time
-    timezone: Europe/Madrid
+    timezone: !secret timezone
 
 tuya:
   id: tuya_mcu

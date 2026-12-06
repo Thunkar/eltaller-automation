@@ -3,8 +3,9 @@
 # Everything here is deployed from git. Do not edit files on the NAS: the
 # deploy refuses to overwrite changes made there (see README, "UI edits").
 #
-# Credentials and anything location-identifying come from secrets.yaml, which
-# scripts/deploy.sh renders from .secrets/homeassistant.yaml.
+# Credentials, anything location-identifying and this installation's settings
+# (config/variables.env) come from secrets.yaml, which scripts/deploy.sh
+# renders from config/templates/homeassistant/secrets.yaml.tmpl.
 
 homeassistant:
   name: El Taller
@@ -16,8 +17,8 @@ homeassistant:
   currency: EUR
   country: ES
   language: en
-  time_zone: Europe/Madrid
-  internal_url: http://192.168.1.181:8123
+  time_zone: !secret timezone
+  internal_url: !secret internal_url
   # Everything under packages/ is code-managed configuration, one file per topic.
   packages: !include_dir_named packages
 

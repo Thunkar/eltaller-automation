@@ -52,7 +52,7 @@ async def main(mode: str, token: str) -> None:
         await ws.receive_json()
         await ws.send_json({"type": "auth", "access_token": token})
         if (await ws.receive_json())["type"] != "auth_ok":
-            sys.exit("auth failed: check .secrets/ha-token")
+            sys.exit("auth failed: check HA_TOKEN (op://eltaller/home-assistant/deploy-token)")
         state = await call(ws, 1, {"type": "http/config"})
 
         if mode == "promote":

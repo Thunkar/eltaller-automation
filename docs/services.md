@@ -10,10 +10,37 @@ which `scripts/deploy.sh` never touches.
 | Home Assistant | http://192.168.1.181:8123 | `/volume2/docker/eltaller/homeassistant` | git (`homeassistant/`) + HA UI (`.storage`) |
 | ESPHome | http://192.168.1.181:6052 | `/volume2/docker/eltaller/esphome` | git (`esphome/`) |
 | Matter server | none: localhost only, used by HA | `/volume2/docker/matter-server` | HA (*Settings → Devices*) |
-| Jellyfin | http://192.168.1.181:8096 | `/volume2/docker/jellyfin/{config,cache}`, media in `/volume3/torrent` | Jellyfin UI |
-| qBittorrent | http://192.168.1.181:9865 | `/volume2/docker/qbittorrent/config`, downloads in `/volume3/torrent` | qBittorrent UI |
+| Jellyfin | http://192.168.1.181:8096 | `/volume2/docker/jellyfin/{config,cache}`, media in `/volume3/media` | Jellyfin UI |
+| qBittorrent | http://192.168.1.181:9865 | `/volume2/docker/qbittorrent/config`, downloads in `/volume3/media` | qBittorrent UI |
 | Portainer | http://192.168.1.181:9000 | `/volume2/docker/portainer` | Portainer UI |
 | Backup | none: reports to HA | `/volume2/docker/restic` (cache, state) | git (`backup/`, `terraform/`) |
+
+## Shared folders
+
+Besides `docker` (service data, on `/volume2`), the NAS has two shared
+folders. Their paths are `NAS_ARCHIVE_DIR` and `NAS_MEDIA_DIR` in
+`config/variables.env`.
+
+| Shared folder | Holds | Backed up |
+|---|---|---|
+| `/volume1/archive` | the family's own files | yes, as a whole |
+| `/volume3/media` | Jellyfin's library and qBittorrent's downloads | no: it can be downloaded again |
+
+`archive` holds one folder per kind of file:
+
+- `memories/`: photos and videos only. `photoArchive/<year>/`, `vhs/`, and
+  one `<name>PhotoReel/` per person.
+- `documents/`: important documentation.
+- `code/`: old code repositories. Each keeps its git name.
+
+Name new folders in camelCase (`photoArchive`, `elegooMars`). This applies
+to the shared folders and the two levels below them. Deeper folders, such
+as events inside a year, keep their own names. Shared folders are renamed in
+DSM (*Control Panel → Shared Folder → Edit*), never with `mv`.
+
+Add a new kind of file as a new folder inside `archive`, not as a new
+shared folder. The backup keeps covering it, and its list of sources stays
+the same (see *Changing it* under Backup).
 
 ## Matter server
 
@@ -53,21 +80,21 @@ which `scripts/deploy.sh` never touches.
   which is root access. Keep its reverse proxy entry LAN-only.
 - It shows this stack as created outside Portainer. Don't edit the stack in
   Portainer: the next deploy reverts it.
-- `TRUSTED_ORIGINS` (its proxy origin, `https://host`) comes from
-  `.secrets/stack.env`.
+- `TRUSTED_ORIGINS` (its proxy origin, `https://host`) comes from the
+  `portainer` item in 1Password.
 - Port 8000 is the Edge agent tunnel. It's only used if you add Edge agents.
 
 ## Backup
 
-Every night at 03:00 the `backup` service uploads `/volume1/Memories` and
+Every night at 03:00 the `backup` service uploads `/volume1/archive` and
 `/volume2/docker` to a Hetzner Storage Box with restic. Every Sunday it reads
 back 5% of the stored data to verify it. `backup/profiles.yaml` has the
 sources, excludes, schedules and retention, and `terraform/` creates the
 Storage Box.
 
 - **Encrypted on the NAS.** Hetzner only stores encrypted data. The restic
-  password (`.secrets/backup/restic-password`) is the one thing that can't be
-  replaced: without it the backup can't be read. Keep it in 1Password.
+  password (`restic-password` in the `backup` item in 1Password) is the one
+  thing that can't be replaced: without it the backup can't be read.
 - **History.** Snapshots are kept 7 daily, 4 weekly, 24 monthly and 5 yearly,
   so a deleted photo can be restored for up to 5 years.
 - **Protection against a compromised NAS.** The Storage Box also takes its
@@ -85,24 +112,29 @@ Storage Box.
 
 ### Setting it up
 
+The restic password and the webhook id are in the `backup` item in
+1Password, and the ssh key is the `storagebox-key` item. On a fresh setup,
+create them in the 1Password app first: two concealed random fields in
+`backup`, and an SSH Key item (ed25519) named `storagebox-key`.
+
 1. In the Hetzner Console, open the project the Storage Box goes in, then
    *Security → API tokens → Generate API token* with read and write access.
-   Save it with `(umask 077; cat > .secrets/hcloud-token)`.
-2. Run `scripts/init-secrets.sh`. It creates the restic password, the ssh key
-   and a placeholder repository location in `.secrets/backup/`. Save the
-   password in 1Password now.
-3. Run `scripts/terraform.sh plan`, then `scripts/terraform.sh apply`. It
-   creates the Storage Box (a BX21, 5 TB, in Falkenstein) with the public key,
-   and writes the repository location to `.secrets/backup/repository`.
-4. Check that the `Memories` path in `compose.yaml` is right. If a source
-   folder doesn't exist, the service doesn't start.
-5. Commit, then run `scripts/deploy.sh`.
-6. On the NAS, create the repository. The first connection also records the
+   Paste it into the `api-token` field of the `hetzner` item in 1Password.
+2. Run `scripts/terraform.sh plan`, then `scripts/terraform.sh apply`. It
+   creates the Storage Box (`HETZNER_STORAGE_BOX_TYPE` in `HETZNER_LOCATION`,
+   from `config/variables.env`) with the public key. It saves the state in
+   1Password and puts the repository location in the `backup` item.
+3. Check `NAS_ARCHIVE_DIR` in `config/variables.env`. If a source folder
+   doesn't exist, the service doesn't start. Synology's Docker doesn't create
+   missing bind-mount folders, so create the state folder as root, mode 700:
+   `docker run --rm -v /volume2/docker:/d alpine sh -c 'mkdir /d/restic && chmod 700 /d/restic'`.
+4. Run `scripts/deploy.sh`.
+5. On the NAS, create the repository. The first connection also records the
    Storage Box's host key in `/volume2/docker/restic/known_hosts`:
    `docker exec backup resticprofile init`
-7. Start the first upload now rather than waiting for 03:00:
+6. Start the first upload now rather than waiting for 03:00:
    `docker exec -d backup sh -c 'resticprofile backup >/proc/1/fd/1 2>&1'`.
-   Follow it with `docker logs -f backup`. At 2 TB it takes days, so HA
+   Follow it with `docker logs -f backup`. At 1.2 TB it takes days, so HA
    reports a problem every morning until it finishes. Each night's scheduled
    run waits up to 2 hours for it, then gives up.
 
@@ -112,14 +144,16 @@ On the NAS (`docker exec backup resticprofile <command>`):
 
 - List snapshots: `snapshots`.
 - Restore a folder into `/volume2/docker/restic/restore`:
-  `restore latest --include /source/memories/2024/05 --target /state/restore`.
+  `restore latest --include /source/archive/memories/photoArchive/2024 --target /state/restore`.
   Check the files, then move them back.
 
 With the NAS gone, from any machine with restic:
 
-1. Get the restic password from 1Password.
-2. Log in to the Storage Box with `.secrets/backup/storagebox_ed25519`. If
-   that's gone too, use the box's password
+1. Get the restic password from 1Password (`backup` item).
+2. Log in to the Storage Box with the private key of the `storagebox-key`
+   item in 1Password, saved to a file as `storagebox_ed25519`
+   (`op read 'op://eltaller/storagebox-key/private key?ssh-format=openssh'`).
+   If that key is gone, use the box's password
    (`scripts/terraform.sh output -raw storage_box_password`), or reset it in
    the Hetzner Console.
 3. Run `restic -r sftp://<user>@<server>:23/restic -o sftp.args='-i

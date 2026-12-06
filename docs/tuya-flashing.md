@@ -183,8 +183,8 @@ needs OpenSSL headers.
    thermostats. Three others did not reboot by themselves. If no AP appears
    within 2 minutes, switch the device's power off for 10 s. The AP then came
    up within 10 s.
-2. Give it the IoT WiFi credentials (`ElTallerIoT2.4GHz`, from
-   `.secrets/esphome.yaml`):
+2. Give it the IoT WiFi credentials (`ElTallerIoT2.4GHz`, from the `wifi`
+   item in 1Password):
    - **Any OS:** join the kickstart AP and open <http://192.168.4.1>. Pick
      the network, enter the password, and save.
    - **Linux, scripted:** join with a temporary profile that never takes the
@@ -210,13 +210,13 @@ needs OpenSSL headers.
    `for i in $(seq 1 254); do (ping -c1 -W1 192.168.1.$i >/dev/null &); done; sleep 3; ip neigh | grep -i <mac prefix>`.
 
 From here on, the device is on the LAN. Run the rest from the Linux machine,
-which holds `.secrets/`.
+which has the 1Password CLI.
 
 ## Install the device's config
 
-1. Create `esphome/<name>.yaml` from a similar device. Add
-   `api_key_<name>` to `esphome/secrets.example.yaml`, then run
-   `scripts/init-secrets.sh`. `<name>` is the hostname: never change it after
+1. Create `esphome/<name>.yaml` from a similar device. Give it an API key in
+   1Password and add it to `config/`, as `docs/secrets-and-variables.md`
+   describes. `<name>` is the hostname: never change it after
    the install. The repo is public, so name rooms without people's names.
 2. Install it once without OTA encryption. The kickstart firmware predates
    encrypted OTA, so the ESPHome client refuses to upload. Copy `esphome/`
@@ -291,13 +291,14 @@ iron and a hot-air station. The commands use `ltchiptool`
 
    ```bash
    ltchiptool -v flash read -d /dev/ttyUSB0 -b 115200 bk7231n \
-     .secrets/backups/<name>-tuya-<version>.bin
+     <name>-tuya-<version>.bin
    ```
 
    Keep `-b 115200`. At the default, faster rate, the chip linked and then
    stopped answering ("No response received"). The 2 MB read takes about
-   3.5 minutes. The dump holds the device's Tuya keys: keep it in
-   `.secrets/` only.
+   3.5 minutes. The dump holds the device's Tuya keys and WiFi login. Store
+   it in 1Password, then delete the file:
+   `op document create <name>-tuya-<version>.bin --vault eltaller`.
 7. Write the firmware the same way:
 
    ```bash
