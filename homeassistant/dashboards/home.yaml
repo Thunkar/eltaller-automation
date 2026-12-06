@@ -66,7 +66,7 @@ views:
       grid_options:
         columns: 12
     - type: energy-devices-detail-graph
-      title: Energy use, EV and rest of the house
+      title: Energy use
       grid_options:
         columns: 12
     column_span: 2
@@ -636,3 +636,71 @@ views:
     - type: markdown
       content: The Meross MTS215B arrives soon. It joins Home Assistant over Matter, like the switches
         already paired.
+- title: Backup
+  path: backup
+  icon: mdi:cloud-upload-outline
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Offsite backup
+      icon: mdi:cloud-upload-outline
+    - type: conditional
+      conditions:
+      - condition: state
+        entity: sensor.offsite_backup_last_success
+        state: unknown
+      card:
+        type: markdown
+        content: The first upload started on 6 Dec. It takes days. The results appear here when it finishes,
+          and until then the backup shows a problem.
+    - type: tile
+      entity: binary_sensor.offsite_backup_problem
+      name: Needs attention
+      grid_options:
+        columns: 12
+    - type: markdown
+      content: '{% set r = state_attr(''binary_sensor.offsite_backup_problem'', ''reasons'') %} {% if
+        r and r is not string %}{{ r | join(''\n\n'') }}{% elif r %}{{ r }}{% else %}Nothing needs attention.{%
+        endif %}'
+    - type: tile
+      entity: sensor.offsite_backup_status
+      name: Last backup
+    - type: tile
+      entity: sensor.offsite_backup_last_success
+      name: Last success
+    - type: tile
+      entity: sensor.offsite_backup_size
+      name: Size backed up
+    - type: tile
+      entity: sensor.offsite_backup_data_added
+      name: Added last run
+    - type: tile
+      entity: sensor.offsite_backup_new_files
+      name: New files last run
+  - type: grid
+    cards:
+    - type: heading
+      heading: Weekly check
+      icon: mdi:shield-check-outline
+    - type: tile
+      entity: sensor.offsite_backup_check_status
+      name: Last check
+    - type: tile
+      entity: sensor.offsite_backup_last_check
+      name: Last success
+    - type: markdown
+      content: Every Sunday the backup reads back 5% of the stored data, so all of it is verified about
+        every 5 months.
+    - type: statistics-graph
+      title: Size backed up, last 30 days
+      entities:
+      - sensor.offsite_backup_size
+      days_to_show: 30
+      chart_type: line
+      stat_types:
+      - max
+      grid_options:
+        columns: 12
