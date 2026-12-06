@@ -128,7 +128,7 @@ same config apart from its name and `board:`. The file header of
 | First | Bedroom A (`thermostat-bedroom-a`), front, next to the hall bathroom | The bedroom | ✅ |
 | First | Bedroom L (`thermostat-bedroom-l`), front, next to the stairs | The bedroom | ✅ |
 | First | Main bedroom (`thermostat-main-bedroom`), rear, with the terrace | The bedroom and its en-suite bathroom | ✅ |
-| Top ("bajo cubierta") | Attic | The attic room | 🔧 Replacement ordered |
+| Top ("bajo cubierta") | Attic (Meross MTS215B) | The attic room | 🔧 Wired, joining HA |
 
 The ground-floor bathroom and the first-floor hall bathroom have no heating
 control.
@@ -158,9 +158,26 @@ control.
   base, next to the machine. See `docs/tuya-flashing.md`.
 - Main bedroom: the CB3S MCU never reports DP104 (the away setpoint). The
   config does not use DP104, so this changes nothing.
-- 🔧 Attic: a Meross MTS215B (Matter SKU MTS215BMA) replaces it. It is a
-  230 V water-heating thermostat with a 3 A output, wired with live,
-  neutral and the valve output, and it joins HA over Matter on WiFi.
+- 🔧 Attic: a Meross MTS215B (Matter SKU MTS215BMA, MAC C4E7AE266532,
+  firmware 9.3.12) replaces it, at 192.168.1.40. It is a 230 V
+  water-heating thermostat with a 3 A relay.
+  - Wiring: the relay is a dry contact, so a bridge links L to COM. The
+    valve wire is on NO, because the actuators open when powered.
+  - Matter (node 2, `climate.mts215b`) offers only heat and off. Matter
+    Cool mode changes the screen but not the relay.
+  - Cooling is the thermostat's *summer mode*, set over its local HTTP API
+    (`Appliance.Control.Thermostat.SummerMode`: 2 cool, 1 heat). That API
+    also reports the relay state. It checks no key or signature, so any
+    device on the LAN can control the thermostat.
+  - After a summer mode change, the relay re-checks the temperature only
+    after an off and on cycle.
+  - HA reaches that API through `meross_lan`, vendored in
+    `homeassistant/custom_components/meross_lan` from
+    [nilvanis/meross_lan](https://github.com/nilvanis/meross_lan) v6.0.2
+    (commit 4efee9f). That fork adds the Summer mode switch. To update it,
+    copy a newer release's `custom_components/meross_lan` over it.
+  - 🔧 It still connects to the Meross cloud (`mqtt.meross.com`). Cut that
+    link.
 - The original attic unit had a CB3S (BK7231N) on board E66A-019-V1.3,
   with Tuya firmware 2.1.17. UnTuyaOS3 does not support that firmware, so
   the module was flashed over serial, in place on the board. The ESPHome

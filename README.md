@@ -39,6 +39,8 @@ homeassistant/          HA config dir (/config)
   automations.yaml …      UI-editable; see "UI edits"
   dashboards/             YAML dashboards, plus home.yaml: an export of the
                           UI-edited main dashboard (scripts/dashboard.sh)
+  custom_components/      vendored HACS components, pinned to a release
+                          (see docs/devices.md for each one's source)
 esphome/                one <device>.yaml per device
   common/base.yaml        shared: encrypted API and OTA, WiFi, fallback AP
 backup/                 offsite backup: restic profiles, ssh settings, HA report
