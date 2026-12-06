@@ -1,4 +1,4 @@
-# Room temperatures from the ESPHome thermostats (docs/devices.md).
+# Room temperatures from the thermostats (docs/devices.md).
 #
 # The climate entities carry the room temperature only as an attribute. These
 # sensors expose it as a measurement, so the Heating tab of the Overview
@@ -74,6 +74,15 @@ template:
         state_class: measurement
         state: "{{ state_attr('climate.thermostat_attic', 'current_temperature') }}"
         availability: "{{ state_attr('climate.thermostat_attic', 'current_temperature') is number }}"
+  # The ESPHome units have a Heating sensor: on while the valve output is on,
+  # in either mode. This is the attic's, from the relay state that meross_lan
+  # reports as the action. The floor plan uses it like the others.
+  - binary_sensor:
+      - name: Thermostat attic Heating
+        unique_id: heating_attic_valve
+        icon: mdi:valve
+        state: "{{ state_attr('climate.thermostat_attic', 'hvac_action') in ['heating', 'cooling'] }}"
+        availability: "{{ has_value('climate.thermostat_attic') }}"
 
 input_select:
   house_mode:

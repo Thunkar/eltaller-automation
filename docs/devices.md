@@ -186,9 +186,15 @@ control.
     (Matter)" is disabled.
   - The house mode and House target include it. `packages/heating.yaml`
     sets its Summer mode switch to the house mode first.
-  - 🔧 Floor plan: replace the attic marker with live data.
-  - 🔧 It still connects to the Meross cloud (`mqtt.meross.com`). Cut that
-    link.
+  - The Heating tab shows it like the other rooms. `binary_sensor.thermostat_attic_heating`
+    (in `packages/heating.yaml`) is on while the relay is on, from the
+    climate's action.
+  - Meross cloud: offline since its removal from the Meross app
+    (`Appliance.System.All` reports online status 2, link "disconnect").
+    It is still configured for `mqtt.meross.com:443` (user 4899841), so it
+    keeps trying. The local API refuses to change that server
+    (`Appliance.Config.Key` closes the connection), and meross_lan's unbind
+    is a factory reset. 🔧 Block its internet access on the router.
 - The original attic unit had a CB3S (BK7231N) on board E66A-019-V1.3,
   with Tuya firmware 2.1.17. UnTuyaOS3 does not support that firmware, so
   the module was flashed over serial, in place on the board. The ESPHome
