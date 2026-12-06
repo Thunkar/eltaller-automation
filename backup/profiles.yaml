@@ -42,6 +42,10 @@ default:
       # shared folders' recycle bins.
       - "@eaDir"
       - "#recycle"
+      # Dependencies the old repositories can install again. They are all
+      # the repositories' gitignored data (2.0 GB, measured 2026-12-06).
+      # restic can't read .gitignore files, so this pattern stands in for them.
+      - /source/archive/code/**/node_modules
       # This service's own cache and state.
       - /source/docker/restic
       # Recreated by Jellyfin.
