@@ -28,3 +28,4 @@ backup/secrets/
 # Terraform providers (terraform/.terraform.lock.hcl is tracked).
 terraform/.terraform/
 
+.vscode/local-reviews
