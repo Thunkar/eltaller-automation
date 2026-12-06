@@ -35,6 +35,10 @@ tf() {
     -v "$PWD:/repo" -v "$state:/state" -w /repo/terraform "$image" "$@"
 }
 
+# Writes go through the 1Password app, which asks for approval: the service
+# account token, if there is one, can only read (docs/secrets-and-variables.md).
+op_write() { env -u OP_SERVICE_ACCOUNT_TOKEN op "$@"; }
+
 real=0
 [[ "${ELTALLER_SECRETS:-}" != dummy ]] && real=1
 doc=(terraform-state --vault eltaller)
@@ -61,9 +65,9 @@ tf "$@" && rc=0 || rc=$?
 if [[ $real == 1 && -f "$state/terraform.tfstate" ]] &&
   [[ "$(sha256sum "$state/terraform.tfstate")" != "$before" ]]; then
   if [[ -n "$before" ]]; then
-    saved="$(op document edit "${doc[@]}" "$state/terraform.tfstate" >/dev/null && echo 1 || true)"
+    saved="$(op_write document edit "${doc[@]}" "$state/terraform.tfstate" >/dev/null && echo 1 || true)"
   else
-    saved="$(op document create "$state/terraform.tfstate" --vault eltaller \
+    saved="$(op_write document create "$state/terraform.tfstate" --vault eltaller \
       --title terraform-state --file-name terraform.tfstate >/dev/null && echo 1 || true)"
   fi
   if [[ "$saved" == 1 ]]; then
@@ -79,7 +83,7 @@ fi
 if [[ $real == 1 && $rc == 0 && "${1:-}" == apply ]]; then
   repo="$(tf output -raw restic_repository)"
   if [[ "$repo" != "$BACKUP_REPOSITORY" ]]; then
-    op item edit backup --vault eltaller "repository[text]=$repo" >/dev/null
+    op_write item edit backup --vault eltaller "repository[text]=$repo" >/dev/null
     echo "Stored the restic repository in 1Password (backup/repository): $repo"
   fi
 fi

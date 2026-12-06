@@ -49,13 +49,14 @@ confirmation.
 ### Run without approval prompts
 
 The app's approval lasts 10 minutes, and only in one terminal session. A
-1Password service account removes the prompts. It can read and write the
-`eltaller` vault only, never your other vaults.
+1Password service account removes the prompts for reads. It can read the
+`eltaller` vault only, never your other vaults, and it can't change items.
+`terraform.sh` writes the state and `backup/repository` through the app,
+which asks for approval.
 
 1. In 1Password on the web, go to **Developer** > **Service accounts**.
    Create an account named `eltaller-automation`.
-2. Give it **Read** and **Write** access to the `eltaller` vault. Write is
-   for the Terraform state and `backup/repository`.
+2. Give it **Read** access to the `eltaller` vault, and no other access.
 3. Save the token to the file that `env.sh` reads:
 
    ```sh
@@ -68,7 +69,7 @@ The app's approval lasts 10 minutes, and only in one terminal session. A
 
 `env.sh` exports the token as `OP_SERVICE_ACCOUNT_TOKEN`, and `op` then
 uses it in place of the app. Every process that runs as you can read the
-file, and with it every secret in `eltaller`. To stop using the token,
+file, and with it read every secret in `eltaller`. To stop using the token,
 delete the file. If the token leaks, revoke it in 1Password.
 
 ### How a service gets its files
