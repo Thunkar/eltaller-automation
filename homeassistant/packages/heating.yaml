@@ -24,6 +24,12 @@
 #   - A room that turns off affects only that room.
 # House target: setting it sets the target of every room, on or off. Each room
 # can then still change its own target.
+#
+# The attic has a Meross thermostat on meross_lan, not ESPHome. Its climate
+# offers off, auto and one season only: the one its Summer mode switch selects
+# (on: cool, off: heat). The automations set that switch to the house mode
+# before they set the attic's mode, so a mode change works the same as for the
+# other rooms.
 template:
   - sensor:
       - name: Living room temperature
@@ -61,6 +67,13 @@ template:
         state_class: measurement
         state: "{{ state_attr('climate.thermostat_main_bedroom', 'current_temperature') }}"
         availability: "{{ state_attr('climate.thermostat_main_bedroom', 'current_temperature') is number }}"
+      - name: Attic temperature
+        unique_id: heating_attic_temperature
+        unit_of_measurement: °C
+        device_class: temperature
+        state_class: measurement
+        state: "{{ state_attr('climate.thermostat_attic', 'current_temperature') }}"
+        availability: "{{ state_attr('climate.thermostat_attic', 'current_temperature') is number }}"
 
 input_select:
   house_mode:
@@ -97,6 +110,9 @@ automation:
         - climate.thermostat_main_bedroom
         - climate.thermostat_bedroom_l
         - climate.thermostat_bedroom_a
+        - climate.thermostat_attic
+      attic: climate.thermostat_attic
+      summer: switch.thermostat_attic_summer_mode
       mode: "{{ trigger.to_state.state | lower }}"
       # A change from the UI has no parent context. A change from the other
       # automation has one, and then only rooms that are on follow.
@@ -108,12 +124,28 @@ automation:
         {%- else -%}
           {{ live | select('is_state', ['heat', 'cool']) | reject('is_state', mode) | list }}
         {%- endif -%}
-    conditions:
-      - "{{ targets | count > 0 }}"
     actions:
+      # The attic's season follows the house mode, even while the attic is off.
+      - if:
+          - "{{ mode != 'off' and has_value(summer) and is_state(summer, 'on') != (mode == 'cool') }}"
+        then:
+          - action: "switch.turn_{{ 'on' if mode == 'cool' else 'off' }}"
+            target:
+              entity_id: "{{ summer }}"
+          - wait_template: "{{ mode in (state_attr(attic, 'hvac_modes') or []) }}"
+            timeout:
+              seconds: 15
+      # Leave the attic out if its switch did not change: the call would fail
+      # for every room.
+      - variables:
+          ready: >-
+            {{ targets | reject('eq', attic) | list
+               + ([attic] if attic in targets and mode in (state_attr(attic, 'hvac_modes') or []) else []) }}
+      - condition: template
+        value_template: "{{ ready | count > 0 }}"
       - action: climate.set_hvac_mode
         target:
-          entity_id: "{{ targets }}"
+          entity_id: "{{ ready }}"
         data:
           hvac_mode: "{{ mode }}"
 
@@ -132,11 +164,19 @@ automation:
       - if:
           - "{{ trigger.from_state.state == 'off' and not is_state('input_select.house_mode', 'Off') }}"
         then:
-          - action: climate.set_hvac_mode
-            target:
-              entity_id: "{{ trigger.entity_id }}"
-            data:
-              hvac_mode: "{{ states('input_select.house_mode') | lower }}"
+          # The attic can only turn on in its switch's season: change the switch.
+          - if:
+              - "{{ trigger.entity_id == 'climate.thermostat_attic' }}"
+            then:
+              - action: "switch.turn_{{ 'on' if is_state('input_select.house_mode', 'Cool') else 'off' }}"
+                target:
+                  entity_id: switch.thermostat_attic_summer_mode
+            else:
+              - action: climate.set_hvac_mode
+                target:
+                  entity_id: "{{ trigger.entity_id }}"
+                data:
+                  hvac_mode: "{{ states('input_select.house_mode') | lower }}"
         else:
           - action: input_select.select_option
             target:

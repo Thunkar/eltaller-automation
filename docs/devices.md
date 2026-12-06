@@ -128,7 +128,7 @@ same config apart from its name and `board:`. The file header of
 | First | Bedroom A (`thermostat-bedroom-a`), front, next to the hall bathroom | The bedroom | ✅ |
 | First | Bedroom L (`thermostat-bedroom-l`), front, next to the stairs | The bedroom | ✅ |
 | First | Main bedroom (`thermostat-main-bedroom`), rear, with the terrace | The bedroom and its en-suite bathroom | ✅ |
-| Top ("bajo cubierta") | Attic (Meross MTS215B) | The attic room | 🔧 Wired, joining HA |
+| Top ("bajo cubierta") | Attic (Meross MTS215B, `climate.thermostat_attic`) | The attic room | ✅ |
 
 The ground-floor bathroom and the first-floor hall bathroom have no heating
 control.
@@ -176,6 +176,17 @@ control.
     [nilvanis/meross_lan](https://github.com/nilvanis/meross_lan) v6.0.2
     (commit 4efee9f). That fork adds the Summer mode switch. To update it,
     copy a newer release's `custom_components/meross_lan` over it.
+  - In HA since 2026-12-06 as device "Thermostat attic" (Attic area):
+    `climate.thermostat_attic` (off, auto and the season the switch
+    selects, with the relay as its action), `switch.thermostat_attic_summer_mode`
+    and `sensor.thermostat_attic_humidity`. Tested: cooling to 22 °C with
+    the room at 23.6 °C switched the relay on, and the season switch needs
+    no off and on cycle.
+  - The Matter pairing stays as a fallback, but its device "Thermostat attic
+    (Matter)" is disabled.
+  - The house mode and House target include it. `packages/heating.yaml`
+    sets its Summer mode switch to the house mode first.
+  - 🔧 Floor plan: replace the attic marker with live data.
   - 🔧 It still connects to the Meross cloud (`mqtt.meross.com`). Cut that
     link.
 - The original attic unit had a CB3S (BK7231N) on board E66A-019-V1.3,
