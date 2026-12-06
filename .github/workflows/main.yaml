@@ -29,3 +29,24 @@ jobs:
         with:
           persist-credentials: false
       - run: scripts/check-esphome.sh
+
+  backup:
+    name: Validate backup profiles
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/check-backup.sh
+
+  terraform:
+    name: Validate Terraform
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No token and no state: checks the config against the locked providers.
+      - run: scripts/terraform.sh init -backend=false -input=false -lockfile=readonly
+      - run: scripts/terraform.sh validate
+      - run: scripts/terraform.sh fmt -check -diff

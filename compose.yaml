@@ -121,6 +121,46 @@ services:
       - /volume2/docker/qbittorrent/config:/config
       - /volume3/torrent:/downloads
 
+  # --- Backup ----------------------------------------------------------------
+  # Offsite backup to a Hetzner Storage Box: restic, scheduled by resticprofile
+  # in the container's crond. backup/profiles.yaml says what, when and for how
+  # long; docs/services.md has the setup and restore steps.
+  backup:
+    image: creativeprojects/resticprofile:0.35.0@sha256:682ae9765697317e40553ac92c3097160ff4bfa07b77db783a18490223e41722
+    container_name: backup
+    # Host networking: runs report to HA's webhook on 127.0.0.1:8123.
+    network_mode: host
+    # Runs as root to read everything it backs up (HA's config dir is
+    # root-owned). The data is mounted read-only.
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    # Time for restic to stop cleanly mid-upload; the next run resumes it.
+    stop_grace_period: 60s
+    environment:
+      TZ: Europe/Madrid
+    # Install the schedules from profiles.yaml into crond, then run crond.
+    entrypoint: ["sh", "-c", "resticprofile schedule --all && exec crond -f -d 8"]
+    volumes:
+      - ./backup:/resticprofile:ro
+      - ./backup/ssh_config:/root/.ssh/config:ro
+      # Cache, status file, lock and the Storage Box's known host key.
+      - /volume2/docker/restic:/state
+      # What is backed up. A missing folder stops the service from starting,
+      # instead of an empty folder being backed up.
+      - type: bind
+        source: /volume1/Memories
+        target: /source/memories
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /volume2/docker
+        target: /source/docker
+        read_only: true
+        bind:
+          create_host_path: false
+
   # --- Admin -----------------------------------------------------------------
   # Portainer can control every container through the docker socket, which is
   # root on the NAS. Keep its proxy entry LAN-only.

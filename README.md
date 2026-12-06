@@ -2,7 +2,7 @@
 
 The services on the Synology NAS (`192.168.1.181`), configured from this
 repo: Home Assistant and ESPHome for home automation, plus Jellyfin,
-qBittorrent and Portainer. dangerous-inclinations has its own deploy and is
+qBittorrent and Portainer, and an offsite backup to a Hetzner Storage Box. dangerous-inclinations has its own deploy and is
 not part of this stack.
 
 | | |
@@ -19,7 +19,9 @@ not part of this stack.
 
 1. **Local control only.** No cloud integrations at runtime. If a device can
    be made local (custom firmware, swapped WiFi module, wiring an ESP32 into a
-   serial/Modbus port), we do it. Exception: the Tesla uses the Fleet API.
+   serial/Modbus port), we do it. Exceptions: the Tesla uses the Fleet API,
+   and the backup service uploads encrypted backups to a Hetzner Storage Box
+   every night.
 2. A cloud account may be used **once, for setup**, never on a recurring basis.
 3. **Before reverse engineering anything, look for an existing integration,
    HACS component or ESPHome recipe.**
@@ -40,9 +42,11 @@ homeassistant/          HA config dir (/config)
                           UI-edited main dashboard (scripts/dashboard.sh)
 esphome/                one <device>.yaml per device
   common/base.yaml        shared: encrypted API and OTA, WiFi, fallback AP
-scripts/                deploy, checks, secrets, flashing
+backup/                 offsite backup: restic profiles, ssh settings, HA report
+terraform/              Hetzner resources: the backup's Storage Box
+scripts/                deploy, checks, secrets, flashing, terraform
 docs/devices.md         devices and their local-control plan
-docs/services.md        services: ports, data folders, notes
+docs/services.md        services: ports, data folders, notes; backup setup and restore
 site/                   public web folder (GitHub Pages, car.anothercoffeefor.me): Tesla key
 ```
 
@@ -78,6 +82,8 @@ Validate locally:
 scripts/check-homeassistant.sh
 scripts/check-esphome.sh                     # config validation, fast
 scripts/check-esphome.sh --compile <device>  # full build, slow
+scripts/check-backup.sh                      # backup profiles
+scripts/terraform.sh validate
 ```
 
 ## UI edits
@@ -116,6 +122,9 @@ All secrets live in `.secrets/` (gitignored) on the deploying machine.
 | `.secrets/ha-owner.txt` | HA owner login created during setup |
 | `.secrets/devices.env` | device logins (Shelly EM web UI) |
 | `.secrets/ha-token` | HA long-lived access token, used by the deploy for HTTP settings |
+| `.secrets/backup/` | restic password, Storage Box ssh key, repository location |
+| `.secrets/hcloud-token` | Hetzner Console API token, for `scripts/terraform.sh` |
+| `.secrets/terraform.tfstate` | Terraform state: the Storage Box's id and password |
 
 `scripts/init-secrets.sh` creates or extends them from the
 `secrets.example.yaml` templates, generating random values where it can.

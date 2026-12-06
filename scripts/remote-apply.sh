@@ -12,13 +12,14 @@ set -euo pipefail
 NEW="$1"
 STACK="$2"
 DEPLOYED="$STACK/.deployed"
-MANAGED_DIRS=(homeassistant esphome)
+MANAGED_DIRS=(homeassistant esphome backup)
 
 # Drift: deployed files changed on the NAS since the last deploy. Lines about
 # files only in the live dir are runtime state (.storage, db, …): not ours.
 if [[ -d "$DEPLOYED" ]]; then
   drift=""
   for d in "${MANAGED_DIRS[@]}"; do
+    [[ -d "$DEPLOYED/$d" ]] || continue # not deployed yet
     drift+="$(diff -rq "$DEPLOYED/$d" "$STACK/$d" 2>&1 | grep -v "^Only in $STACK/$d" || true)"
   done
   if [[ -n "$drift" ]]; then
@@ -37,6 +38,10 @@ fi
 ha_changed=1
 if [[ -d "$DEPLOYED/homeassistant" ]] && diff -rq "$DEPLOYED/homeassistant" "$NEW/homeassistant" >/dev/null; then
   ha_changed=0
+fi
+backup_changed=1
+if [[ -d "$DEPLOYED/backup" ]] && diff -rq "$DEPLOYED/backup" "$NEW/backup" >/dev/null; then
+  backup_changed=0
 fi
 
 # Files deployed before but deleted from git.
@@ -61,8 +66,14 @@ chmod 755 "$STACK" "$DEPLOYED"
 chmod 644 "$STACK/compose.yaml"
 for root in "$STACK" "$DEPLOYED"; do
   chmod 600 "$root/.env" "$root/homeassistant/secrets.yaml" "$root/esphome/secrets.yaml"
+  # ssh refuses a config or key that others can write or read.
+  chmod 755 "$root/backup" "$root/backup/notify.sh"
+  chmod 644 "$root/backup/profiles.yaml" "$root/backup/ssh_config"
+  chmod 700 "$root/backup/secrets"
+  chmod 600 "$root/backup/secrets/"*
 done
 chown "${OWNER:?}" "$STACK/.env"
 
 echo "applied"
 echo "HA_CHANGED=$ha_changed"
+echo "BACKUP_CHANGED=$backup_changed"

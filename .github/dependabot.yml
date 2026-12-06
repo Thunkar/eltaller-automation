@@ -13,6 +13,18 @@ updates:
       semver-patch-days: 1
     labels: [dependencies]
 
+  # Terraform itself (terraform/Dockerfile) and its providers (the lock file)
+  - package-ecosystem: docker
+    directory: /terraform
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+  - package-ecosystem: terraform
+    directory: /terraform
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

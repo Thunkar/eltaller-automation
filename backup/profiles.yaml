@@ -1,0 +1,81 @@
+# Off-site backup: restic, run by resticprofile, to a Hetzner Storage Box.
+#
+# The `backup` service in compose.yaml mounts this directory at /resticprofile
+# and installs the schedules below into the container's crond when it starts.
+# Restart the service after changing a schedule: scripts/deploy.sh does that
+# whenever this directory changes.
+#
+# Cron jobs don't inherit the container's environment, so everything a run
+# needs comes from files: the repository location and password from
+# secrets/ (rendered from .secrets/backup/ by scripts/deploy.sh), and the
+# Storage Box's port, key and known_hosts from ssh_config.
+#
+# Every run reports to Home Assistant through notify.sh (see
+# homeassistant/packages/backup.yaml), which alerts when the last good backup
+# is too old. docs/services.md has the setup and restore steps.
+version: "1"
+
+global:
+  scheduler: crond
+
+default:
+  repository-file: /resticprofile/secrets/repository
+  password-file: /resticprofile/secrets/restic-password
+  cache-dir: /state/cache
+  # One run at a time: a backup still going (the first upload takes days)
+  # makes the next scheduled run wait, and then fail, instead of piling up.
+  lock: /state/resticprofile.lock
+  schedule-lock-wait: 2h
+  # The output of scheduled runs goes to the container's log (docker logs backup).
+  schedule-log: /proc/1/fd/1
+  status-file: /state/status.json
+
+  backup:
+    # Fixed, so snapshots don't depend on the container's hostname: retention
+    # groups snapshots by host.
+    host: eltaller
+    source:
+      - /source/memories
+      - /source/docker
+    exclude:
+      # DSM's thumbnails and metadata (in every indexed folder), and the
+      # shared folders' recycle bins.
+      - "@eaDir"
+      - "#recycle"
+      # This service's own cache and state.
+      - /source/docker/restic
+      # Recreated by Jellyfin.
+      - /source/docker/jellyfin/cache
+      # HA's live database can't be copied consistently while HA writes to
+      # it. HA's own backups (homeassistant/backups, kept) include it.
+      - /source/docker/eltaller/homeassistant/home-assistant_v2.db*
+    exclude-caches: true
+    extended-status: true
+    schedule: "*-*-* 03:00"
+    schedule-permission: system
+    run-after: /resticprofile/notify.sh backup success
+    run-after-fail: /resticprofile/notify.sh backup failed
+
+  # Runs after every backup. Deduplication makes old snapshots cheap; a photo
+  # deleted by mistake can be restored for up to 5 years.
+  #
+  # Snapshots are grouped by their list of sources. After adding or removing a
+  # source, the snapshots with the old list are a group of their own that
+  # this policy keeps forever; forget them by hand once the new ones cover
+  # them (docs/services.md).
+  retention:
+    after-backup: true
+    keep-daily: 7
+    keep-weekly: 4
+    keep-monthly: 24
+    keep-yearly: 5
+    prune: true
+
+  # Reads back a different 5% of the stored data every week, so the whole
+  # backup is verified every ~5 months without downloading it all at once.
+  check:
+    read-data-subset: "5%"
+    schedule: "Sun *-*-* 06:00"
+    schedule-permission: system
+    run-after: /resticprofile/notify.sh check success
+    run-after-fail: /resticprofile/notify.sh check failed

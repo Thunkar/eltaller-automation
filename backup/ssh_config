@@ -1,0 +1,14 @@
+# ssh settings for restic's sftp connection to the Hetzner Storage Box.
+# Mounted at /root/.ssh/config in the backup container.
+Host *.your-storagebox.de
+  # Port 23 is the Storage Box's ssh service, the one Hetzner documents for
+  # restic and for logging in with an OpenSSH key.
+  Port 23
+  IdentityFile /resticprofile/secrets/storagebox_ed25519
+  IdentitiesOnly yes
+  # Trust the box's host key on first use, then refuse a changed one.
+  StrictHostKeyChecking accept-new
+  UserKnownHostsFile /state/known_hosts
+  # Keep long uploads alive (restic's recommendation).
+  ServerAliveInterval 60
+  ServerAliveCountMax 240

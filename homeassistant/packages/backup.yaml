@@ -1,0 +1,148 @@
+# Offsite backup monitoring.
+#
+# The `backup` service (backup/ and compose.yaml) uploads the NAS's data to a
+# Hetzner Storage Box every night and verifies part of it every Sunday. After
+# each run, backup/notify.sh POSTs the result to the webhook below, from the
+# NAS itself (local_only). Form fields: command (backup|check), status
+# (success|failed), error, and after a backup bytes_added, bytes_total and
+# files_new.
+#
+# All four blocks listen on the same webhook; their conditions pick which
+# reports each one records. Trigger-based sensors keep their state across
+# restarts.
+#
+# The alert fires when no backup has succeeded for 36 hours. That covers
+# failed runs, but also a backup service that stopped running at all, which
+# would never report anything.
+template:
+  # Result of the last backup run.
+  - triggers: &backup_webhook
+      - trigger: webhook
+        webhook_id: !secret backup_webhook_id
+        allowed_methods: [POST]
+        local_only: true
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.data.command == 'backup' }}"
+    sensor:
+      - name: Offsite backup status
+        unique_id: offsite_backup_status
+        state: "{{ trigger.data.status }}"
+        attributes:
+          error: "{{ trigger.data.error }}"
+
+  # Successful backups only.
+  - triggers: *backup_webhook
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.data.command == 'backup' and trigger.data.status == 'success' }}"
+    sensor:
+      - name: Offsite backup last success
+        unique_id: offsite_backup_last_success
+        device_class: timestamp
+        state: "{{ now().isoformat() }}"
+      # Size of the data backed up (before deduplication and compression).
+      - name: Offsite backup size
+        unique_id: offsite_backup_size
+        device_class: data_size
+        state_class: measurement
+        unit_of_measurement: GB
+        state: "{{ (trigger.data.bytes_total | float(0) / 1e9) | round(2) }}"
+      - name: Offsite backup data added
+        unique_id: offsite_backup_data_added
+        device_class: data_size
+        state_class: measurement
+        unit_of_measurement: MB
+        state: "{{ (trigger.data.bytes_added | float(0) / 1e6) | round(1) }}"
+      - name: Offsite backup new files
+        unique_id: offsite_backup_new_files
+        state_class: measurement
+        state: "{{ trigger.data.files_new | int(0) }}"
+
+  # Result of the last weekly check (reads back 5% of the stored data).
+  - triggers: *backup_webhook
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.data.command == 'check' }}"
+    sensor:
+      - name: Offsite backup check status
+        unique_id: offsite_backup_check_status
+        state: "{{ trigger.data.status }}"
+        attributes:
+          error: "{{ trigger.data.error }}"
+
+  - triggers: *backup_webhook
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.data.command == 'check' and trigger.data.status == 'success' }}"
+    sensor:
+      - name: Offsite backup last check
+        unique_id: offsite_backup_last_check
+        device_class: timestamp
+        state: "{{ now().isoformat() }}"
+
+  # On when something needs attention; the `reasons` attribute says what.
+  # The state and the attribute test the same four things. A check that
+  # hasn't run yet is fine; one that stopped running (no success for 8 days)
+  # is not.
+  - binary_sensor:
+      - name: Offsite backup problem
+        unique_id: offsite_backup_problem
+        device_class: problem
+        state: >-
+          {% set last = states('sensor.offsite_backup_last_success') | as_datetime(none) %}
+          {% set check = states('sensor.offsite_backup_last_check') | as_datetime(none) %}
+          {{ last is none or now() - last > timedelta(hours=36)
+             or is_state('sensor.offsite_backup_status', 'failed')
+             or is_state('sensor.offsite_backup_check_status', 'failed')
+             or (check is not none and now() - check > timedelta(days=8)) }}
+        attributes:
+          reasons: >-
+            {% set last = states('sensor.offsite_backup_last_success') | as_datetime(none) %}
+            {% set check = states('sensor.offsite_backup_last_check') | as_datetime(none) %}
+            {% set r = namespace(list=[]) %}
+            {% if last is none %}
+              {% set r.list = r.list + ['No backup has succeeded yet.'] %}
+            {% elif now() - last > timedelta(hours=36) %}
+              {% set r.list = r.list + ['No backup has succeeded since ' ~ as_local(last).strftime('%d %b %H:%M') ~ '.'] %}
+            {% endif %}
+            {% if is_state('sensor.offsite_backup_status', 'failed') %}
+              {% set r.list = r.list + ['The last backup failed: ' ~ state_attr('sensor.offsite_backup_status', 'error')] %}
+            {% endif %}
+            {% if is_state('sensor.offsite_backup_check_status', 'failed') %}
+              {% set r.list = r.list + ['The last check of the stored data failed: ' ~ state_attr('sensor.offsite_backup_check_status', 'error')] %}
+            {% endif %}
+            {% if check is not none and now() - check > timedelta(days=8) %}
+              {% set r.list = r.list + ['No check has succeeded since ' ~ as_local(check).strftime('%d %b') ~ '.'] %}
+            {% endif %}
+            {{ r.list }}
+
+# Alert every phone with the HA companion app when a problem appears, then
+# every morning while it lasts. Coming back from unknown at startup doesn't
+# count as appearing, so restarts don't re-alert.
+automation:
+  - id: offsite_backup_alert
+    alias: Alert when the offsite backup has a problem
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.offsite_backup_problem
+        to: "on"
+        not_from: [unknown, unavailable]
+      - trigger: time
+        at: "09:00:00"
+    variables:
+      phones: "{{ integration_entities('mobile_app') | select('match', 'notify\\.') | list }}"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.offsite_backup_problem
+        state: "on"
+      - condition: template
+        value_template: "{{ phones | count > 0 }}"
+    actions:
+      - action: notify.send_message
+        target:
+          entity_id: "{{ phones }}"
+        data:
+          title: Offsite backup needs attention
+          message: "{{ state_attr('binary_sensor.offsite_backup_problem', 'reasons') | join(' ') }}"

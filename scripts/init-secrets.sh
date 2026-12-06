@@ -8,7 +8,8 @@
 #
 # .secrets/ exists only on this machine: back it up in your password manager.
 # Losing a device's api_key_<name> means reflashing it over USB: the key also
-# authenticates its OTA updates.
+# authenticates its OTA updates. Losing .secrets/backup/restic-password means
+# losing the offsite backup: nothing can decrypt it without that password.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .secrets
@@ -26,6 +27,7 @@ fill() {
     case "$key" in
       api_key_*) value="$(openssl rand -base64 32)" ;;
       fallback_ap_password) value="$(rand 24)" ;;
+      backup_webhook_id) value="$(rand 32)" ;;
       wifi_ssid | wifi_password) value="CHANGE_ME" ;;
       *) value="$(sed -nE "s/^$key:[[:space:]]*//p" "$template")" ;;
     esac
@@ -50,9 +52,28 @@ stack_var() {
 stack_var ESPHOME_DASHBOARD_PASSWORD "$(rand 24)"
 stack_var PORTAINER_TRUSTED_ORIGINS CHANGE_ME # its reverse proxy origin: https://host
 
-if grep -q CHANGE_ME .secrets/*.yaml .secrets/stack.env; then
+# Offsite backup (backup/, terraform/): restic's password, the ssh key the
+# NAS logs in to the Storage Box with, and the repository location, which
+# scripts/terraform.sh apply writes once the box exists.
+echo ".secrets/backup/"
+mkdir -p .secrets/backup
+chmod 700 .secrets/backup
+if [[ ! -f .secrets/backup/restic-password ]]; then
+  (umask 077 && rand 48 >.secrets/backup/restic-password)
+  echo "  + restic-password (save it in your password manager now)"
+fi
+if [[ ! -f .secrets/backup/storagebox_ed25519 ]]; then
+  ssh-keygen -q -t ed25519 -N "" -C eltaller-backup -f .secrets/backup/storagebox_ed25519
+  echo "  + storagebox_ed25519"
+fi
+if [[ ! -f .secrets/backup/repository ]]; then
+  (umask 077 && echo CHANGE_ME >.secrets/backup/repository)
+  echo "  + repository (scripts/terraform.sh apply fills it in)"
+fi
+
+if grep -q CHANGE_ME .secrets/*.yaml .secrets/stack.env .secrets/backup/repository; then
   echo
   echo "Edit the CHANGE_ME values:"
-  grep -l CHANGE_ME .secrets/*.yaml .secrets/stack.env
+  grep -l CHANGE_ME .secrets/*.yaml .secrets/stack.env .secrets/backup/repository
 fi
 echo "Review home_latitude/home_longitude/home_elevation in .secrets/homeassistant.yaml too."
