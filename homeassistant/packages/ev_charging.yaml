@@ -82,6 +82,16 @@ sensor:
     max_sub_interval:
       minutes: 5
 
+  # The lowest grid reading of the last 30 s. A plugged-in car starts at
+  # 5 A (~1.2 kW) and shows as a jump over it, long before the next poll.
+  - platform: statistics
+    name: Grid power 30 s low
+    unique_id: grid_power_30s_low
+    entity_id: sensor.grid_power
+    state_characteristic: value_min
+    max_age: { seconds: 30 }
+    sampling_size: 30 # a reading every ~2 s
+
 script:
   ev_set_current:
     alias: EV set charging current
@@ -205,7 +215,7 @@ automation:
             sequence:
               - action: input_boolean.turn_off
                 target: { entity_id: input_boolean.ev_paused_by_balancer }
-              # HA sees a new session up to 10 min late (polling). The car
+              # HA can see a new session late (polling). The car
               # keeps its current per location, so leave it at the minimum
               # until the balancer takes control.
               - if: "{{ is_state('device_tracker.model_3_location', 'home') }}"
@@ -287,14 +297,21 @@ automation:
         target: { entity_id: input_boolean.ev_paused_by_balancer }
 
   # The Tesla data is polled every 10 min, so HA can learn late that a charge
-  # started. If the grid nears the limit while HA thinks the car isn't
-  # charging, fetch the car's data now (one billed data request) so the
-  # balancer can take control. At most one refresh every 2 min.
+  # started. Fetch the car's data now when the grid jumps by more than 800 W
+  # (a car starting at 5 A, or another appliance) or nears the limit, while
+  # HA thinks the car isn't charging. A refresh is free while the car sleeps
+  # and one billed data request (~$0.002) while it's awake. At most one
+  # every 2 min.
   - id: ev_refresh_near_limit
-    alias: EV refresh car data near the limit
+    alias: EV refresh car data on a load jump
     mode: single
     max_exceeded: silent
     triggers:
+      - trigger: template
+        value_template: >-
+          {{ states('sensor.grid_power') | float(0)
+             - states('sensor.grid_power_30s_low') | float(99999) > 800 }}
+        for: { seconds: 6 }
       - trigger: numeric_state
         entity_id: sensor.grid_power
         above: 5000 # 400 W under the 5400 W limit
