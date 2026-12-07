@@ -110,6 +110,38 @@ wall switch stays wired to the relay's S1/S2 input, so it keeps working.
 - The Amazon Echos at 192.168.1.5 and .7 are Matter controllers with their
   own fabrics. Don't pair the relays with Alexa: that adds a cloud path.
 
+## Smart plugs: Tuya (`tuya_local`) 🔧
+
+Older Tuya smart plugs, paired in the Smart Life app. They keep their Tuya
+firmware. HA controls them on the LAN through `tuya_local`, vendored in
+`homeassistant/custom_components/tuya_local` from
+[make-all/tuya-local](https://github.com/make-all/tuya-local) 2026.11.2
+(commit 8d542c9). It needs HA 2026.11 or later. To update it, copy a newer
+release's `custom_components/tuya_local` over it.
+
+- Each plug needs its device id and local key. `tuya_local` gets both from
+  the Tuya cloud once, with a normal Smart Life login: no Tuya IoT
+  developer account. After that, control is local.
+- The local key changes only when the plug is paired again in the app. A
+  router reset that keeps the WiFi names and passwords keeps the keys.
+- `tuya_local` stores the plug's IP address and does not look for it
+  again. Reserve each plug's address in `config/dhcp-reservations.txt`.
+- 🔧 Block their internet access on the router after the setup.
+
+Add a plug:
+
+1. In HA, open *Settings → Devices & services → Add integration → Tuya
+   Local*.
+2. Choose the cloud-assisted setup. Enter the user code from the Smart
+   Life app (*Settings → Account and Security → User Code*). It is case
+   sensitive.
+3. Scan the QR code that HA shows with the Smart Life app, and confirm the
+   login in the app.
+4. Pick the plug. HA searches the LAN for its IP address for up to 20 s.
+   Accept the device type that `tuya_local` suggests.
+5. Add its MAC and IP to `config/dhcp-reservations.txt`, and reserve the
+   address on the router.
+
 ## Thermostats: Pressman WiFi (Tuya → ESPHome) ✅🔧
 
 Six Pressman thermostats, ref. **0180085003** ([manual](https://sistemasdetuberiapressman.com/wp-content/uploads/2024/10/0180085003-Manual-on-line-TERMOSTATO-DIGITAL-PROGRAMABLE-CWIFI-PRESSMAN.pdf)).
