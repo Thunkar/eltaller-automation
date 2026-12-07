@@ -235,8 +235,8 @@ control.
   water-heating thermostat with a 3 A relay.
   - Wiring: the relay is a dry contact, so a bridge links L to COM. The
     valve wire is on NO, because the actuators open when powered.
-  - Matter (node 2, `climate.mts215b`) offers only heat and off. Matter
-    Cool mode changes the screen but not the relay.
+  - Matter (node 5, `climate.attic_thermostat_attic_matter`) offers only
+    heat and off. Matter Cool mode changes the screen but not the relay.
   - Cooling is the thermostat's *summer mode*, set over its local HTTP API
     (`Appliance.Control.Thermostat.SummerMode`: 2 cool, 1 heat). That API
     also reports the relay state. It checks no key or signature, so any
@@ -254,8 +254,11 @@ control.
     and `sensor.thermostat_attic_humidity`. Tested: cooling to 22 °C with
     the room at 23.6 °C switched the relay on, and the season switch needs
     no off and on cycle.
-  - The Matter pairing stays as a fallback, but its device "Thermostat attic
-    (Matter)" is disabled.
+  - The thermostat must stay paired over Matter, because Matter gave it its
+    WiFi settings. On 2026-12-07, deleting its Matter device in HA removed
+    its last fabric, and it left the WiFi. It was paired again as node 5,
+    and Google's fabric was removed. The device "Thermostat attic (Matter)"
+    is disabled, not deleted.
   - The house mode and House target include it. `packages/heating.yaml`
     sets its Summer mode switch to the house mode first.
   - The Heating tab shows it like the other rooms. `binary_sensor.thermostat_attic_heating`
