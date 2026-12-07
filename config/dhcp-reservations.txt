@@ -9,6 +9,7 @@
 #
 # Columns: name, MAC, IP, then why the address must stay fixed.
 
-nas                     90:09:D0:7D:1B:6D  192.168.1.181  NAS_HOST: the scripts, HA's internal_url, the Shelly's CoIoT target
-shelly-em               C4:5B:BE:6B:72:92  192.168.1.4    SHELLY_EM_HOST: packages/energy.yaml polls it every 2 s
-thermostat-attic        C4:E7:AE:26:65:32  192.168.1.40   meross_lan connects to this address
+nas                       90:09:D0:7D:1B:6D  192.168.1.181  NAS_HOST: the scripts, HA's internal_url, the Shelly's CoIoT target
+shelly-em                 C4:5B:BE:6B:72:92  192.168.1.4    SHELLY_EM_HOST: packages/energy.yaml polls it every 2 s
+thermostat-attic          C4:E7:AE:26:65:32  192.168.1.40   meross_lan connects to this address
+living-room-ambient-light 38:1F:8D:8B:B4:18  192.168.1.59   tuya_local connects to this address (the TV's LED strip plug)

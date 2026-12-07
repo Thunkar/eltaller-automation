@@ -118,6 +118,11 @@ firmware. HA controls them on the LAN through `tuya_local`, vendored in
 (commit 8d542c9). It needs HA 2026.11 or later. To update it, copy a newer
 release's `custom_components/tuya_local` over it.
 
+- ✅ Living room "Ambient light" (`light.living_room_ambient_light`): the
+  plug of the LED strip behind the TV, at 192.168.1.59. Type
+  `smartplugv2_energy` (product id 99oomugbqvd1axj0, protocol 3.3), with
+  power, current and voltage sensors. Added 2026-12-07. Its switch is shown
+  as a light (a `switch_as_x` helper), and the switch entity is hidden.
 - Each plug needs its device id and local key. `tuya_local` gets both from
   the Tuya cloud once, with a normal Smart Life login: no Tuya IoT
   developer account. After that, control is local.
