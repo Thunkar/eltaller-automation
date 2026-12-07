@@ -123,6 +123,12 @@ release's `custom_components/tuya_local` over it.
   `smartplugv2_energy` (product id 99oomugbqvd1axj0, protocol 3.3), with
   power, current and voltage sensors. Added 2026-12-07. Its switch is shown
   as a light (a `switch_as_x` helper), and the switch entity is hidden.
+- ✅ Living room "Christmas Lights" (`light.living_room_christmas_lights`):
+  at 192.168.1.68. Type `blitzwolf_bwshp6_smartplug` (product id
+  tkn2s79mzedk6pwr, protocol 3.3), with power, current and voltage
+  sensors. Added 2026-12-07, shown as a light like the one above.
+- The power sensors report every few seconds to a minute, so they read
+  0 W for a while after a switch.
 - Each plug needs its device id and local key. `tuya_local` gets both from
   the Tuya cloud once, with a normal Smart Life login: no Tuya IoT
   developer account. After that, control is local.
