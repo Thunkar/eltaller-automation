@@ -94,10 +94,21 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
   192.168.1.20 on ElTallerIoT2.4GHz, paired 2026-12-05. Its firmware
   entity is disabled because Matter firmware updates are off (see
   `docs/services.md`).
+- ✅ Living room light 2 (`switch.living_room_light_2`): Matter node 3 at
+  192.168.1.57 on ElTallerIoT2.4GHz, paired 2026-12-07. Its firmware entity
+  is disabled too. It is a two-way light with two wall switches, A and B.
+  - The relay sits in the false ceiling, where the switch wires meet. A
+    switch box holds only the common and the two grey travellers, so a relay
+    there cannot reach the lamp.
+  - Wiring: L In to the line joint, N to the lamp's neutral joint, L Out to
+    the lamp's brown. S1 takes the black from switch A's common, and S2 the
+    brown from switch B's common. The grey travellers stay spliced.
+  - The relay toggles on every change of S1/S2, so each switch works in
+    either position. Matter does not expose this switch mode.
 
 Sonoff MINIR4M relays, controlled locally over Matter through the
-`matter-server` container. One is installed; three more are planned. The
-wall switch stays wired to the relay's S1/S2 input, so it keeps working.
+`matter-server` container. Two are installed; two more are planned. The
+wall switches stay wired to the relay's S1/S2 input, so they keep working.
 
 - Matter is local, so no flashing or vendor app is needed.
 - Pair each relay with the HA app on the phone, which has the Bluetooth the
