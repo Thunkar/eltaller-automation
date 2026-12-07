@@ -118,7 +118,8 @@ compose instead of turning a data path into `/something`.
 ### Names
 
 - Environment names: `UPPER_SNAKE`, prefixed by what they belong to: `NAS_`,
-  `HA_`, `ESPHOME_`, `SHELLY_`, `WIFI_`, `PORTAINER_`, `BACKUP_`, `HETZNER_`.
+  `HA_`, `ESPHOME_`, `SHELLY_`, `WIFI_`, `PORTAINER_`, `IMMICH_`, `BACKUP_`,
+  `HETZNER_`.
 - 1Password: vault `eltaller`. Item titles and field labels in kebab case,
   so references never need quoting: `op://eltaller/home-assistant/latitude`.
 - One item per thing (a device, a service, an account), with one field per
@@ -194,6 +195,7 @@ for a few kilobytes, and there is one operator.
 | `esphome.yaml` `wifi_ssid` | `WIFI_SSID` | `wifi/ssid` | Secure Note |
 | `esphome.yaml` `wifi_password` | `WIFI_PASSWORD` | `wifi/password` | ″ |
 | `stack.env` `PORTAINER_TRUSTED_ORIGINS` | `PORTAINER_TRUSTED_ORIGINS` | `portainer/trusted-origins` | Secure Note |
+| new | `IMMICH_DB_PASSWORD` | `immich/db-password` | Secure Note |
 | new | `BACKUP_HA_WEBHOOK_ID` | `backup/ha-webhook-id` | Secure Note |
 | new | `BACKUP_RESTIC_PASSWORD` | `backup/restic-password` | ″ |
 | new | `BACKUP_REPOSITORY` | `backup/repository` (written by `terraform.sh apply`) | ″ |

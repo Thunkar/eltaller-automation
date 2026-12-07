@@ -1,0 +1,32 @@
+# Immich's settings. compose.yaml sets IMMICH_CONFIG_FILE to this file, which
+# locks the settings in Immich's admin UI: change them here and deploy.
+# Keys left out keep Immich's defaults:
+# https://docs.immich.app/install/config-file
+
+# The NAS's Celeron J4125 has no AVX, which the machine-learning container
+# needs. compose.yaml doesn't run it, so face and smart search are off.
+machineLearning:
+  enabled: false
+
+# Where originals go, under library/<storage label>/ in
+# archive/memories/photoLibrary: 2025/06-June/PXL_20250601_101500000.jpg.
+# A changed template applies to new uploads. The Storage Template Migration
+# job moves the existing files.
+storageTemplate:
+  enabled: true
+  hashVerificationEnabled: true
+  template: "{{y}}/{{MM}}-{{MMMM}}/{{filename}}"
+
+# Intel Quick Sync (compose.yaml passes /dev/dri), for videos that phones and
+# browsers can't play as they are.
+ffmpeg:
+  accel: qsv
+  accelDecode: true
+
+# Database dumps in /volume2/docker/immich/backups, an hour before the
+# offsite backup at 03:00 picks them up.
+backup:
+  database:
+    enabled: true
+    cronExpression: "0 02 * * *"
+    keepLastAmount: 14

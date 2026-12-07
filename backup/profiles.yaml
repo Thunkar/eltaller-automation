@@ -53,6 +53,14 @@ default:
       # HA's live database can't be copied consistently while HA writes to
       # it. HA's own backups (homeassistant/backups, kept) include it.
       - /source/docker/eltaller/homeassistant/home-assistant_v2.db*
+      # Immich's live database, for the same reason: its nightly dumps
+      # (immich/backups, kept) are the backup. Thumbnails, transcoded videos
+      # and the Redis queue are rebuilt by Immich. The originals are in
+      # archive/memories/photoLibrary.
+      - /source/docker/immich/postgres
+      - /source/docker/immich/thumbs
+      - /source/docker/immich/encoded-video
+      - /source/docker/immich/redis
     exclude-caches: true
     extended-status: true
     schedule: "*-*-* 03:00"

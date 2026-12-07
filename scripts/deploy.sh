@@ -12,8 +12,8 @@
 #   3. ship    tar over ssh into a throwaway root container on the NAS running
 #              scripts/remote-apply.sh: refuse if files were edited on the NAS,
 #              copy, record what was deployed. Runtime state is never touched.
-#   4. up      docker compose up; restart HA or the backup service if only
-#              their config changed
+#   4. up      docker compose up; restart HA, Immich or the backup service if
+#              only their config changed
 #   5. health  wait for HA to answer
 #   6. http    apply homeassistant/http.yaml through HA's API
 #
@@ -64,7 +64,7 @@ mkdir -p "$tree"
 log "staging $(git rev-parse --short HEAD)$([[ $dirty == 1 ]] && echo ' + local changes')"
 # dashboards/home.yaml is only an export of the UI-edited main dashboard (see
 # scripts/dashboard.sh). HA doesn't read it, so it would only cause restarts.
-git ls-files -co --exclude-standard homeassistant esphome backup compose.yaml \
+git ls-files -co --exclude-standard homeassistant esphome backup immich compose.yaml \
   ':!homeassistant/dashboards/home.yaml' | tar -cT - | tar -x -C "$tree"
 # The secrets.yaml files, the compose .env and backup/secrets/.
 scripts/render.py "$tree"
@@ -82,6 +82,7 @@ log "applying on $NAS_HOST:$STACK_DIR"
 owner="$(nas id -u)"
 ha_before="$(nas "$DOCKER inspect -f '{{.Id}}' homeassistant 2>/dev/null || true")"
 backup_before="$(nas "$DOCKER inspect -f '{{.Id}}' backup 2>/dev/null || true")"
+immich_before="$(nas "$DOCKER inspect -f '{{.Id}}' immich 2>/dev/null || true")"
 out="$(tar -C "$stage" -cz . | nas "$DOCKER run --rm -i --network none \
   -v $STACK_DIR:/stack -e FORCE=$force -e OWNER=$owner \
   --entrypoint bash $esphome_image -c \
@@ -89,15 +90,17 @@ out="$(tar -C "$stage" -cz . | nas "$DOCKER run --rm -i --network none \
   echo "$out"
   exit 1
 }
-echo "$out" | grep -vE '^(HA|BACKUP)_CHANGED='
+echo "$out" | grep -vE '^(HA|BACKUP|IMMICH)_CHANGED='
 ha_changed="$(sed -n 's/^HA_CHANGED=//p' <<<"$out")"
 backup_changed="$(sed -n 's/^BACKUP_CHANGED=//p' <<<"$out")"
+immich_changed="$(sed -n 's/^IMMICH_CHANGED=//p' <<<"$out")"
 
 # --- 4. up ------------------------------------------------------------------
 log "docker compose up"
 nas "cd $STACK_DIR && $DOCKER compose pull -q && $DOCKER compose up -d --remove-orphans"
 ha_after="$(nas "$DOCKER inspect -f '{{.Id}}' homeassistant")"
 backup_after="$(nas "$DOCKER inspect -f '{{.Id}}' backup")"
+immich_after="$(nas "$DOCKER inspect -f '{{.Id}}' immich")"
 if [[ "$ha_changed" == 1 && "$ha_before" == "$ha_after" ]]; then
   log "Home Assistant config changed: restarting it"
   nas "$DOCKER restart homeassistant" >/dev/null
@@ -107,6 +110,11 @@ fi
 if [[ "$backup_changed" == 1 && "$backup_before" == "$backup_after" ]]; then
   log "backup config changed: restarting the backup service"
   nas "$DOCKER restart backup" >/dev/null
+fi
+# Immich reads immich/config.yaml when it starts.
+if [[ "$immich_changed" == 1 && "$immich_before" == "$immich_after" ]]; then
+  log "Immich config changed: restarting it"
+  nas "$DOCKER restart immich" >/dev/null
 fi
 
 # --- 5. health --------------------------------------------------------------

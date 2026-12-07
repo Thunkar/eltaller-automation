@@ -12,7 +12,7 @@ set -euo pipefail
 NEW="$1"
 STACK="$2"
 DEPLOYED="$STACK/.deployed"
-MANAGED_DIRS=(homeassistant esphome backup)
+MANAGED_DIRS=(homeassistant esphome backup immich)
 
 # Drift: deployed files changed on the NAS since the last deploy. Lines about
 # files only in the live dir are runtime state (.storage, db, …): not ours.
@@ -43,6 +43,10 @@ backup_changed=1
 if [[ -d "$DEPLOYED/backup" ]] && diff -rq "$DEPLOYED/backup" "$NEW/backup" >/dev/null; then
   backup_changed=0
 fi
+immich_changed=1
+if [[ -d "$DEPLOYED/immich" ]] && diff -rq "$DEPLOYED/immich" "$NEW/immich" >/dev/null; then
+  immich_changed=0
+fi
 
 # Files deployed before but deleted from git.
 if [[ -d "$DEPLOYED" ]]; then
@@ -71,9 +75,13 @@ for root in "$STACK" "$DEPLOYED"; do
   chmod 644 "$root/backup/profiles.yaml" "$root/backup/ssh_config"
   chmod 700 "$root/backup/secrets"
   chmod 600 "$root/backup/secrets/"*
+  # Immich runs as the NAS user.
+  chmod 755 "$root/immich"
+  chmod 644 "$root/immich/config.yaml"
 done
 chown "${OWNER:?}" "$STACK/.env"
 
 echo "applied"
 echo "HA_CHANGED=$ha_changed"
 echo "BACKUP_CHANGED=$backup_changed"
+echo "IMMICH_CHANGED=$immich_changed"

@@ -126,6 +126,95 @@ services:
       - ${NAS_DOCKER_DIR:?}/qbittorrent/config:/config
       - ${NAS_MEDIA_DIR:?}:/downloads
 
+  # --- Photos ----------------------------------------------------------------
+  # Immich: phone backup and the family photo gallery. It manages the originals
+  # in archive/memories/photoLibrary; nothing else may move or rename them.
+  # The images and settings follow Immich's rootless docker-compose.yml for
+  # the pinned release. Update the three images together, from the release
+  # notes. Immich's settings are in immich/config.yaml.
+  immich:
+    image: ghcr.io/immich-app/immich-server:v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
+    container_name: immich
+    user: "${NAS_UID:?}:${NAS_GID:?}"
+    # administrators: the archive shared folder's ACL gives write access to
+    # this group, not to the user.
+    group_add:
+      - "101"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - NET_RAW
+    devices:
+      - /dev/dri:/dev/dri # Intel Quick Sync video transcoding
+    environment:
+      TZ: ${TZ:?}
+      IMMICH_CONFIG_FILE: /config/immich.yaml
+      DB_HOSTNAME: immich-postgres
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${IMMICH_DB_PASSWORD:?}
+      DB_DATABASE_NAME: immich
+      REDIS_HOSTNAME: immich-redis
+    ports:
+      - 2283:2283 # web UI and the phone apps' API
+    networks:
+      - default
+      - immich
+    volumes:
+      # Originals (library/) and uploads in progress (upload/), on the
+      # backed-up archive share. Everything Immich can rebuild stays on the SSD.
+      - type: bind
+        source: ${NAS_ARCHIVE_DIR:?}/memories/photoLibrary
+        target: /data
+        bind:
+          create_host_path: false
+      - ${NAS_DOCKER_DIR:?}/immich/thumbs:/data/thumbs
+      - ${NAS_DOCKER_DIR:?}/immich/encoded-video:/data/encoded-video
+      - ${NAS_DOCKER_DIR:?}/immich/profile:/data/profile
+      - ${NAS_DOCKER_DIR:?}/immich/backups:/data/backups
+      - ./immich/config.yaml:/config/immich.yaml:ro
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      - immich-postgres
+      - immich-redis
+
+  immich-postgres:
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    container_name: immich-postgres
+    user: "${NAS_UID:?}:${NAS_GID:?}"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - NET_RAW
+    shm_size: 128mb
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${IMMICH_DB_PASSWORD:?}
+      POSTGRES_DB: immich
+      POSTGRES_INITDB_ARGS: --data-checksums
+    networks:
+      - immich
+    volumes:
+      # Not backed up as files: Immich's nightly dumps in immich/backups are.
+      - ${NAS_DOCKER_DIR:?}/immich/postgres:/var/lib/postgresql/data
+
+  immich-redis:
+    image: docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
+    container_name: immich-redis
+    user: "${NAS_UID:?}:${NAS_GID:?}"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - NET_RAW
+    healthcheck:
+      test: redis-cli ping | grep -q PONG || exit 1
+    networks:
+      - immich
+    volumes:
+      - ${NAS_DOCKER_DIR:?}/immich/redis:/data
+
   # --- Backup ----------------------------------------------------------------
   # Offsite backup to a Hetzner Storage Box: restic, scheduled by resticprofile
   # in the container's crond. backup/profiles.yaml says what, when and for how
@@ -186,3 +275,9 @@ services:
     volumes:
       - ${NAS_DOCKER_DIR:?}/portainer:/data
       - /var/run/docker.sock:/var/run/docker.sock
+
+networks:
+  # Immich's database and Redis: reachable only from the Immich server, and
+  # with no internet access.
+  immich:
+    internal: true

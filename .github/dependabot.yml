@@ -12,6 +12,11 @@ updates:
       semver-minor-days: 5
       semver-patch-days: 1
     labels: [dependencies]
+    # Immich's database and Redis images follow Immich's releases: update
+    # them from its release notes, with the server image.
+    ignore:
+      - dependency-name: "*immich-app/postgres"
+      - dependency-name: "*valkey/valkey"
 
   # Terraform itself (terraform/Dockerfile) and its providers (the lock file)
   - package-ecosystem: docker
