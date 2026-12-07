@@ -103,10 +103,10 @@ iOS), on one shared account. Its login is in 1Password.
    mkdir /volume1/archive/memories/photoLibrary
    ```
 
-2. Add a Secure Note `immich` to the `eltaller` vault, with a field
-   `db-password` of letters and digits only. Deploy.
+2. Add a Login item `immich` to the `eltaller` vault, with a password
+   field `db-password` of letters and digits only. Deploy.
 3. Open http://192.168.1.181:2283 and create the account. The first account
-   is the admin. Save its login in a 1Password vault you both use.
+   is the admin. Save its login in the `immich` item.
 4. In *Administration → Users*, set the account's storage label to
    `family`.
 5. Add Immich to the reverse proxy, port 2283. Allow large request bodies

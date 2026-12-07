@@ -195,7 +195,7 @@ for a few kilobytes, and there is one operator.
 | `esphome.yaml` `wifi_ssid` | `WIFI_SSID` | `wifi/ssid` | Secure Note |
 | `esphome.yaml` `wifi_password` | `WIFI_PASSWORD` | `wifi/password` | ″ |
 | `stack.env` `PORTAINER_TRUSTED_ORIGINS` | `PORTAINER_TRUSTED_ORIGINS` | `portainer/trusted-origins` | Secure Note |
-| new | `IMMICH_DB_PASSWORD` | `immich/db-password` | Secure Note |
+| new | `IMMICH_DB_PASSWORD` | `immich/db-password` | Login (Immich's admin account) |
 | new | `BACKUP_HA_WEBHOOK_ID` | `backup/ha-webhook-id` | Secure Note |
 | new | `BACKUP_RESTIC_PASSWORD` | `backup/restic-password` | ″ |
 | new | `BACKUP_REPOSITORY` | `backup/repository` (written by `terraform.sh apply`) | ″ |
