@@ -130,7 +130,9 @@ release's `custom_components/tuya_local` over it.
   router reset that keeps the WiFi names and passwords keeps the keys.
 - `tuya_local` stores the plug's IP address and does not look for it
   again. Reserve each plug's address in `config/dhcp-reservations.txt`.
-- 🔧 Block their internet access on the router after the setup.
+- The router blocks their internet access: their lines in that file say
+  `lan`. Mark a plug `lan` only after you add it to HA, because the
+  setup needs the cloud.
 
 Add a plug:
 
@@ -143,8 +145,9 @@ Add a plug:
    login in the app.
 4. Pick the plug. HA searches the LAN for its IP address for up to 20 s.
    Accept the device type that `tuya_local` suggests.
-5. Add its MAC and IP to `config/dhcp-reservations.txt`. Run
-   `scripts/router-dhcp.sh --apply --prune` to reserve it on the router.
+5. Add its MAC, IP and `lan` to `config/dhcp-reservations.txt`. Run
+   `scripts/router-sync.sh --apply --prune`. The router then reserves its
+   address and blocks its internet access.
 
 ## Thermostats: Pressman WiFi (Tuya → ESPHome) ✅🔧
 
@@ -229,7 +232,8 @@ control.
     It is still configured for `mqtt.meross.com:443` (user 4899841), so it
     keeps trying. The local API refuses to change that server
     (`Appliance.Config.Key` closes the connection), and meross_lan's unbind
-    is a factory reset. 🔧 Block its internet access on the router.
+    is a factory reset. The router blocks its internet access instead:
+    its line in `config/dhcp-reservations.txt` says `lan`.
 - The original attic unit had a CB3S (BK7231N) on board E66A-019-V1.3,
   with Tuya firmware 2.1.17. UnTuyaOS3 does not support that firmware, so
   the module was flashed over serial, in place on the board. The ESPHome

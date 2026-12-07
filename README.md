@@ -46,7 +46,8 @@ esphome/                one <device>.yaml per device
 backup/                 offsite backup: restic profiles, ssh settings, HA report
 terraform/              Hetzner resources: the backup's Storage Box
 config/                 variables.env, secret references, templates (see Secrets),
-                        dhcp-reservations.txt (the router's fixed addresses)
+                        dhcp-reservations.txt (the router's fixed addresses and
+                        internet blocks)
 scripts/                deploy, checks, rendering, flashing, terraform
 docs/devices.md         devices and their local-control plan
 docs/services.md        services: ports, data folders, notes; backup setup and restore
@@ -127,8 +128,9 @@ Every value comes from one of two places:
   folder paths, the time zone. They are in `config/variables.env`, in git.
 
 The router's fixed addresses are in `config/dhcp-reservations.txt`, one line
-per device. `scripts/router-dhcp.sh --apply --prune` makes the router match
-the file, also after a router reset. The router holds at most 10.
+per device. The file also says which devices may reach the internet.
+`scripts/router-sync.sh --apply --prune` makes the router match the file,
+also after a router reset. The router holds at most 10 reservations.
 
 Each script loads both through `scripts/lib/env.sh`. It runs the script
 under `op run`, and the 1Password app asks for approval. Templates in

@@ -1,15 +1,19 @@
-# DHCP reservations: the fixed addresses this installation needs.
+# DHCP reservations: the fixed addresses this installation needs, and which
+# devices may reach the internet.
 # Only devices that something reaches by IP address are here. The others are
 # found by name: ESPHome devices as <name>.local, Matter devices over mDNS.
 # The router (the Digi ZTE F8748 at 192.168.1.1) holds at most 10 reservations.
 #
-# scripts/router-dhcp.sh --apply --prune makes the router match this file,
+# scripts/router-sync.sh --apply --prune makes the router match this file,
 # also after a router reset. scripts/check-env.sh checks that every *_HOST
 # address in variables.env is reserved here.
 #
-# Columns: name, MAC, IP, then why the address must stay fixed.
+# Columns: name, MAC, IP, access, then why the address must stay fixed.
+# access is "internet", or "lan": the router blocks the device's internet
+# traffic, and the LAN still reaches it. Add a cloud device (a Tuya plug) to
+# HA before you mark it "lan": its setup needs the cloud.
 
-nas                       90:09:D0:7D:1B:6D  192.168.1.181  NAS_HOST: the scripts, HA's internal_url, the Shelly's CoIoT target
-shelly-em                 C4:5B:BE:6B:72:92  192.168.1.4    SHELLY_EM_HOST: packages/energy.yaml polls it every 2 s
-thermostat-attic          C4:E7:AE:26:65:32  192.168.1.40   meross_lan connects to this address
-living-room-ambient-light 38:1F:8D:8B:B4:18  192.168.1.59   tuya_local connects to this address (the TV's LED strip plug)
+nas                       90:09:D0:7D:1B:6D  192.168.1.181  internet   NAS_HOST: the scripts, HA's internal_url, the Shelly's CoIoT target
+shelly-em                 C4:5B:BE:6B:72:92  192.168.1.4    internet   SHELLY_EM_HOST: packages/energy.yaml polls it every 2 s
+thermostat-attic          C4:E7:AE:26:65:32  192.168.1.40   lan        meross_lan connects to this address
+living-room-ambient-light 38:1F:8D:8B:B4:18  192.168.1.59   lan        tuya_local connects to this address (the TV's LED strip plug)

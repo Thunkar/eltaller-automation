@@ -7,8 +7,9 @@
 #   - every ${NAME} in config/templates/ and compose.yaml is defined;
 #   - every ${NAME} in compose.yaml is in the compose .env template;
 #   - every name defined is used by a template, compose.yaml or a script;
-#   - config/dhcp-reservations.txt is well formed, repeats no MAC or IP, and
-#     reserves every *_HOST address in variables.env.
+#   - config/dhcp-reservations.txt is well formed (with an access of
+#     internet or lan), repeats no MAC or IP, and reserves every *_HOST
+#     address in variables.env.
 #
 # Needs no secrets. CI runs it.
 set -euo pipefail
@@ -43,8 +44,8 @@ done <<<"$defined"
 
 echo "==> config/dhcp-reservations.txt"
 reservations="$(grep -vE '^[[:space:]]*(#|$)' config/dhcp-reservations.txt)"
-while read -r line; do fail "dhcp-reservations.txt: not 'name MAC IP why': $line"; done < <(
-  grep -vE '^[a-z0-9-]+ +([0-9A-F]{2}:){5}[0-9A-F]{2} +([0-9]{1,3}\.){3}[0-9]{1,3} +[^ ]' <<<"$reservations" || true)
+while read -r line; do fail "dhcp-reservations.txt: not 'name MAC IP internet|lan why': $line"; done < <(
+  grep -vE '^[a-z0-9-]+ +([0-9A-F]{2}:){5}[0-9A-F]{2} +([0-9]{1,3}\.){3}[0-9]{1,3} +(internet|lan) +[^ ]' <<<"$reservations" || true)
 for col in 2 3; do
   while read -r v; do fail "dhcp-reservations.txt: $v appears more than once"; done < <(
     awk -v c=$col '{print $c}' <<<"$reservations" | sort | uniq -d)
