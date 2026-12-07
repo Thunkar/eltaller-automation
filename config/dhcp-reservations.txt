@@ -18,3 +18,4 @@ shelly-em                     C4:5B:BE:6B:72:92  192.168.1.4    internet   SHELL
 thermostat-attic              C4:E7:AE:26:65:32  192.168.1.40   lan        meross_lan connects to this address
 living-room-ambient-light     38:1F:8D:8B:B4:18  192.168.1.59   lan        tuya_local connects to this address (the TV's LED strip plug)
 living-room-christmas-lights  18:DE:50:51:96:28  192.168.1.68   lan        tuya_local connects to this address
+printer                       4C:82:A9:E9:1B:73  192.168.1.93   internet   the Brother DCP-L3560CDW: the computers print and scan to this address
