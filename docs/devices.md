@@ -85,10 +85,19 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
 
 - The remote is one-way, so HA shows the state it last commanded, not the
   fan's real state.
-- Planned: a smart wall switch reports to HA as a sensor. It doesn't cut the
-  fan's power.
+- ✅ Studio wall switch (`switch.studio_wall_switch`): a Sonoff MINIR4M,
+  Matter node 4 at 192.168.1.78, paired 2026-12-07, in switch A's box. Each
+  flip toggles the light through `packages/studio.yaml`. It never cuts the
+  fan's power, so the receiver no longer resets.
+  - The fan is on a two-way circuit, but switch B sits behind the 3D printer.
+    In box A, the common and both travellers from the tube join one
+    connector, which also feeds L In. The fan then has power whatever the
+    switches do, and switch B has no effect.
+  - Switch A's common and one traveller terminal go to S1 and S2. N comes
+    from the fan circuit's neutral. L Out is empty.
+  - If HA is down, the wall switch does nothing. The remote still works.
 
-## Living room lights: Sonoff MINIR4M (Matter) 🔧
+## Sonoff MINIR4M relays (Matter) 🔧
 
 - ✅ Living room light 1 (`switch.living_room_light_1`): Matter node 1 at
   192.168.1.20 on ElTallerIoT2.4GHz, paired 2026-12-05. Its firmware
@@ -107,15 +116,23 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
     either position. Matter does not expose this switch mode.
 
 Sonoff MINIR4M relays, controlled locally over Matter through the
-`matter-server` container. Two are installed; two more are planned. The
-wall switches stay wired to the relay's S1/S2 input, so they keep working.
+`matter-server` container: living room lights 1 and 2 and the studio wall
+switch. One more is planned. The wall switches stay wired to the relay's
+S1/S2 input, so they keep working.
 
 - Matter is local, so no flashing or vendor app is needed.
 - Pair each relay with the HA app on the phone, which has the Bluetooth the
   NAS lacks: *Settings → Devices & services → Add device → Add Matter
   device*, then scan the code on the relay or its box. The phone sends the
   WiFi details over Bluetooth, then hands the relay to HA's Matter server.
-  The relay joins only HA's fabric.
+- Android pairs through Google's Matter service, which adds its own fabric
+  (vendor 0x6006) before it shares the relay with HA. If the share fails,
+  the relay ends up only on Google's fabric and HA never sees it: link it
+  from the phone (*Settings → Google → Devices & sharing → Matter devices*)
+  or reset the relay and pair again.
+- After pairing, remove Google's fabric with the Operational Credentials
+  RemoveFabric command, so HA's fabric is the only one. Never delete the
+  device in HA instead: that removes HA's fabric, the last one.
 - The phone must be on the home WiFi. The relay only supports 2.4 GHz.
 - The Amazon Echos at 192.168.1.5 and .7 are Matter controllers with their
   own fabrics. Don't pair the relays with Alexa: that adds a cloud path.

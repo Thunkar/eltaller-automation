@@ -1,0 +1,25 @@
+# Studio wall switch: a flip of the wall switch toggles the ceiling light.
+#
+# The fan has power all the time, so its 433 MHz receiver never resets. The
+# wall switch only feeds the input of a Sonoff MINIR4M (Matter), whose L Out
+# is empty. The relay toggles on every flip, and that change of
+# switch.studio_wall_switch is the signal. Its on or off state means nothing.
+#
+# The light is ESPHome's light.studio_ceiling_light, which sends the remote's
+# toggle code. If HA is down, the wall switch does nothing; the remote works.
+
+automation:
+  - id: studio_wall_switch_toggles_light
+    alias: Studio wall switch toggles the light
+    description: Each flip of the studio wall switch toggles the ceiling light. See packages/studio.yaml.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: switch.studio_wall_switch
+        # A power cut or a restart of the relay is not a flip.
+        not_from: [unknown, unavailable]
+        not_to: [unknown, unavailable]
+    actions:
+      - action: light.toggle
+        target:
+          entity_id: light.studio_ceiling_light
