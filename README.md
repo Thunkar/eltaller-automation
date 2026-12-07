@@ -127,7 +127,8 @@ Every value comes from one of two places:
   folder paths, the time zone. They are in `config/variables.env`, in git.
 
 The router's fixed addresses are in `config/dhcp-reservations.txt`, one line
-per device. After a router reset, enter them again from that file.
+per device. `scripts/router-dhcp.sh --apply --prune` makes the router match
+the file, also after a router reset. The router holds at most 10.
 
 Each script loads both through `scripts/lib/env.sh`. It runs the script
 under `op run`, and the 1Password app asks for approval. Templates in
