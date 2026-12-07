@@ -35,3 +35,14 @@ wifi:
     password: !secret fallback_ap_password
 
 captive_portal:
+
+# WiFi diagnostics: the signal, and the access point the device joined.
+sensor:
+  - platform: wifi_signal
+    name: WiFi signal
+    update_interval: 60s
+
+text_sensor:
+  - platform: wifi_info
+    bssid:
+      name: WiFi access point
