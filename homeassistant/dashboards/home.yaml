@@ -1158,7 +1158,6 @@ views:
       elements:
       - type: state-icon
         entity: switch.living_room_light_1
-        icon: mdi:ceiling-light
         tap_action:
           action: toggle
         hold_action:
@@ -1170,7 +1169,6 @@ views:
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
         entity: switch.living_room_light_3
-        icon: mdi:ceiling-light
         tap_action:
           action: toggle
         hold_action:
@@ -1182,7 +1180,6 @@ views:
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
         entity: switch.living_room_light_2
-        icon: mdi:light-recessed
         tap_action:
           action: toggle
         hold_action:
@@ -1194,7 +1191,6 @@ views:
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
         entity: switch.living_room_light_2
-        icon: mdi:light-recessed
         tap_action:
           action: toggle
         hold_action:
@@ -1206,31 +1202,28 @@ views:
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
         entity: light.living_room_ambient_light
-        icon: mdi:led-strip-variant
         tap_action:
           action: toggle
         hold_action:
           action: more-info
         style:
-          left: 65%
+          left: 67.6%
           top: 23.1%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
         entity: light.living_room_christmas_lights
-        icon: mdi:string-lights
         tap_action:
           action: toggle
         hold_action:
           action: more-info
         style:
-          left: 65%
-          top: 40.5%
+          left: 67.1%
+          top: 41.3%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
         entity: light.studio_ceiling_light
-        icon: mdi:ceiling-light
         tap_action:
           action: toggle
         hold_action:
@@ -1242,7 +1235,6 @@ views:
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
         entity: fan.studio_ceiling_fan
-        icon: mdi:ceiling-fan
         tap_action:
           action: more-info
         hold_action:
@@ -1259,7 +1251,6 @@ views:
     - type: tile
       entity: switch.living_room_light_1
       name: Living room light 1
-      icon: mdi:ceiling-light
       tap_action:
         action: toggle
       grid_options:
@@ -1267,7 +1258,6 @@ views:
     - type: tile
       entity: switch.living_room_light_3
       name: Living room light 3
-      icon: mdi:ceiling-light
       tap_action:
         action: toggle
       grid_options:
@@ -1275,7 +1265,6 @@ views:
     - type: tile
       entity: switch.living_room_light_2
       name: Living room panels
-      icon: mdi:light-recessed
       tap_action:
         action: toggle
       grid_options:
@@ -1283,7 +1272,6 @@ views:
     - type: tile
       entity: light.living_room_ambient_light
       name: TV ambient light
-      icon: mdi:led-strip-variant
       tap_action:
         action: toggle
       grid_options:
@@ -1291,7 +1279,6 @@ views:
     - type: tile
       entity: light.living_room_christmas_lights
       name: Christmas lights
-      icon: mdi:string-lights
       tap_action:
         action: toggle
       grid_options:
@@ -1299,7 +1286,6 @@ views:
     - type: tile
       entity: light.studio_ceiling_light
       name: Studio light
-      icon: mdi:ceiling-light
       tap_action:
         action: toggle
       grid_options:
@@ -1307,7 +1293,6 @@ views:
     - type: tile
       entity: fan.studio_ceiling_fan
       name: Studio fan
-      icon: mdi:ceiling-fan
       tap_action:
         action: more-info
       grid_options:
