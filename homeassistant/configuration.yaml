@@ -48,6 +48,12 @@ usage_prediction:
 webhook:
 zeroconf:
 
+# Home Assistant Cloud (Nabu Casa), loaded only for Alexa: a fallback until
+# Assist has speakers with wake words (README, Rule 1; docs/assistant.md).
+# Keep its remote UI off. Remove this line, and the Alexa skill, when the
+# speakers arrive.
+cloud:
+
 # HTTP server settings (reverse proxy, IP bans) are NOT configured here: HA
 # ignores an `http:` block since 2026.x. They live in http.yaml, which
 # scripts/deploy.sh applies through HA's API.

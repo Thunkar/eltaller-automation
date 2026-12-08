@@ -126,6 +126,37 @@ Spanish voices, `davefx` was the fastest at good quality. Change a voice in
   Default apps → Digital assistant app → Home Assistant*. A long press on
   the power button then opens Assist and starts listening.
 
+## Alexa, as a fallback
+
+Until Assist has speakers with wake words, the Echo speakers control a few
+devices through Home Assistant Cloud (Nabu Casa). This is a temporary
+exception to Rule 1 in the README. `configuration.yaml` loads `cloud` for
+it.
+
+- Alexa only switches and reads the entities exposed to Alexa. It never
+  reaches Claude, Seerr or the voice pipelines.
+- Each assistant has its own exposure list (*Settings → Voice assistants →
+  Expose*, the *Alexa* column). Alexa gets the lights, the studio fan, the
+  thermostats and the room temperatures. The car stays off the list.
+- Alexa uses each entity's name, not its aliases. The names are in
+  English, so rename each device in Spanish in the Alexa app, and group
+  them into rooms there.
+- Keep the remote UI off (*Settings → Home Assistant Cloud → Remote
+  control*). Alexa doesn't need it.
+
+To set it up:
+
+1. In HA, go to *Settings → Home Assistant Cloud* and sign in.
+2. Turn off *Remote control*.
+3. In *Settings → Voice assistants → Alexa*, turn off *Expose new
+   entities*.
+4. In the Alexa app, enable the *Home Assistant* skill and sign in with
+   the Nabu Casa account. Let Alexa discover the devices.
+5. In the Alexa app, rename each device in Spanish and put it in its room.
+
+To remove it, disable the skill in the Alexa app, sign out of Home
+Assistant Cloud, and remove `cloud:` from `configuration.yaml`.
+
 ## The Claude token
 
 `claude setup-token` makes a token for the subscription. It lasts one year.

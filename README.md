@@ -22,7 +22,8 @@ not part of this stack.
    serial/Modbus port), we do it. Exceptions: the Tesla uses the Fleet API,
    the backup service uploads encrypted backups to a Hetzner Storage Box
    every night, and the house assistant sends the requests HA can't answer
-   to Claude (`docs/assistant.md`).
+   to Claude (`docs/assistant.md`). Until Assist has speakers with wake
+   words, Alexa controls a few devices through Home Assistant Cloud.
 2. A cloud account may be used **once, for setup**, never on a recurring basis.
 3. **Before reverse engineering anything, look for an existing integration,
    HACS component or ESPHome recipe.**
@@ -35,7 +36,8 @@ not part of this stack.
 ```
 compose.yaml            the stack: every service, one Compose project
 homeassistant/          HA config dir (/config)
-  configuration.yaml      core config, explicit integration list (no cloud)
+  configuration.yaml      core config, explicit integration list (cloud
+                          only for Alexa)
   packages/               code-managed config, one file per topic
   automations.yaml …      UI-editable; see "UI edits"
   dashboards/             YAML dashboards, plus home.yaml: an export of the
@@ -222,7 +224,8 @@ pushes), so it listens directly on the NAS's port 8123. Point the proxy at
 - No ports are forwarded. Use Tailscale (already on the NAS) for remote
   access, or your reverse proxy.
 - HA bans IPs after 5 failed logins and is not in `default_config` mode:
-  `cloud`, `homeassistant_alerts` and `analytics` are not loaded.
+  `homeassistant_alerts` and `analytics` are not loaded. `cloud` is loaded
+  only for Alexa, with its remote UI off.
 - ESPHome's dashboard has its own login. Every ESPHome device uses an
   encrypted API, and OTA updates encrypted with the same per-device key.
   There is no unauthenticated `web_server` or improv provisioning.
