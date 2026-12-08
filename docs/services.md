@@ -83,6 +83,9 @@ the same (see *Changing it* under Backup).
 - Two libraries: *Films* on `/media/movies` and *Shows* on `/media/tv`.
   Never add `/media` itself: it holds `downloads/`, so every film would
   show twice, once as the download and once as the hardlinked copy.
+- Titi's account can open only the libraries listed in its access
+  settings (*Dashboard → Users → Titi → Access*). Add each new library
+  there too.
 - Before a major upgrade, read the release notes. Database migrations can't
   be undone except by restoring a backup of `config/`.
 
@@ -150,7 +153,10 @@ the library. Prowlarr holds the indexers and pushes them to both.
 - Folder names carry the TMDB or TVDB id (`Cars (2006) [tmdbid-920]`), so
   Jellyfin matches each title exactly.
 - Upgrades are off in every quality profile: they never replace a file
-  that's already in the library. Shows are monitored for every episode,
+  that's already in the library.
+- Film size: Radarr's Ultra-HD profile excludes 4K remuxes (50-80 GB), and
+  *Settings → Quality* caps the other 2160p qualities at 170 MB per minute,
+  about 20 GB for a 2-hour film. Shows are monitored for every episode,
   so a missing episode is downloaded when an indexer announces it.
 - Radarr tracks one file per film. *Iron Man (2008)* and *Luca (2021)* keep
   two versions each (`<title> - 4k.mkv`, `<title> - 1080p.mp4`). Radarr
