@@ -152,8 +152,9 @@ the library. Prowlarr holds the indexers and pushes them to both.
   other torrents without a category.
 - Folder names carry the TMDB or TVDB id (`Cars (2006) [tmdbid-920]`), so
   Jellyfin matches each title exactly.
-- Upgrades are off in every quality profile: they never replace a file
-  that's already in the library.
+- Upgrades are off in every quality profile, and *Settings → Media
+  Management → Propers and Repacks* is *Do Not Upgrade Automatically*:
+  neither replaces a file that's already in the library.
 - Film size: Radarr's Ultra-HD profile excludes 4K remuxes (50-80 GB), and
   *Settings → Quality* caps the other 2160p qualities at 170 MB per minute,
   about 20 GB for a 2-hour film. Shows are monitored for every episode,
