@@ -62,6 +62,7 @@ jobs:
       # The classic builder, as on the NAS.
       - run: DOCKER_BUILDKIT=0 docker build -t assistant assistant
       - run: docker run --rm assistant python -c 'import app'
+      - run: docker run --rm -v "$PWD/assistant/test_house.py:/app/test_house.py:ro" assistant python test_house.py
 
   terraform:
     name: Validate Terraform

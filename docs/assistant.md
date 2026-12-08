@@ -43,7 +43,7 @@ everything else. Speech is turned into text and back on the NAS.
   name. This is an exception to the local-only rule (README, Rule 1).
 
 Expose an entity only if Claude, and the automations it creates, may
-switch it. Car doors and windows, for example, stay unexposed. Sensors are
+switch it. Car doors, windows and sentry mode, for example, stay unexposed. Sensors are
 read-only, so exposing one is safe. Expose the ones people ask about often,
 such as the car's battery and range: HA then answers locally, in about 2
 seconds, without Claude.
@@ -78,16 +78,32 @@ The dashboard's *Assistant* tab lists them.
 
 HA lets only admins create automations. The tools use the token of the HA
 user *Assistant automations*, an admin. Nothing else in the container uses
-it. Before HA saves an automation, the tool checks its actions:
+it. Before HA saves an automation, the tool checks it:
 
 - Each step either acts on entities exposed to Assist, notifies the
   phones, waits, or is a condition.
+- An action must be in the list `ACTIONS` in `house.py`: common ones such
+  as `turn_on`, `set_temperature` or `vacuum.start`. Others, such as
+  `vacuum.send_command` or `lock.unlock`, are refused.
 - A step's target lists entity ids only: no areas, devices or templates.
+  Its data may not name entities, areas, devices, floors or labels either,
+  because HA merges the data into the target.
+- A notification is `notify.send_message` to the phones, with a message
+  and a title only. The message must be a sentence: the HA phone app runs
+  one-word messages such as `command_volume` as commands.
 - Branches (`choose`, `if`) and loops (`repeat`) are refused.
+- The automation may not loop: a time pattern fires at most every 15
+  minutes, and a state trigger may not watch an entity that the automation
+  changes.
 
 Triggers and conditions may read any entity. The tools list, replace and
-delete only automations whose id starts with `assistant_`. Claude
-describes each automation and asks for confirmation before it saves it.
+delete only automations whose id is `assistant_` and 12 hex digits. The id
+goes into the URL of HA's API, so nothing else is accepted.
+`assistant/test_house.py` tests these checks, in CI.
+
+Claude describes each automation and asks for confirmation before it saves
+it. The phones get a notification each time Claude creates, replaces or
+deletes one, so no change goes unseen.
 
 HA writes them to `automations.yaml`, which git doesn't track (README, "UI
 edits"). The nightly backup keeps them.

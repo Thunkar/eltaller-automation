@@ -7,10 +7,12 @@ is not an admin.
 
 HA lets only admins create automations, so the automation tools use a second
 token, of the HA user "Assistant automations". Before HA saves anything,
-check_actions() limits what an automation may do: its actions may only act
-on entities exposed to Assist, or notify the phones. Triggers and conditions
-may read any entity. Each automation's id starts with "assistant_", and the
-tools list, replace and delete only those.
+check() limits what an automation may do: its actions may only call the
+ACTIONS below on entities exposed to Assist, or send plain notifications to
+the phones. Triggers and conditions may read any entity, but may not make
+the automation loop. Each automation's id is "assistant_" and 12 hex digits,
+and the tools list, replace and delete only those. The phones get a
+notification each time Claude creates, replaces or deletes one.
 """
 
 import json
@@ -24,7 +26,7 @@ from zoneinfo import ZoneInfo
 import aiohttp
 from claude_agent_sdk import create_sdk_mcp_server, tool
 
-PREFIX = "assistant_"
+OWN_ID = re.compile(r"assistant_[0-9a-f]{12}")  # nothing else: the id goes in a URL
 SENSOR_DOMAINS = ("sensor", "binary_sensor")
 # The keys an action step may have, by the kind of step.
 STEP_KEYS = {
@@ -35,6 +37,27 @@ STEP_KEYS = {
     "condition": None,  # a condition step: any condition's keys
 }
 TEMPLATE = re.compile(r"{{|{%")
+TEMPLATE_BLOCK = re.compile(r"{{.*?}}|{%.*?%}", re.S)
+# The actions an automation may call, by domain. Anything else, such as
+# vacuum.send_command or lock.unlock, is refused, even on exposed entities.
+ACTIONS = {
+    "light": {"turn_on", "turn_off", "toggle"},
+    "switch": {"turn_on", "turn_off", "toggle"},
+    "input_boolean": {"turn_on", "turn_off", "toggle"},
+    "fan": {"turn_on", "turn_off", "toggle", "set_percentage", "set_preset_mode", "oscillate", "set_direction"},
+    "climate": {"turn_on", "turn_off", "set_temperature", "set_hvac_mode", "set_preset_mode", "set_fan_mode"},
+    "cover": {"open_cover", "close_cover", "stop_cover", "set_cover_position"},
+    "vacuum": {"start", "pause", "stop", "return_to_base", "clean_area", "locate"},
+    "media_player": {"turn_on", "turn_off", "media_play", "media_pause", "media_stop", "volume_set", "volume_mute"},
+    "number": {"set_value"},
+    "scene": {"turn_on"},
+    "script": {"turn_on", "turn_off"},
+}
+# Keys that HA merges from an action's data into its target.
+TARGET_KEYS = {"entity_id", "device_id", "area_id", "floor_id", "label_id"}
+# Notification messages that the HA phone app runs as commands.
+PHONE_COMMANDS = {"tts", "clear_notification", "remove_channel", "request_location_update"}
+MIN_PERIOD_MIN = 15  # the most often a time_pattern trigger may fire
 
 
 class HAError(Exception):
@@ -94,6 +117,18 @@ class HA:
             },
         )
 
+    async def tell_phones(self, phones: set[str], message: str) -> str:
+        """Notify the phones of a change Claude made, so nothing changes
+        unseen. Returns a note for Claude if it failed."""
+        try:
+            await self.call(
+                "POST", "/api/services/notify/send_message",
+                json={"entity_id": sorted(phones), "title": "Asistente", "message": message},
+            )
+        except (HAError, aiohttp.ClientError, TimeoutError) as e:
+            return f" The phones could not be notified: {e}."
+        return ""
+
     def when(self, iso: str) -> str:
         return f"{datetime.fromisoformat(iso).astimezone(self.tz):%Y-%m-%d %H:%M}"
 
@@ -106,54 +141,93 @@ def as_list(x: Any) -> list:
     return x if isinstance(x, list) else [x]
 
 
-def check_actions(actions: Any, exposed: set[str], phones: set[str]) -> list[str]:
-    """What is wrong with the actions, if anything. A step either calls an
-    action on exposed entities or notifies phones, waits, or is a condition.
-    No branches, loops or templates that pick a target."""
+def phone_command(message: Any) -> bool:
+    """Whether a notification message could be one of the phone app's
+    commands. A command is one word, so a message is safe when its text
+    outside templates has a space, or, without templates, isn't a command."""
+    if not isinstance(message, str):
+        return True
+    literal = TEMPLATE_BLOCK.sub("", message).strip()
+    if TEMPLATE.search(message):
+        return " " not in literal
+    word = message.strip().lower()
+    return word in PHONE_COMMANDS or word.startswith("command_")
+
+
+def check_step(n: int, step: Any, exposed: set[str], phones: set[str]) -> list[str]:
+    kind = next((k for k in STEP_KEYS if isinstance(step, dict) and k in step), None)
+    if kind is None:
+        return [f"step {n}: only action, delay, wait and condition steps are allowed"]
+    allowed = STEP_KEYS[kind]
+    if allowed and set(step) - allowed:
+        return [f"step {n}: keys not allowed: {', '.join(sorted(set(step) - allowed))}"]
+    if kind != "action":
+        return []
+    name, target, data = step["action"], step.get("target") or {}, step.get("data") or {}
+    if not isinstance(name, str) or TEMPLATE.search(name) or "." not in name:
+        return [f"step {n}: the action must be a plain name such as light.turn_on"]
+    if not isinstance(target, dict) or set(target) - {"entity_id"} or TEMPLATE.search(json.dumps(target)):
+        return [f"step {n}: the target may only list entity ids, without templates"]
+    if not isinstance(data, dict) or TARGET_KEYS & set(data):
+        return [f"step {n}: data may not name entities, devices, areas, floors or labels; use the target"]
+    domain, service = name.split(".", 1)
+    entities = as_list(target.get("entity_id") or [])
+    if domain == "notify":
+        if service != "send_message" or not entities or not set(entities) <= phones:
+            return [f"step {n}: notifications must be notify.send_message to the phones: {', '.join(sorted(phones))}"]
+        if set(data) - {"message", "title"}:
+            return [f"step {n}: a notification may only have a message and a title"]
+        if phone_command(data.get("message")):
+            return [f"step {n}: the message must be a sentence; the phone app runs one-word messages as commands"]
+        return []
+    if domain == "script" and service not in ACTIONS["script"]:
+        # A script called by name, such as script.car_set_charge_limit.
+        return [] if f"script.{service}" in exposed and not entities else [f"step {n}: script.{service} is not exposed to Assist"]
+    if service not in ACTIONS.get(domain, set()):
+        return [f"step {n}: {name} is not allowed in automations"]
+    if not entities:
+        return [f"step {n}: {name} needs target.entity_id"]
+    problems = []
+    for e in entities:
+        if e not in exposed:
+            problems.append(f"step {n}: {e} is not exposed to Assist")
+        elif e.split(".")[0] != domain:
+            problems.append(f"step {n}: {name} can't act on {e}")
+    return problems
+
+
+def check_triggers(triggers: Any, acted_on: set[str]) -> list[str]:
+    """Refuse triggers that would make the automation run over and over: a
+    time pattern more often than every MIN_PERIOD_MIN minutes, or a state
+    change of an entity that the automation itself changes."""
+    if not isinstance(triggers, list) or not triggers:
+        return ["triggers must be a non-empty list"]
+    problems = []
+    for n, t in enumerate(triggers, 1):
+        if not isinstance(t, dict):
+            problems.append(f"trigger {n}: must be an object")
+        elif t.get("trigger") == "time_pattern":
+            minutes = str(t.get("minutes", "0")).strip()
+            every = re.fullmatch(r"/(\d+)", minutes)
+            if "seconds" in t or minutes == "*" or (every and int(every[1]) < MIN_PERIOD_MIN):
+                problems.append(f"trigger {n}: a time pattern may fire at most every {MIN_PERIOD_MIN} minutes")
+        elif t.get("trigger") == "state" and acted_on & set(as_list(t.get("entity_id") or [])):
+            problems.append(f"trigger {n}: the automation would trigger itself, through the entities it changes")
+    return problems
+
+
+def check(triggers: Any, actions: Any, exposed: set[str], phones: set[str]) -> list[str]:
+    """What is wrong with the automation, if anything."""
     if not isinstance(actions, list) or not actions:
         return ["actions must be a non-empty list of steps"]
     problems = []
     for n, step in enumerate(actions, 1):
-        kind = next((k for k in STEP_KEYS if isinstance(step, dict) and k in step), None)
-        if kind is None:
-            problems.append(f"step {n}: only action, delay, wait and condition steps are allowed")
-            continue
-        allowed = STEP_KEYS[kind]
-        if allowed and set(step) - allowed:
-            problems.append(f"step {n}: keys not allowed: {', '.join(sorted(set(step) - allowed))}")
-        if kind != "action":
-            continue
-        name, target, data = step["action"], step.get("target") or {}, step.get("data") or {}
-        if not isinstance(name, str) or TEMPLATE.search(name) or "." not in name:
-            problems.append(f"step {n}: the action must be a plain name such as light.turn_on")
-            continue
-        if not isinstance(target, dict) or set(target) - {"entity_id"} or TEMPLATE.search(json.dumps(target)):
-            problems.append(f"step {n}: the target may only list entity ids, without templates")
-            continue
-        if not isinstance(data, dict) or "entity_id" in data:
-            problems.append(f"step {n}: put entities in the target, not in data")
-            continue
-        domain, service = name.split(".", 1)
-        entities = as_list(target.get("entity_id") or [])
-        if domain == "notify":
-            # notify.send_message to phone entities, or the legacy notify.mobile_app_<phone>.
-            ok = (service == "send_message" and entities and set(entities) <= phones) or (
-                service.startswith("mobile_app_") and not entities
-            )
-            if not ok:
-                problems.append(f"step {n}: notifications may only go to the phones: {', '.join(sorted(phones))}")
-        elif domain == "script" and service not in ("turn_on", "turn_off", "toggle"):
-            if f"script.{service}" not in exposed:
-                problems.append(f"step {n}: script.{service} is not exposed to Assist")
-        elif not entities:
-            problems.append(f"step {n}: {name} needs target.entity_id")
-        else:
-            for e in entities:
-                if e not in exposed:
-                    problems.append(f"step {n}: {e} is not exposed to Assist")
-                elif e.split(".")[0] != domain:
-                    problems.append(f"step {n}: {name} can't act on {e}")
-    return problems
+        problems += check_step(n, step, exposed, phones)
+    acted_on = {
+        e for step in actions if isinstance(step, dict) and isinstance(step.get("target"), dict)
+        for e in as_list(step["target"].get("entity_id") or [])
+    }
+    return problems + check_triggers(triggers, acted_on)
 
 
 def build_server(ha: HA):
@@ -196,7 +270,7 @@ def build_server(ha: HA):
             mine = [
                 s for s in await ha.states()
                 if s["entity_id"].startswith("automation.")
-                and str(s["attributes"].get("id", "")).startswith(PREFIX)
+                and OWN_ID.fullmatch(str(s["attributes"].get("id", "")))
             ]
             lines = []
             for s in mine:
@@ -217,8 +291,12 @@ def build_server(ha: HA):
         "automation editor's YAML, as JSON. Triggers and conditions may use any "
         "entity. Actions are a list of simple steps: {action, target: {entity_id}, "
         "data} on entities exposed to you, notify.send_message to the phones' notify "
-        "entities, delay, wait_for_trigger, wait_template or a condition. No choose, "
-        "if, repeat, or templates in targets. Confirm with the person first.",
+        "entities with a message sentence and a title, delay, wait_for_trigger, "
+        "wait_template or a condition. Only common actions are allowed, such as "
+        "turn_on, turn_off, set_temperature or vacuum start. No choose, if, repeat, "
+        "templates in targets, time patterns more often than every 15 minutes, or "
+        "state triggers on the entities it changes. The phones are told of each "
+        "change. Confirm with the person first.",
         {
             "type": "object",
             "properties": {
@@ -229,21 +307,25 @@ def build_server(ha: HA):
                 "conditions": {"type": "array", "items": {"type": "object"}},
                 "actions": {"type": "array", "items": {"type": "object"}},
                 "mode": {"type": "string", "enum": ["single", "restart", "queued", "parallel"]},
-                "replace_id": {"type": "string", "description": "The id of your automation to replace"},
+                "replace_id": {
+                    "type": "string",
+                    "pattern": f"^{OWN_ID.pattern}$",
+                    "description": "The id of your automation to replace",
+                },
             },
             "required": ["alias", "description", "requested_by", "triggers", "actions"],
         },
     )
     async def create_automation(args: dict) -> dict:
         replace = args.get("replace_id")
-        if replace and not replace.startswith(PREFIX):
-            return text(f"You can only replace your own automations, whose id starts with {PREFIX}.", error=True)
+        if replace and not OWN_ID.fullmatch(replace):
+            return text("You can only replace your own automations, as list_automations shows them.", error=True)
         try:
             exposed, phones = await ha.targets()
-            problems = check_actions(args["actions"], exposed, phones)
+            problems = check(args["triggers"], args["actions"], exposed, phones)
             if problems:
                 return text("Not created:\n" + "\n".join(problems), error=True)
-            automation_id = replace or PREFIX + uuid.uuid4().hex[:12]
+            automation_id = replace or "assistant_" + uuid.uuid4().hex[:12]
             today = datetime.now(ha.tz).strftime("%Y-%m-%d")
             config = {
                 "id": automation_id,
@@ -258,21 +340,34 @@ def build_server(ha: HA):
             await ha.call("POST", f"/api/config/automation/config/{automation_id}", admin=True, json=config)
         except (HAError, aiohttp.ClientError, TimeoutError) as e:
             return text(f"Home Assistant refused it: {e}", error=True)
-        return text(f"{'Replaced' if replace else 'Created'} automation {automation_id}. It is on.")
+        verb = "cambiado" if replace else "creado"
+        note = await ha.tell_phones(
+            phones, f"He {verb} la automatización «{args['alias']}», para {args['requested_by']}."
+        )
+        return text(f"{'Replaced' if replace else 'Created'} automation {automation_id}. It is on.{note}")
 
     @tool(
         "delete_automation",
-        "Delete an automation you created, by its id. Confirm with the person first.",
-        {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]},
+        "Delete an automation you created, by its id. The phones are told. Confirm "
+        "with the person first.",
+        {
+            "type": "object",
+            "properties": {"id": {"type": "string", "pattern": f"^{OWN_ID.pattern}$"}},
+            "required": ["id"],
+        },
     )
     async def delete_automation(args: dict) -> dict:
-        if not args["id"].startswith(PREFIX):
-            return text(f"You can only delete your own automations, whose id starts with {PREFIX}.", error=True)
+        if not OWN_ID.fullmatch(args["id"]):
+            return text("You can only delete your own automations, as list_automations shows them.", error=True)
+        path = f"/api/config/automation/config/{args['id']}"
         try:
-            await ha.call("DELETE", f"/api/config/automation/config/{args['id']}", admin=True)
+            alias = (await ha.call("GET", path, admin=True))["alias"]
+            await ha.call("DELETE", path, admin=True)
+            _, phones = await ha.targets()
         except (HAError, aiohttp.ClientError, TimeoutError) as e:
             return text(f"Home Assistant failed: {e}", error=True)
-        return text(f"Deleted automation {args['id']}.")
+        note = await ha.tell_phones(phones, f"He borrado la automatización «{alias}».")
+        return text(f"Deleted automation {args['id']}.{note}")
 
     return create_sdk_mcp_server(
         name="house",
