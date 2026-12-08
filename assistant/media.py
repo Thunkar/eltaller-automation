@@ -125,14 +125,15 @@ def build_server(seerr: Seerr):
         lines = [f"{d.get('title') or d.get('name')}: {STATUS.get(info.get('status', 1), 'unknown')}"]
         if args["media_type"] == "tv":
             # A requested season gets its own status once Sonarr starts on it.
-            # Until then, only the request lists it.
+            # Until then, only the request lists it, and the season's own
+            # status, if any, is 1 (unknown).
             seasons = {
                 s["seasonNumber"]: 2 if r["status"] == 1 else 3
                 for r in info.get("requests", [])
                 if r["status"] in (1, 2)  # pending, approved
                 for s in r.get("seasons", [])
             }
-            seasons |= {s["seasonNumber"]: s["status"] for s in info.get("seasons", [])}
+            seasons |= {s["seasonNumber"]: s["status"] for s in info.get("seasons", []) if s["status"] > 1}
             for s in d.get("seasons", []):
                 n = s["seasonNumber"]
                 if n > 0:
@@ -145,7 +146,9 @@ def build_server(seerr: Seerr):
     @tool(
         "request_media",
         "Request a film or show, so that it downloads into the Jellyfin library. "
-        "For a show, give the seasons, or leave them out for all seasons.",
+        "For a show, give the seasons, or leave them out for all seasons. Seerr "
+        "skips seasons that are available, partly available or already requested: "
+        "the result says which seasons it requested.",
         {
             "type": "object",
             "properties": {
@@ -165,6 +168,16 @@ def build_server(seerr: Seerr):
         except (SeerrError, aiohttp.ClientError, TimeoutError) as e:
             return text(f"The request failed: {e}", error=True)
         status = STATUS.get(r.get("media", {}).get("status", 1), "unknown")
-        return text(f"Requested. Status: {status}. The phones get a notification when it is available.")
+        done = f"Requested. Status: {status}."
+        if args["media_type"] == "tv":
+            got = sorted(x["seasonNumber"] for x in r.get("seasons", []))
+            skipped = sorted(set(args.get("seasons") or []) - set(got))
+            done = f"Requested seasons {', '.join(map(str, got))}. Status: {status}."
+            if skipped:
+                done += (
+                    f" Seerr skipped seasons {', '.join(map(str, skipped))}: it doesn't"
+                    " request seasons that are available, partly available or already requested."
+                )
+        return text(done + " The phones get a notification when it is available.")
 
     return create_sdk_mcp_server(name="media", tools=[search_media, media_status, request_media])

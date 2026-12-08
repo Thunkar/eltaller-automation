@@ -79,8 +79,9 @@ HA app. Seerr can't tell who asked, so it can't notify only that person.
 
 ## Voice
 
-Two containers in `compose.yaml` give Assist its voice. HA reaches both
-through the Wyoming integration, at `127.0.0.1`.
+Two containers in `compose.yaml` give Assist its voice, with a router in
+the `assistant` container. HA reaches them through the Wyoming
+integration, at `127.0.0.1`.
 
 - `stt` turns speech into text. Its image is `wyoming-whisper`, but with
   `--sherpa-streaming` it runs Kroko streaming models, not Whisper. Kroko
@@ -90,10 +91,15 @@ through the Wyoming integration, at `127.0.0.1`.
 - `tts` reads replies aloud with Piper. Each pipeline sets its voice:
   `es_ES-davefx-medium` for Spanish, `en_US-lessac-medium` for English.
   Piper downloads a voice the first time a pipeline asks for it.
+- The router, `assistant/voice.py`, listens on port 10201, between HA and
+  Piper. A pipeline has one voice, but Claude answers in the language of
+  the question. The router counts common Spanish and English words in each
+  reply. If the reply is in the other language, the router uses that
+  language's voice from `VOICES`. On a tie, such as "24 grados", it keeps
+  the pipeline's voice.
 
-Each pipeline handles one language. A spoken English request to the
-Spanish pipeline comes out as Spanish words. To speak English, choose the
-*English* pipeline in the Assist dialog.
+The Spanish speech model understands clear English too. The *English*
+pipeline, chosen in the Assist dialog, transcribes English better.
 
 The NAS's Celeron J4125 has no AVX, and these tests on 2026-12-08 chose
 the models:
@@ -186,7 +192,8 @@ update the integration, copy a newer release over it, and keep the pin.
 
 11. Add the Wyoming integration twice: *Settings → Devices & services →
     Add integration → Wyoming Protocol*, host `127.0.0.1`, port `10300`
-    (speech-to-text), then port `10200` (text-to-speech).
+    (speech-to-text), then port `10201` (text-to-speech, through the
+    router).
 12. Edit the pipeline *Home Assistant*: speech-to-text `faster-whisper`
     in Spanish, text-to-speech `piper` in Spanish with the voice `davefx`.
 13. Add a pipeline *English*: language English, conversation agent

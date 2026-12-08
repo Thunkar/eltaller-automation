@@ -339,6 +339,8 @@ services:
     ports:
       # HA (host networking) reaches it here. Not on the LAN.
       - 127.0.0.1:8095:8095
+      # The text-to-speech router in front of Piper (assistant/voice.py).
+      - 127.0.0.1:10201:10201
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8095/health')"]
       interval: 60s
@@ -378,8 +380,8 @@ services:
       - ALL
     volumes:
       - ${NAS_DOCKER_DIR:?}/tts:/data
-    ports:
-      - 127.0.0.1:10200:10200
+    # No published port: HA reaches Piper through the assistant's router
+    # (assistant/voice.py), which uses this project's network.
 
   # --- Backup ----------------------------------------------------------------
   # Offsite backup to a Hetzner Storage Box: restic, scheduled by resticprofile

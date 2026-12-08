@@ -8,6 +8,9 @@ Assistant's MCP server for Assist (/api/mcp/assist), which reaches only the
 exposed entities, and the film and show tools in media.py, which use Seerr.
 Every built-in tool (shell, files, web) is off.
 
+voice.py runs a second server in the same process, on port 10201: it routes
+HA's text-to-speech to Piper, in the voice of each reply's language.
+
 The reply is {"output": "..."}, or, when the payload asks for streaming, one
 JSON object per line: {"type": "item", "content": "..."} and then
 {"type": "end"}. docs/assistant.md describes the setup.
@@ -34,6 +37,7 @@ from claude_agent_sdk import (
 )
 
 import media
+import voice
 
 MODEL = "claude-sonnet-5-5"
 EFFORT = "low"  # house commands need little reasoning; low keeps replies fast
@@ -161,6 +165,7 @@ def main() -> None:
     app = web.Application()
     app.router.add_post("/conversation", assistant.conversation)
     app.router.add_get("/health", health)
+    app.cleanup_ctx.append(voice.serve)
     web.run_app(app, port=8095, access_log=None)
 
 
