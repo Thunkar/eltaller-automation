@@ -1,13 +1,14 @@
 # The house assistant
 
 The family talks to the house through Assist in the Home Assistant app, by
-text, and later by voice. HA answers simple commands itself. Claude answers
-everything else.
+text or by voice. HA answers simple commands itself. Claude answers
+everything else. Speech is turned into text and back on the NAS.
 
 ## How a request flows
 
-1. A person writes to Assist in the HA app. The pipeline's language is
-   Spanish, and English works too.
+1. A person writes or speaks to Assist in the HA app. The `stt` container
+   turns speech into text (see "Voice"). The pipeline *Home Assistant* is
+   in Spanish, and the pipeline *English* is in English.
 2. HA tries its own sentences first ("prefer handling commands locally").
    "Apaga las luces del salón" never leaves the NAS.
 3. Anything else goes to the conversation agent *Claude*, from the
@@ -18,7 +19,8 @@ everything else.
 4. The container asks Claude, with the Claude subscription. Claude answers
    from the entity list, or acts through HA's MCP server for Assist
    (`/api/mcp/assist`).
-5. The reply goes back to the app.
+5. The reply goes back to the app. After a spoken request, the `tts`
+   container also reads the reply aloud.
 
 ## What Claude can reach
 
@@ -48,8 +50,51 @@ example, stay unexposed.
   settings). Assist matches them without Claude, and Claude names things
   by them. Keep the entity's own name in its alias list: HA stores it as
   an empty entry, and without it Assist no longer matches the name.
-- HA keeps the agent's settings, the pipeline, the exposed entities and the
+- HA keeps the agent's settings, the pipelines, the exposed entities and the
   aliases in `.storage`. HA's backups cover them, not git.
+
+## Voice
+
+Two containers in `compose.yaml` give Assist its voice. HA reaches both
+through the Wyoming integration, at `127.0.0.1`.
+
+- `stt` turns speech into text. Its image is `wyoming-whisper`, but with
+  `--sherpa-streaming` it runs Kroko streaming models, not Whisper. Kroko
+  transcribes while the person speaks. It has a Spanish model and an
+  English model, and loads each one on first use. Together they use about
+  500 MB.
+- `tts` reads replies aloud with Piper. Each pipeline sets its voice:
+  `es_ES-davefx-medium` for Spanish, `en_US-lessac-medium` for English.
+  Piper downloads a voice the first time a pipeline asks for it.
+
+Each pipeline handles one language. A spoken English request to the
+Spanish pipeline comes out as Spanish words. To speak English, choose the
+*English* pipeline in the Assist dialog.
+
+The NAS's Celeron J4125 has no AVX, and these tests on 2026-12-08 chose
+the models:
+
+| Speech-to-text | Time after the audio ends | Memory |
+|---|---|---|
+| Parakeet TDT 0.6B v3 (the image's default) | 2.2–3.8 s | 1.2 GB |
+| Kroko streaming | 0.3–1.0 s | 390 MB |
+
+Both transcribed the test sentences almost word for word. Through the
+whole pipeline, measured from the end of a clip with 1 s of silence:
+
+- A command that HA handles itself starts speaking after 1.9 s.
+- A request that Claude handles starts speaking after about 6.4 s.
+
+Piper takes about 1.5–2.5 s for the first sentence of a reply. Of the
+Spanish voices, `davefx` was the fastest at good quality. Change a voice in
+*Settings → Voice assistants*, on the pipeline.
+
+### Speaking to Assist
+
+- In the HA app, open Assist from the top bar and tap the microphone.
+- On Android, set HA as the digital assistant app: *Settings → Apps →
+  Default apps → Digital assistant app → Home Assistant*. A long press on
+  the power button then opens Assist and starts listening.
 
 ## The Claude token
 
@@ -106,9 +151,25 @@ update the integration, copy a newer release over it, and keep the pin.
 8. In *Settings → Voice assistants*, edit the pipeline. Set the
    conversation agent to `Claude`, and turn on *Prefer handling commands
    locally*.
-9. Choose the exposed entities, and give each area its Spanish names.
-10. On each phone, log in to the HA app with the person's own account.
-    Open Assist from the app's top bar.
+9. Choose the exposed entities, and give each area and entity its
+   Spanish names.
+10. Create the voice folders on the NAS. Synology's Docker doesn't create
+    bind-mount folders:
+
+    ```sh
+    mkdir -p /volume2/docker/stt /volume2/docker/tts
+    ```
+
+11. Add the Wyoming integration twice: *Settings → Devices & services →
+    Add integration → Wyoming Protocol*, host `127.0.0.1`, port `10300`
+    (speech-to-text), then port `10200` (text-to-speech).
+12. Edit the pipeline *Home Assistant*: speech-to-text `faster-whisper`
+    in Spanish, text-to-speech `piper` in Spanish with the voice `davefx`.
+13. Add a pipeline *English*: language English, conversation agent
+    `Claude`, *Prefer handling commands locally* on, speech-to-text
+    `faster-whisper`, text-to-speech `piper` with the voice `lessac`.
+14. On each phone, log in to the HA app with the person's own account.
+    Set HA as the digital assistant app (see "Speaking to Assist").
 
 ## Checking it
 

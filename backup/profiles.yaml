@@ -50,6 +50,9 @@ default:
       - /source/docker/restic
       # Recreated by Jellyfin.
       - /source/docker/jellyfin/cache
+      # Speech models and voices: the voice services download them again.
+      - /source/docker/stt
+      - /source/docker/tts
       # Sonarr, Radarr and Prowlarr: their live databases, for the same
       # reason as HA's below. Each app zips its database weekly into
       # config/Backups (kept). Posters and logs are downloaded or written again.
