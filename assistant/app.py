@@ -40,6 +40,7 @@ from claude_agent_sdk import (
     RateLimitEvent,
     ResultMessage,
     TextBlock,
+    ToolUseBlock,
     query,
 )
 
@@ -118,13 +119,17 @@ class Assistant:
         return hmac.compare_digest(given.encode(), f"Basic {token}".encode())
 
     async def answer(self, payload: dict, turn: dict) -> str:
-        """Claude's answer to the turn: the text blocks of its messages. Adds
-        the turn's tokens and the subscription's limits to `turn`."""
+        """Claude's answer to the turn: its text after the last tool call.
+        Text before a tool call is narration ("let me check"), not the
+        answer. Adds the turn's tokens and the subscription's limits to
+        `turn`."""
         prompt = build_prompt(payload, datetime.now(self.tz))
-        texts = []
+        texts, before = [], []
         async with self.slots, asyncio.timeout(TIMEOUT_S):
             async for message in query(prompt=prompt, options=self.options):
                 if isinstance(message, AssistantMessage):
+                    if any(isinstance(b, ToolUseBlock) for b in message.content):
+                        texts, before = [], before + texts
                     texts += [
                         b.text.strip()
                         for b in message.content
@@ -163,7 +168,8 @@ class Assistant:
                     )
                     if message.is_error:
                         raise RuntimeError(message.result or message.subtype)
-        return "\n".join(texts)
+        # Rarely, Claude says everything before its last tool call.
+        return "\n".join(texts or before)
 
     async def conversation(self, request: web.Request) -> web.StreamResponse:
         if not self.authorized(request):
