@@ -1188,7 +1188,7 @@ views:
         entity: fan.studio_ceiling_fan
         icon: mdi:ceiling-fan
         tap_action:
-          action: toggle
+          action: more-info
         hold_action:
           action: more-info
         style:
@@ -1253,7 +1253,7 @@ views:
       name: Studio fan
       icon: mdi:ceiling-fan
       tap_action:
-        action: toggle
+        action: more-info
       grid_options:
         columns: 6
 - title: Backup
