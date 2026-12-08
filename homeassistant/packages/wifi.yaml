@@ -38,6 +38,20 @@ rest:
         device_class: signal_strength
         state_class: measurement
 
+# Living room light 2's relay (Matter node 3) never reports its RSSI after
+# the first read, so its Matter entity stays at that value. This reads it
+# from the relay every 5 minutes.
+command_line:
+  - sensor:
+      name: Living room light 2 WiFi signal
+      unique_id: living_room_light_2_wifi_signal
+      command: python3 /config/command_line/matter_read.py 3 0/54/4
+      unit_of_measurement: dBm
+      device_class: signal_strength
+      state_class: measurement
+      scan_interval: 300
+      command_timeout: 20
+
 template:
   - sensor:
       - name: Living room WiFi
@@ -67,9 +81,9 @@ template:
         availability: "{{ has_value('sensor.thermostat_bedroom_a_wifi_signal') }}"
       - name: Hall and kitchen WiFi
         unique_id: wifi_hall_band
-        state: "{% from 'wifi.jinja' import dbm_band %}{{ dbm_band('sensor.living_room_light_2_wi_fi_rssi') }}"
-        icon: "{% from 'wifi.jinja' import dbm_band, band_icon %}{{ band_icon(dbm_band('sensor.living_room_light_2_wi_fi_rssi')) }}"
-        availability: "{{ has_value('sensor.living_room_light_2_wi_fi_rssi') }}"
+        state: "{% from 'wifi.jinja' import dbm_band %}{{ dbm_band('sensor.living_room_light_2_wifi_signal') }}"
+        icon: "{% from 'wifi.jinja' import dbm_band, band_icon %}{{ band_icon(dbm_band('sensor.living_room_light_2_wifi_signal')) }}"
+        availability: "{{ has_value('sensor.living_room_light_2_wifi_signal') }}"
       - name: Electrical panel WiFi
         unique_id: wifi_electrical_panel_band
         state: "{% from 'wifi.jinja' import dbm_band %}{{ dbm_band('sensor.shelly_em_signal_strength') }}"

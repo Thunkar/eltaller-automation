@@ -44,6 +44,7 @@ homeassistant/          HA config dir (/config)
                           (see docs/devices.md for each one's source, and
                           docs/assistant.md for webhook_conversation)
   custom_templates/       Jinja macros that the packages import
+  command_line/           scripts that command_line sensors run, inside HA
   www/floorplan/          floor plans for the Heating, WiFi and Lights tabs
 assistant/              the house assistant's container: Claude behind HA's
                         Assist (docs/assistant.md)
