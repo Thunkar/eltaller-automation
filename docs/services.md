@@ -155,6 +155,10 @@ the library. Prowlarr holds the indexers and pushes them to both.
 - Upgrades are off in every quality profile, and *Settings → Media
   Management → Propers and Repacks* is *Do Not Upgrade Automatically*:
   neither replaces a file that's already in the library.
+- A Seerr request for a film already in Radarr keeps the film's profile, so
+  it can't bring a better version. To replace a film, open it in Radarr,
+  set its profile (*Edit*), then *Interactive Search* and grab a release.
+  A grab started by hand replaces the file.
 - Film size: Radarr's Ultra-HD profile excludes 4K remuxes (50-80 GB), and
   *Settings → Quality* caps the other 2160p qualities at 170 MB per minute,
   about 20 GB for a 2-hour film. Shows are monitored for every episode,
