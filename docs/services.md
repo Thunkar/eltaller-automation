@@ -143,6 +143,19 @@ the library. Prowlarr holds the indexers and pushes them to both.
   or `movies/` share the same disk space. qBittorrent keeps seeding from
   `downloads/`, and Sonarr or Radarr rename only the library copy.
 - Deleting a torrent in qBittorrent doesn't remove the library copy.
+- Any torrent in qBittorrent's `tv` or `movies` category is theirs: Sonarr
+  or Radarr imports it when it finishes, even one added by hand. Leave
+  other torrents without a category.
+- Folder names carry the TMDB or TVDB id (`Cars (2006) [tmdbid-920]`), so
+  Jellyfin matches each title exactly.
+- Upgrades are off in every quality profile: they never replace a file
+  that's already in the library. Shows are monitored for every episode,
+  so a missing episode is downloaded when an indexer announces it.
+- Radarr tracks one file per film. *Iron Man (2008)* and *Luca (2021)* keep
+  two versions each (`<title> - 4k.mkv`, `<title> - 1080p.mp4`). Radarr
+  knows only one of them, so don't rename those two in Radarr.
+- Their logins are the `sonarr`, `radarr` and `prowlarr` items in
+  1Password.
 - The backup skips their live databases. Each app zips its database every
   week into `config/Backups`, which is backed up. Restore one in the app's
   *System → Backup*.
@@ -161,11 +174,13 @@ the library. Prowlarr holds the indexers and pushes them to both.
    for all addresses). Save each login in 1Password.
 4. In qBittorrent, *Options → Downloads*: set *Default Torrent Management
    Mode* to Automatic, so each category saves into its own folder. Set the
-   default save path to `/downloads/downloads/` and the incomplete path to
-   `/downloads/downloads/incomplete/`.
+   default save path to `/downloads/downloads/`.
 5. In Sonarr, *Settings → Media Management*: turn on renaming, keep
-   *Use Hardlinks instead of Copy* on, and add the root folder `/media/tv`.
-   In Radarr, do the same with `/media/movies`.
+   *Use Hardlinks instead of Copy* on, import extra files (`srt,sub,idx,ass`),
+   and add the root folder `/media/tv`. Set the series folder format to
+   `{Series TitleYear} [tvdbid-{TvdbId}]` and the season folder format to
+   `Season {season:00}`. In Radarr, do the same with `/media/movies` and
+   `{Movie Title} ({Release Year}) [tmdbid-{TmdbId}]`.
 6. In Sonarr, *Settings → Download Clients*: add qBittorrent, host
    `qbittorrent`, port 9865, category `tv`. In Radarr, use category
    `movies`.
@@ -183,7 +198,7 @@ show or film, and Seerr sends it to Sonarr or Radarr. Seerr is the merged
 successor of Jellyseerr and Overseerr.
 
 - It runs as the NAS user, with no capabilities.
-- Setup, at http://192.168.1.181:5055: sign in with Jellyfin at
+- Setup, at http://192.168.1.181:5055: sign in with a Jellyfin admin at
   `http://192.168.1.181:8096` (Jellyfin uses host networking, so Seerr
   can't reach it by name). Then add Sonarr (`sonarr`, 8989, root folder
   `/media/tv`) and Radarr (`radarr`, 7878, root folder `/media/movies`).
@@ -308,3 +323,10 @@ The three services above ran as hand-made containers (Container Manager)
 until 2026-12-05. They moved into this stack with the same data folders and
 ports. The config folders were backed up first, while the containers were
 stopped, to `/volume2/docker/_backup-20261205/`.
+
+On 2026-12-08 the media folder, flat until then, was sorted into
+`downloads/`, `movies/` and `tv/`. qBittorrent moved its torrents itself,
+Sonarr and Radarr imported everything, and Jellyfin's single mixed library
+*The Vault* became *Films* and *Shows*. A check by inode found all 2,909
+files. `/volume2/docker/_backup-20261208/` holds Jellyfin's config from
+before, the old library definition, the file manifest and the torrent list.
