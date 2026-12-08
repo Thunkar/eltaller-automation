@@ -5,7 +5,8 @@ Home Assistant's webhook_conversation integration POSTs each turn to
 the person's name and the entities exposed to Assist. Claude answers through
 the Agent SDK, with the user's Claude subscription. Its only tools are Home
 Assistant's MCP server for Assist (/api/mcp/assist), which reaches only the
-exposed entities. Every built-in tool (shell, files, web) is off.
+exposed entities, and the film and show tools in media.py, which use Seerr.
+Every built-in tool (shell, files, web) is off.
 
 The reply is {"output": "..."}, or, when the payload asks for streaming, one
 JSON object per line: {"type": "item", "content": "..."} and then
@@ -31,6 +32,8 @@ from claude_agent_sdk import (
     TextBlock,
     query,
 )
+
+import media
 
 MODEL = "claude-sonnet-5-5"
 EFFORT = "low"  # house commands need little reasoning; low keeps replies fast
@@ -83,10 +86,11 @@ class Assistant:
                     "type": "http",
                     "url": f"{os.environ['HA_URL']}/api/mcp/assist",
                     "headers": {"Authorization": f"Bearer {os.environ['HA_TOKEN']}"},
-                }
+                },
+                "media": media.build_server(media.Seerr()),
             },
             strict_mcp_config=True,
-            allowed_tools=["mcp__ha__*"],
+            allowed_tools=["mcp__ha__*", "mcp__media__*"],
             permission_mode="dontAsk",  # deny anything not allowed above
             setting_sources=[],  # no settings, CLAUDE.md or skills from disk
             max_turns=MAX_TURNS,

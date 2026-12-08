@@ -18,7 +18,8 @@ everything else. Speech is turned into text and back on the NAS.
    their states.
 4. The container asks Claude, with the Claude subscription. Claude answers
    from the entity list, or acts through HA's MCP server for Assist
-   (`/api/mcp/assist`).
+   (`/api/mcp/assist`). For films and shows, it uses Seerr (see "Films and
+   shows").
 5. The reply goes back to the app. After a spoken request, the `tts`
    container also reads the reply aloud.
 
@@ -27,8 +28,11 @@ everything else. Speech is turned into text and back on the NAS.
 - Only the entities exposed to Assist (*Settings → Voice assistants →
   Expose*). The MCP server for Assist reaches nothing else, and the
   container's HA user is not an admin.
+- Seerr, through its API key: search, status and new requests. The key
+  could also change Seerr's settings, but the tools only search, read and
+  request.
 - No shell, files or web: the container turns off every built-in tool of
-  the Claude Code CLI. Its only tools are HA's.
+  the Claude Code CLI. Its only tools are HA's and the three Seerr tools.
 - What Claude receives goes to Anthropic: the messages, the names and
   states of the exposed entities, and the person's name. This is an
   exception to the local-only rule (README, Rule 1).
@@ -42,9 +46,11 @@ example, stay unexposed.
   names no person and no private detail.
 - `assistant/app.py`: the model (`claude-sonnet-5-5`), its effort, and the
   limits: 10 turns, 100 s, 2 requests at a time.
+- `assistant/media.py`: the Seerr tools.
 - `homeassistant/packages/assistant.yaml`: scripts for actions that
   Assist has no intent for, such as the car's charge limit. Expose each
-  script to Assist: HA turns it into a tool for Claude.
+  script to Assist: HA turns it into a tool for Claude. Also the
+  notification when a requested film is ready.
 - Spanish names: each area and each exposed entity has its Spanish names
   as aliases (*Settings → Areas*, and the entity's *Voice assistants*
   settings). Assist matches them without Claude, and Claude names things
@@ -52,6 +58,24 @@ example, stay unexposed.
   an empty entry, and without it Assist no longer matches the name.
 - HA keeps the agent's settings, the pipelines, the exposed entities and the
   aliases in `.storage`. HA's backups cover them, not git.
+
+## Films and shows
+
+"Quiero ver X esta noche" makes X available in Jellyfin. It never starts
+playback. Claude has three tools, in `assistant/media.py`:
+
+- `search_media` searches Seerr (TMDB) by title. Each match says whether
+  it is in Jellyfin, requested or neither. Seerr learns what Jellyfin
+  holds every few minutes.
+- `media_status` gives one title's status: for a download, its progress
+  and estimated time, and for a show, each season.
+- `request_media` requests a title. Seerr sends it to Radarr or Sonarr.
+
+The API key acts as Seerr's only user, the family account, so every
+request goes in under it. When a request becomes available, or fails,
+Seerr calls an HA webhook. The automation in
+`homeassistant/packages/assistant.yaml` then notifies every phone with the
+HA app. Seerr can't tell who asked, so it can't notify only that person.
 
 ## Voice
 
@@ -168,7 +192,17 @@ update the integration, copy a newer release over it, and keep the pin.
 13. Add a pipeline *English*: language English, conversation agent
     `Claude`, *Prefer handling commands locally* on, speech-to-text
     `faster-whisper`, text-to-speech `piper` with the voice `lessac`.
-14. On each phone, log in to the HA app with the person's own account.
+14. In 1Password, create an item `seerr` in the `eltaller` vault. Add
+    Seerr's API key (*Settings → General → API Key*) as field `api-key`.
+    Add a random string of letters and digits as field `ha-webhook-id`.
+    Then run `scripts/deploy.sh`.
+15. In Seerr, go to *Settings → Notifications → Webhook*. Turn it on, and
+    set the webhook URL to
+    `http://192.168.1.181:8123/api/webhook/<ha-webhook-id>`. Keep the
+    default JSON payload. Choose the types *Request Available* and
+    *Request Processing Failed*. Use *Test* to check that a notification
+    reaches the phones.
+16. On each phone, log in to the HA app with the person's own account.
     Set HA as the digital assistant app (see "Speaking to Assist").
 
 ## Checking it

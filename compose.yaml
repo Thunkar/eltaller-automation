@@ -310,7 +310,8 @@ services:
 
   # --- Assistant -------------------------------------------------------------
   # The house assistant: HA's conversation agent (webhook_conversation) sends
-  # each turn here, and Claude answers through HA's MCP server for Assist.
+  # each turn here, and Claude answers through HA's MCP server for Assist,
+  # and through Seerr for films and shows.
   # Built on the NAS from assistant/. docs/assistant.md explains it.
   assistant:
     build: ./assistant
@@ -332,6 +333,9 @@ services:
       HA_TOKEN: ${ASSISTANT_HA_TOKEN:?}
       CLAUDE_CODE_OAUTH_TOKEN: ${ASSISTANT_CLAUDE_TOKEN:?}
       WEBHOOK_PASSWORD: ${ASSISTANT_WEBHOOK_PASSWORD:?}
+      # Seerr is on this project's network.
+      SEERR_URL: http://seerr:5055
+      SEERR_API_KEY: ${ASSISTANT_SEERR_API_KEY:?}
     ports:
       # HA (host networking) reaches it here. Not on the LAN.
       - 127.0.0.1:8095:8095

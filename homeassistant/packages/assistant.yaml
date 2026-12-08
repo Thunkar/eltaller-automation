@@ -1,6 +1,8 @@
-# Actions for the house assistant (docs/assistant.md) that Assist has no
-# intent for. HA turns each script exposed to Assist into a tool: Claude
-# reads its description and fields, and calls it with their values.
+# The house assistant (docs/assistant.md).
+#
+# Scripts: actions that Assist has no intent for. HA turns each script
+# exposed to Assist into a tool: Claude reads its description and fields,
+# and calls it with their values.
 script:
   car_set_charge_limit:
     alias: Set the car's charge limit
@@ -24,3 +26,34 @@ script:
         target: { entity_id: number.model_3_charge_limit }
         data:
           value: "{{ [[percent | int, 50] | max, 100] | min }}"
+
+# Seerr calls this webhook, from the NAS (local_only), when a requested film
+# or show becomes available or a request fails. Every request goes in under
+# the family account, so Seerr can't tell who asked: every phone with the HA
+# app gets the notification. Seerr sends its default JSON payload.
+automation:
+  - id: seerr_request_notification
+    alias: Tell the phones when a requested film or show is ready
+    mode: parallel
+    triggers:
+      - trigger: webhook
+        webhook_id: !secret seerr_webhook_id
+        allowed_methods: [POST]
+        local_only: true
+    variables:
+      phones: "{{ integration_entities('mobile_app') | select('match', 'notify\\.') | list }}"
+      titles:
+        MEDIA_AVAILABLE: Ya se puede ver
+        MEDIA_FAILED: No se ha podido pedir
+        TEST_NOTIFICATION: Prueba de Seerr
+      kind: "{{ trigger.json.notification_type | default('') }}"
+    conditions:
+      - condition: template
+        value_template: "{{ kind in titles and phones | count > 0 }}"
+    actions:
+      - action: notify.send_message
+        target:
+          entity_id: "{{ phones }}"
+        data:
+          title: "{{ titles[kind] }}"
+          message: "{{ trigger.json.subject }}"
