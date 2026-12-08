@@ -2,11 +2,15 @@
 # (dashboards/home.yaml).
 #
 # Each thermostat reports its WiFi signal, so it measures the coverage of its
-# room. The Shelly EM, in the electrical panel in the hall, measures the hall
-# and the kitchen. These sensors turn a signal into a band: Excellent, Good,
-# Fair or Poor (macros in custom_templates/wifi.jinja). The tab tints each
-# zone by its band: it turns the hue of an orange overlay from www/floorplan/
-# with a CSS filter.
+# room. Living room light 2's relay, in a junction box in the middle of the
+# hall's ceiling, measures the hall and the kitchen. The Shelly EM measures
+# its own spot: inside the metal electrical panel, at the bottom of the hall,
+# so it reads weaker than the room around it.
+#
+# These sensors turn a signal into a band: Excellent, Good, Fair or Poor
+# (macros in custom_templates/wifi.jinja). The tab tints each zone by its
+# band: it turns the hue of an orange overlay from www/floorplan/ with a CSS
+# filter.
 #
 # Bands, in dBm: Excellent from -55, Good from -65, Fair from -75, Poor below.
 
@@ -63,6 +67,11 @@ template:
         availability: "{{ has_value('sensor.thermostat_bedroom_a_wifi_signal') }}"
       - name: Hall and kitchen WiFi
         unique_id: wifi_hall_band
+        state: "{% from 'wifi.jinja' import dbm_band %}{{ dbm_band('sensor.living_room_light_2_wi_fi_rssi') }}"
+        icon: "{% from 'wifi.jinja' import dbm_band, band_icon %}{{ band_icon(dbm_band('sensor.living_room_light_2_wi_fi_rssi')) }}"
+        availability: "{{ has_value('sensor.living_room_light_2_wi_fi_rssi') }}"
+      - name: Electrical panel WiFi
+        unique_id: wifi_electrical_panel_band
         state: "{% from 'wifi.jinja' import dbm_band %}{{ dbm_band('sensor.shelly_em_signal_strength') }}"
         icon: "{% from 'wifi.jinja' import dbm_band, band_icon %}{{ band_icon(dbm_band('sensor.shelly_em_signal_strength')) }}"
         availability: "{{ has_value('sensor.shelly_em_signal_strength') }}"
