@@ -332,15 +332,20 @@ floor) and "buhardilla" (attic).
   `.storage/roborock/`, when the integration unloads.
 - The robot finds its floor by itself. The Vacuum tab shows the image of
   the current map, from `select.living_room_jeffrey_selected_map`.
-- The maps show colored areas, but the robot reports no named rooms. So HA
-  can only clean a whole floor. To clean single rooms, name the rooms in
-  the Roborock app, then reload the integration.
+- The rooms are named in the Roborock app: five on "primera planta", five
+  on "segunda planta", none on "buhardilla". The integration caches the
+  maps and rooms in `.storage/roborock/`, and a reload keeps that cache.
+  After renaming rooms, disable the integration, move the cache file out,
+  and enable the integration again. It then reads every map, which takes
+  about a minute, with the robot idle.
 - Assist and Claude reach the robot, and its battery, status and error
   sensors, with Spanish aliases ("la aspiradora", "el robot"). They can
-  start it, send it to its dock, and answer questions about it. Alexa
-  can't. HA's "clean an area" command ("limpia la cocina") also needs the
-  named rooms: map each HA area to its rooms in the vacuum's entity
-  settings (`area_mapping` in the entity's options).
+  start it, send it to its dock, clean a room ("limpia la cocina"), and
+  answer questions about it. Alexa can't.
+- `area_mapping`, in the vacuum's entity options, maps each HA area to a
+  robot room. The attic has no rooms yet. HA cleans only the rooms on the
+  robot's current map (`select.living_room_jeffrey_selected_map`). A
+  room on another floor is skipped without an error.
 - The integration hides the consumable reset buttons by default. They are
   enabled and on the Vacuum tab. Press one after you clean or replace that
   part.
