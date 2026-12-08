@@ -716,6 +716,526 @@ views:
           top: 39%
           font-size: 12px
           color: var(--secondary-text-color)
+- title: WiFi
+  path: wifi
+  icon: mdi:wifi
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    column_span: 3
+    cards:
+    - type: markdown
+      content: 'Each room shows its thermostat''s WiFi signal. The hall shows the Shelly EM in the electrical
+        panel.
+
+
+        <ha-icon icon="mdi:wifi-strength-4"></ha-icon> **Excellent** −55 dBm or more · <ha-icon icon="mdi:wifi-strength-3"></ha-icon>
+        **Good** −55 to −65 · <ha-icon icon="mdi:wifi-strength-2"></ha-icon> **Fair** −65 to −75 · <ha-icon
+        icon="mdi:wifi-strength-1"></ha-icon> **Poor** below −75
+
+
+        The attic thermostat reports a percentage: Excellent from 67 %, Good from 52 %, Fair from 37 %.'
+      grid_options:
+        columns: full
+  - type: grid
+    cards:
+    - type: heading
+      heading: Ground floor
+    - type: picture-elements
+      image: /local/floorplan/ground.svg?v=2
+      grid_options:
+        columns: full
+      elements:
+      - type: conditional
+        conditions:
+        - condition: state
+          entity: sensor.living_room_wifi
+          state_not: unavailable
+        elements:
+        - type: image
+          entity: sensor.living_room_wifi
+          image: /local/floorplan/ground-living_room-heat.svg?v=2
+          state_filter:
+            Excellent: hue-rotate(110deg)
+            Good: hue-rotate(60deg)
+            Fair: hue-rotate(25deg) saturate(1.3)
+            Poor: hue-rotate(-25deg) saturate(1.5)
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          style:
+            left: 50%
+            top: 50%
+            width: 100%
+            pointer-events: none
+      - type: state-icon
+        entity: sensor.living_room_wifi
+        tap_action:
+          action: more-info
+          entity: sensor.thermostat_living_room_wifi_signal
+        style:
+          left: 38%
+          top: 11%
+      - type: state-label
+        entity: sensor.thermostat_living_room_wifi_signal
+        tap_action:
+          action: more-info
+        style:
+          left: 38%
+          top: 18%
+          font-size: 20px
+          font-weight: 600
+      - type: state-label
+        entity: sensor.living_room_wifi
+        tap_action:
+          action: more-info
+        style:
+          left: 38%
+          top: 24%
+          font-size: 12px
+          color: var(--secondary-text-color)
+      - type: conditional
+        conditions:
+        - condition: state
+          entity: sensor.studio_wifi
+          state_not: unavailable
+        elements:
+        - type: image
+          entity: sensor.studio_wifi
+          image: /local/floorplan/ground-studio-heat.svg?v=2
+          state_filter:
+            Excellent: hue-rotate(110deg)
+            Good: hue-rotate(60deg)
+            Fair: hue-rotate(25deg) saturate(1.3)
+            Poor: hue-rotate(-25deg) saturate(1.5)
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          style:
+            left: 50%
+            top: 50%
+            width: 100%
+            pointer-events: none
+      - type: state-icon
+        entity: sensor.studio_wifi
+        tap_action:
+          action: more-info
+          entity: sensor.thermostat_studio_wifi_signal
+        style:
+          left: 76%
+          top: 68%
+      - type: state-label
+        entity: sensor.thermostat_studio_wifi_signal
+        tap_action:
+          action: more-info
+        style:
+          left: 76%
+          top: 75%
+          font-size: 20px
+          font-weight: 600
+      - type: state-label
+        entity: sensor.studio_wifi
+        tap_action:
+          action: more-info
+        style:
+          left: 76%
+          top: 81%
+          font-size: 12px
+          color: var(--secondary-text-color)
+      - type: state-icon
+        entity: sensor.hall_wifi
+        tap_action:
+          action: more-info
+          entity: sensor.shelly_em_signal_strength
+        style:
+          left: 45%
+          top: 83%
+      - type: state-label
+        entity: sensor.shelly_em_signal_strength
+        tap_action:
+          action: more-info
+        style:
+          left: 45%
+          top: 87.5%
+          font-size: 14px
+          font-weight: 600
+      - type: state-label
+        entity: sensor.hall_wifi
+        tap_action:
+          action: more-info
+        style:
+          left: 45%
+          top: 91%
+          font-size: 12px
+          color: var(--secondary-text-color)
+  - type: grid
+    cards:
+    - type: heading
+      heading: First floor
+    - type: picture-elements
+      image: /local/floorplan/first.svg?v=2
+      grid_options:
+        columns: full
+      elements:
+      - type: conditional
+        conditions:
+        - condition: state
+          entity: sensor.main_bedroom_wifi
+          state_not: unavailable
+        elements:
+        - type: image
+          entity: sensor.main_bedroom_wifi
+          image: /local/floorplan/first-main_bedroom-heat.svg?v=2
+          state_filter:
+            Excellent: hue-rotate(110deg)
+            Good: hue-rotate(60deg)
+            Fair: hue-rotate(25deg) saturate(1.3)
+            Poor: hue-rotate(-25deg) saturate(1.5)
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          style:
+            left: 50%
+            top: 50%
+            width: 100%
+            pointer-events: none
+      - type: state-icon
+        entity: sensor.main_bedroom_wifi
+        tap_action:
+          action: more-info
+          entity: sensor.thermostat_main_bedroom_wifi_signal
+        style:
+          left: 26%
+          top: 23%
+      - type: state-label
+        entity: sensor.thermostat_main_bedroom_wifi_signal
+        tap_action:
+          action: more-info
+        style:
+          left: 26%
+          top: 30%
+          font-size: 20px
+          font-weight: 600
+      - type: state-label
+        entity: sensor.main_bedroom_wifi
+        tap_action:
+          action: more-info
+        style:
+          left: 26%
+          top: 36%
+          font-size: 12px
+          color: var(--secondary-text-color)
+      - type: conditional
+        conditions:
+        - condition: state
+          entity: sensor.bedroom_l_wifi
+          state_not: unavailable
+        elements:
+        - type: image
+          entity: sensor.bedroom_l_wifi
+          image: /local/floorplan/first-bedroom_l-heat.svg?v=2
+          state_filter:
+            Excellent: hue-rotate(110deg)
+            Good: hue-rotate(60deg)
+            Fair: hue-rotate(25deg) saturate(1.3)
+            Poor: hue-rotate(-25deg) saturate(1.5)
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          style:
+            left: 50%
+            top: 50%
+            width: 100%
+            pointer-events: none
+      - type: state-icon
+        entity: sensor.bedroom_l_wifi
+        tap_action:
+          action: more-info
+          entity: sensor.thermostat_bedroom_l_wifi_signal
+        style:
+          left: 27%
+          top: 74%
+      - type: state-label
+        entity: sensor.thermostat_bedroom_l_wifi_signal
+        tap_action:
+          action: more-info
+        style:
+          left: 27%
+          top: 81%
+          font-size: 20px
+          font-weight: 600
+      - type: state-label
+        entity: sensor.bedroom_l_wifi
+        tap_action:
+          action: more-info
+        style:
+          left: 27%
+          top: 87%
+          font-size: 12px
+          color: var(--secondary-text-color)
+      - type: conditional
+        conditions:
+        - condition: state
+          entity: sensor.bedroom_a_wifi
+          state_not: unavailable
+        elements:
+        - type: image
+          entity: sensor.bedroom_a_wifi
+          image: /local/floorplan/first-bedroom_a-heat.svg?v=2
+          state_filter:
+            Excellent: hue-rotate(110deg)
+            Good: hue-rotate(60deg)
+            Fair: hue-rotate(25deg) saturate(1.3)
+            Poor: hue-rotate(-25deg) saturate(1.5)
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          style:
+            left: 50%
+            top: 50%
+            width: 100%
+            pointer-events: none
+      - type: state-icon
+        entity: sensor.bedroom_a_wifi
+        tap_action:
+          action: more-info
+          entity: sensor.thermostat_bedroom_a_wifi_signal
+        style:
+          left: 73%
+          top: 74%
+      - type: state-label
+        entity: sensor.thermostat_bedroom_a_wifi_signal
+        tap_action:
+          action: more-info
+        style:
+          left: 73%
+          top: 81%
+          font-size: 20px
+          font-weight: 600
+      - type: state-label
+        entity: sensor.bedroom_a_wifi
+        tap_action:
+          action: more-info
+        style:
+          left: 73%
+          top: 87%
+          font-size: 12px
+          color: var(--secondary-text-color)
+  - type: grid
+    cards:
+    - type: heading
+      heading: Attic
+    - type: picture-elements
+      image: /local/floorplan/attic.svg?v=2
+      grid_options:
+        columns: full
+      elements:
+      - type: conditional
+        conditions:
+        - condition: state
+          entity: sensor.attic_wifi
+          state_not: unavailable
+        elements:
+        - type: image
+          entity: sensor.attic_wifi
+          image: /local/floorplan/attic-attic-heat.svg?v=2
+          state_filter:
+            Excellent: hue-rotate(110deg)
+            Good: hue-rotate(60deg)
+            Fair: hue-rotate(25deg) saturate(1.3)
+            Poor: hue-rotate(-25deg) saturate(1.5)
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          style:
+            left: 50%
+            top: 50%
+            width: 100%
+            pointer-events: none
+      - type: state-icon
+        entity: sensor.attic_wifi
+        tap_action:
+          action: more-info
+          entity: sensor.thermostat_attic_signal_strength
+        style:
+          left: 27%
+          top: 21%
+      - type: state-label
+        entity: sensor.thermostat_attic_signal_strength
+        tap_action:
+          action: more-info
+        style:
+          left: 27%
+          top: 28%
+          font-size: 20px
+          font-weight: 600
+      - type: state-label
+        entity: sensor.attic_wifi
+        tap_action:
+          action: more-info
+        style:
+          left: 27%
+          top: 34%
+          font-size: 12px
+          color: var(--secondary-text-color)
+- title: Lights
+  path: lights
+  icon: mdi:lightbulb-group
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Ground floor
+    - type: picture-elements
+      image: /local/floorplan/ground.svg?v=2
+      grid_options:
+        columns: full
+      elements:
+      - type: state-icon
+        entity: switch.living_room_light_1
+        icon: mdi:ceiling-light
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 23.7%
+          top: 12.6%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: switch.living_room_light_3
+        icon: mdi:ceiling-light
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 23.7%
+          top: 33.6%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: switch.living_room_light_2
+        icon: mdi:light-recessed
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 44.3%
+          top: 12.6%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: switch.living_room_light_2
+        icon: mdi:light-recessed
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 44.3%
+          top: 33.6%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: light.living_room_ambient_light
+        icon: mdi:led-strip-variant
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 70.1%
+          top: 23.1%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: light.living_room_christmas_lights
+        icon: mdi:string-lights
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 69.1%
+          top: 42.1%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: light.studio_ceiling_light
+        icon: mdi:ceiling-light
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 76.3%
+          top: 76.9%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+  - type: grid
+    cards:
+    - type: heading
+      heading: All lights
+    - type: tile
+      entity: switch.living_room_light_1
+      name: Living room light 1
+      icon: mdi:ceiling-light
+      tap_action:
+        action: toggle
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: switch.living_room_light_3
+      name: Living room light 3
+      icon: mdi:ceiling-light
+      tap_action:
+        action: toggle
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: switch.living_room_light_2
+      name: Living room panels
+      icon: mdi:light-recessed
+      tap_action:
+        action: toggle
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: light.living_room_ambient_light
+      name: TV ambient light
+      icon: mdi:led-strip-variant
+      tap_action:
+        action: toggle
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: light.living_room_christmas_lights
+      name: Christmas lights
+      icon: mdi:string-lights
+      tap_action:
+        action: toggle
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: light.studio_ceiling_light
+      name: Studio light
+      icon: mdi:ceiling-light
+      tap_action:
+        action: toggle
+      grid_options:
+        columns: 6
 - title: Backup
   path: backup
   icon: mdi:cloud-upload-outline

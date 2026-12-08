@@ -1,0 +1,51 @@
+# WiFi coverage per room, for the WiFi tab of the Overview
+# (dashboards/home.yaml).
+#
+# Each thermostat reports its WiFi signal, so it measures the coverage of its
+# room. These sensors turn a signal into a band: Excellent, Good, Fair or
+# Poor (macros in custom_templates/wifi.jinja). The tab tints each heating
+# zone by its band: it reuses the zone's "-heat" overlay from www/floorplan/
+# and turns its hue with a CSS filter.
+#
+# Bands, in dBm: Excellent from -55, Good from -65, Fair from -75, Poor below.
+# The attic Meross reports a percentage instead. One reading (37 % at about
+# -75 dBm) suggests 1.5 % per dB, so its bands start at 67, 52 and 37 %.
+#
+# The Shelly EM, in the electrical panel in the hall, adds one more point.
+template:
+  - sensor:
+      - name: Living room WiFi
+        unique_id: wifi_living_room_band
+        state: "{% from 'wifi.jinja' import dbm_band %}{{ dbm_band('sensor.thermostat_living_room_wifi_signal') }}"
+        icon: "{% from 'wifi.jinja' import dbm_band, band_icon %}{{ band_icon(dbm_band('sensor.thermostat_living_room_wifi_signal')) }}"
+        availability: "{{ has_value('sensor.thermostat_living_room_wifi_signal') }}"
+      - name: Studio WiFi
+        unique_id: wifi_studio_band
+        state: "{% from 'wifi.jinja' import dbm_band %}{{ dbm_band('sensor.thermostat_studio_wifi_signal') }}"
+        icon: "{% from 'wifi.jinja' import dbm_band, band_icon %}{{ band_icon(dbm_band('sensor.thermostat_studio_wifi_signal')) }}"
+        availability: "{{ has_value('sensor.thermostat_studio_wifi_signal') }}"
+      - name: Main bedroom WiFi
+        unique_id: wifi_main_bedroom_band
+        state: "{% from 'wifi.jinja' import dbm_band %}{{ dbm_band('sensor.thermostat_main_bedroom_wifi_signal') }}"
+        icon: "{% from 'wifi.jinja' import dbm_band, band_icon %}{{ band_icon(dbm_band('sensor.thermostat_main_bedroom_wifi_signal')) }}"
+        availability: "{{ has_value('sensor.thermostat_main_bedroom_wifi_signal') }}"
+      - name: Bedroom L WiFi
+        unique_id: wifi_bedroom_l_band
+        state: "{% from 'wifi.jinja' import dbm_band %}{{ dbm_band('sensor.thermostat_bedroom_l_wifi_signal') }}"
+        icon: "{% from 'wifi.jinja' import dbm_band, band_icon %}{{ band_icon(dbm_band('sensor.thermostat_bedroom_l_wifi_signal')) }}"
+        availability: "{{ has_value('sensor.thermostat_bedroom_l_wifi_signal') }}"
+      - name: Bedroom A WiFi
+        unique_id: wifi_bedroom_a_band
+        state: "{% from 'wifi.jinja' import dbm_band %}{{ dbm_band('sensor.thermostat_bedroom_a_wifi_signal') }}"
+        icon: "{% from 'wifi.jinja' import dbm_band, band_icon %}{{ band_icon(dbm_band('sensor.thermostat_bedroom_a_wifi_signal')) }}"
+        availability: "{{ has_value('sensor.thermostat_bedroom_a_wifi_signal') }}"
+      - name: Hall WiFi
+        unique_id: wifi_hall_band
+        state: "{% from 'wifi.jinja' import dbm_band %}{{ dbm_band('sensor.shelly_em_signal_strength') }}"
+        icon: "{% from 'wifi.jinja' import dbm_band, band_icon %}{{ band_icon(dbm_band('sensor.shelly_em_signal_strength')) }}"
+        availability: "{{ has_value('sensor.shelly_em_signal_strength') }}"
+      - name: Attic WiFi
+        unique_id: wifi_attic_band
+        state: "{% from 'wifi.jinja' import percent_band %}{{ percent_band('sensor.thermostat_attic_signal_strength') }}"
+        icon: "{% from 'wifi.jinja' import percent_band, band_icon %}{{ band_icon(percent_band('sensor.thermostat_attic_signal_strength')) }}"
+        availability: "{{ has_value('sensor.thermostat_attic_signal_strength') }}"

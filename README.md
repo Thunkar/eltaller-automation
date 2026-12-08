@@ -41,6 +41,8 @@ homeassistant/          HA config dir (/config)
                           UI-edited main dashboard (scripts/dashboard.sh)
   custom_components/      vendored HACS components, pinned to a release
                           (see docs/devices.md for each one's source)
+  custom_templates/       Jinja macros that the packages import
+  www/floorplan/          floor plans for the Heating, WiFi and Lights tabs
 esphome/                one <device>.yaml per device
   common/base.yaml        shared: encrypted API and OTA, WiFi, fallback AP
 backup/                 offsite backup: restic profiles, ssh settings, HA report
