@@ -48,6 +48,9 @@ template:
 
   - sensor:
       # Estimated from what we commanded (see header), not reported by the car.
+      # Capped at the grid reading: with no solar, the car cannot draw more
+      # than the grid supplies. Without the cap, a car that draws less than
+      # commanded (near its charge limit) makes house power negative.
       - name: EV charging power
         unique_id: ev_charging_power
         unit_of_measurement: W
@@ -56,8 +59,10 @@ template:
         state: >-
           {% if is_state('binary_sensor.ev_charging', 'on')
                 and is_state('input_boolean.ev_paused_by_balancer', 'off') %}
-            {{ (states('input_number.ev_commanded_current') | float(0)
-                * states('sensor.grid_voltage') | float(230)) | round(0) }}
+            {% set commanded = states('input_number.ev_commanded_current') | float(0)
+                               * states('sensor.grid_voltage') | float(230) %}
+            {% set grid = states('sensor.grid_power') | float(commanded) %}
+            {{ [commanded, [grid, 0] | max] | min | round(0) }}
           {% else %}0{% endif %}
 
       - name: House power
