@@ -43,8 +43,11 @@ example, stay unexposed.
 - `homeassistant/packages/assistant.yaml`: scripts for actions that
   Assist has no intent for, such as the car's charge limit. Expose each
   script to Assist: HA turns it into a tool for Claude.
-- Room names: each area has its Spanish names as aliases (*Settings →
-  Areas*). Assist and Claude both match them.
+- Spanish names: each area and each exposed entity has its Spanish names
+  as aliases (*Settings → Areas*, and the entity's *Voice assistants*
+  settings). Assist matches them without Claude, and Claude names things
+  by them. Keep the entity's own name in its alias list: HA stores it as
+  an empty entry, and without it Assist no longer matches the name.
 - HA keeps the agent's settings, the pipeline, the exposed entities and the
   aliases in `.storage`. HA's backups cover them, not git.
 

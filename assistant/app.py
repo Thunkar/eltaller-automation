@@ -49,12 +49,13 @@ def build_prompt(payload: dict, now: datetime) -> str:
         f"Fecha y hora: {WEEKDAYS[now.weekday()]} {now:%Y-%m-%d %H:%M}",
         f"Habla: {payload.get('user_name') or 'desconocido'}",
         "",
-        "Entidades expuestas (entity_id | nombre | área | estado):",
+        "Entidades expuestas (entity_id | nombre | alias | área | estado):",
     ]
-    lines += [
-        f"{e['entity_id']} | {e['name']} | {e.get('area_name') or '-'} | {e['state']}"
-        for e in entities
-    ]
+    for e in entities:
+        aliases = ", ".join(a for a in e.get("aliases", []) if a != e["name"]) or "-"
+        lines.append(
+            f"{e['entity_id']} | {e['name']} | {aliases} | {e.get('area_name') or '-'} | {e['state']}"
+        )
     history = [
         m for m in payload.get("messages", []) if m["role"] in ("user", "assistant") and m["content"]
     ]
