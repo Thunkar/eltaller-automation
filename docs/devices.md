@@ -308,6 +308,41 @@ control.
   needs no opening. If a unit must be opened, switch it off at the breaker
   first.
 
+## Vacuum: Roborock S8 "Jeffrey" ✅
+
+A Roborock S8 (`roborock.vacuum.a51`, firmware 02.17.42) with its dock. It
+lives on the ground floor. Sometimes it is carried upstairs to clean there.
+It has three maps: "primera planta" (ground floor), "segunda planta" (first
+floor) and "buhardilla" (attic).
+
+- Core `roborock` integration, added 2026-12-08 with a one-time login code
+  from the Roborock account. Device "Jeffrey" (Living room area), entities
+  `*.living_room_jeffrey_*`.
+- HA connects to the robot on the LAN (TCP port 58867) and sends commands
+  that way. It also keeps a cloud MQTT session, which it uses for the map
+  images, map switching, and as a fallback.
+- The robot stays on the internet. With its internet blocked, the robot
+  still answered ping, but it refused connections on port 58867, and every
+  HA command failed. The port opened again 15 s after the block was lifted.
+  So this firmware gives local control only while it reaches Roborock's
+  cloud.
+- Its address 192.168.1.116 (MAC B0:4A:39:69:20:62) is reserved. HA saves
+  the address and looks up a new one only through the cloud.
+- HA saves the device list, the three map images and the robot's address in
+  `.storage/roborock/`, when the integration unloads.
+- The robot finds its floor by itself. The Vacuum tab shows the image of
+  the current map, from `select.living_room_jeffrey_selected_map`.
+- The maps show colored areas, but the robot reports no named rooms. So HA
+  can only clean a whole floor. To clean single rooms, name the rooms in
+  the Roborock app, then reload the integration.
+- The integration hides the consumable reset buttons by default. They are
+  enabled and on the Vacuum tab. Press one after you clean or replace that
+  part.
+- The local alternative is
+  [Valetudo](https://valetudo.cloud), which replaces the robot's firmware.
+  Check first that it supports the S8 (`a51`). It needs the robot opened,
+  and the Roborock app stops working.
+
 ## Heat pump: Kosner Aquaris MD 12 Integra + iLetComfort 🔧❓
 
 iLetComfort is a Midea OEM app running on Midea's "Dollin" cloud. Kosner units

@@ -23,7 +23,9 @@ not part of this stack.
    the backup service uploads encrypted backups to a Hetzner Storage Box
    every night, and the house assistant sends the requests HA can't answer
    to Claude (`docs/assistant.md`). Until Assist has speakers with wake
-   words, Alexa controls a few devices through Home Assistant Cloud.
+   words, Alexa controls a few devices through Home Assistant Cloud. The
+   Roborock vacuum stays on Roborock's cloud, because its firmware closes
+   the local API without it (`docs/devices.md`).
 2. A cloud account may be used **once, for setup**, never on a recurring basis.
 3. **Before reverse engineering anything, look for an existing integration,
    HACS component or ESPHome recipe.**

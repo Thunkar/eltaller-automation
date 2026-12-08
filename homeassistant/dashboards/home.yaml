@@ -872,6 +872,238 @@ views:
           top: 39%
           font-size: 12px
           color: var(--secondary-text-color)
+- title: Vacuum
+  path: vacuum
+  icon: mdi:robot-vacuum
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Map
+      icon: mdi:map-outline
+    - type: tile
+      entity: select.living_room_jeffrey_selected_map
+      name: Floor
+      features:
+      - type: select-options
+      grid_options:
+        columns: 12
+    - type: conditional
+      conditions:
+      - condition: state
+        entity: select.living_room_jeffrey_selected_map
+        state: 'primera planta '
+      card:
+        type: picture-entity
+        entity: image.living_room_jeffrey_primera_planta
+        name: Ground floor
+        show_state: false
+      grid_options:
+        columns: 12
+    - type: conditional
+      conditions:
+      - condition: state
+        entity: select.living_room_jeffrey_selected_map
+        state: 'segunda planta '
+      card:
+        type: picture-entity
+        entity: image.living_room_jeffrey_segunda_planta
+        name: First floor
+        show_state: false
+      grid_options:
+        columns: 12
+    - type: conditional
+      conditions:
+      - condition: state
+        entity: select.living_room_jeffrey_selected_map
+        state: buhardilla
+      card:
+        type: picture-entity
+        entity: image.living_room_jeffrey_buhardilla
+        name: Attic
+        show_state: false
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Jeffrey
+      icon: mdi:robot-vacuum
+    - type: tile
+      entity: vacuum.living_room_jeffrey
+      name: Jeffrey
+      features:
+      - type: vacuum-commands
+        commands:
+        - start_pause
+        - stop
+        - return_home
+        - locate
+      - type: vacuum-fan-speed
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: sensor.living_room_jeffrey_status
+      name: Status
+    - type: tile
+      entity: sensor.living_room_jeffrey_battery
+      name: Battery
+    - type: tile
+      entity: sensor.living_room_jeffrey_cleaning_progress
+      name: Progress
+    - type: tile
+      entity: sensor.living_room_jeffrey_vacuum_error
+      name: Error
+    - type: tile
+      entity: select.living_room_jeffrey_cleaning_mode
+      name: Cleaning mode
+      features:
+      - type: select-options
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: select.living_room_jeffrey_mop_mode
+      name: Mop route
+      features:
+      - type: select-options
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: select.living_room_jeffrey_mop_intensity
+      name: Water flow
+      features:
+      - type: select-options
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: binary_sensor.living_room_jeffrey_water_shortage
+      name: Water tank empty
+    - type: tile
+      entity: binary_sensor.living_room_jeffrey_mop_attached
+      name: Mop attached
+  - type: grid
+    cards:
+    - type: heading
+      heading: Maintenance
+      icon: mdi:wrench-outline
+    - type: markdown
+      content: Hours left before each part needs cleaning or replacing. After you do it, press its reset
+        button.
+    - type: tile
+      entity: sensor.living_room_jeffrey_main_brush_time_left
+      name: Main brush
+    - type: tile
+      entity: button.living_room_jeffrey_reset_main_brush
+      name: Reset main brush
+      hide_state: true
+      tap_action:
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.living_room_jeffrey_reset_main_brush
+        confirmation:
+          text: Reset this counter? Do it only after you clean or replace the part.
+      icon_tap_action:
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.living_room_jeffrey_reset_main_brush
+        confirmation:
+          text: Reset this counter? Do it only after you clean or replace the part.
+    - type: tile
+      entity: sensor.living_room_jeffrey_side_brush_time_left
+      name: Side brush
+    - type: tile
+      entity: button.living_room_jeffrey_reset_side_brush
+      name: Reset side brush
+      hide_state: true
+      tap_action:
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.living_room_jeffrey_reset_side_brush
+        confirmation:
+          text: Reset this counter? Do it only after you clean or replace the part.
+      icon_tap_action:
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.living_room_jeffrey_reset_side_brush
+        confirmation:
+          text: Reset this counter? Do it only after you clean or replace the part.
+    - type: tile
+      entity: sensor.living_room_jeffrey_filter_time_left
+      name: Filter
+    - type: tile
+      entity: button.living_room_jeffrey_reset_air_filter
+      name: Reset filter
+      hide_state: true
+      tap_action:
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.living_room_jeffrey_reset_air_filter
+        confirmation:
+          text: Reset this counter? Do it only after you clean or replace the part.
+      icon_tap_action:
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.living_room_jeffrey_reset_air_filter
+        confirmation:
+          text: Reset this counter? Do it only after you clean or replace the part.
+    - type: tile
+      entity: sensor.living_room_jeffrey_sensor_time_left
+      name: Sensors
+    - type: tile
+      entity: button.living_room_jeffrey_reset_sensor
+      name: Reset sensors
+      hide_state: true
+      tap_action:
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.living_room_jeffrey_reset_sensor
+        confirmation:
+          text: Reset this counter? Do it only after you clean or replace the part.
+      icon_tap_action:
+        action: perform-action
+        perform_action: button.press
+        target:
+          entity_id: button.living_room_jeffrey_reset_sensor
+        confirmation:
+          text: Reset this counter? Do it only after you clean or replace the part.
+  - type: grid
+    cards:
+    - type: heading
+      heading: History and settings
+      icon: mdi:history
+    - type: tile
+      entity: sensor.living_room_jeffrey_last_clean_end
+      name: Last clean
+    - type: tile
+      entity: sensor.living_room_jeffrey_cleaning_area
+      name: Last area
+    - type: tile
+      entity: sensor.living_room_jeffrey_cleaning_time
+      name: Last duration
+    - type: tile
+      entity: sensor.living_room_jeffrey_total_cleaning_count
+      name: Total cleans
+    - type: tile
+      entity: switch.living_room_jeffrey_do_not_disturb
+      name: Do not disturb
+    - type: tile
+      entity: number.living_room_jeffrey_volume
+      name: Volume
+    - type: tile
+      entity: time.living_room_jeffrey_do_not_disturb_begin
+      name: Quiet from
+    - type: tile
+      entity: time.living_room_jeffrey_do_not_disturb_end
+      name: Quiet until
 - title: WiFi
   path: wifi
   icon: mdi:wifi
