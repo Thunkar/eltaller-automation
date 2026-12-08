@@ -98,6 +98,162 @@ views:
     - type: tile
       entity: sensor.model_3_battery_range
       name: Range
+- title: Lights
+  path: lights
+  icon: mdi:lightbulb-group
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Ground floor
+    - type: picture-elements
+      image: /local/floorplan/ground.svg?v=2
+      grid_options:
+        columns: full
+      elements:
+      - type: state-icon
+        entity: switch.living_room_light_1
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 16.9%
+          top: 33.6%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: switch.living_room_light_3
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 16.9%
+          top: 12.6%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: switch.living_room_light_2
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 59.9%
+          top: 12.6%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: switch.living_room_light_2
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 59.9%
+          top: 33.6%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: light.living_room_ambient_light
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 67.6%
+          top: 23.1%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: light.living_room_christmas_lights
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 67.1%
+          top: 41.3%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: light.studio_ceiling_light
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 72.2%
+          top: 76.9%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: fan.studio_ceiling_fan
+        tap_action:
+          action: more-info
+        hold_action:
+          action: more-info
+        style:
+          left: 80.4%
+          top: 76.9%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+  - type: grid
+    cards:
+    - type: heading
+      heading: All lights
+    - type: tile
+      entity: switch.living_room_light_1
+      name: Living room light 1
+      tap_action:
+        action: toggle
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: switch.living_room_light_3
+      name: Living room light 3
+      tap_action:
+        action: toggle
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: switch.living_room_light_2
+      name: Living room panels
+      tap_action:
+        action: toggle
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: light.living_room_ambient_light
+      name: TV ambient light
+      tap_action:
+        action: toggle
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: light.living_room_christmas_lights
+      name: Christmas lights
+      tap_action:
+        action: toggle
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: light.studio_ceiling_light
+      name: Studio light
+      tap_action:
+        action: toggle
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: fan.studio_ceiling_fan
+      name: Studio fan
+      tap_action:
+        action: more-info
+      grid_options:
+        columns: 6
 - title: Heating
   path: heating
   icon: mdi:home-thermometer
@@ -856,12 +1012,12 @@ views:
         entity: sensor.hall_wifi
         tap_action:
           action: more-info
-          entity: sensor.living_room_light_2_wi_fi_rssi
+          entity: sensor.living_room_light_2_wifi_signal
         style:
           left: 45%
           top: 58%
       - type: state-label
-        entity: sensor.living_room_light_2_wi_fi_rssi
+        entity: sensor.living_room_light_2_wifi_signal
         tap_action:
           action: more-info
         style:
@@ -1141,162 +1297,6 @@ views:
           top: 34%
           font-size: 12px
           color: var(--secondary-text-color)
-- title: Lights
-  path: lights
-  icon: mdi:lightbulb-group
-  type: sections
-  max_columns: 3
-  sections:
-  - type: grid
-    cards:
-    - type: heading
-      heading: Ground floor
-    - type: picture-elements
-      image: /local/floorplan/ground.svg?v=2
-      grid_options:
-        columns: full
-      elements:
-      - type: state-icon
-        entity: switch.living_room_light_1
-        tap_action:
-          action: toggle
-        hold_action:
-          action: more-info
-        style:
-          left: 16.9%
-          top: 33.6%
-          --mdc-icon-size: 36px
-          --state-icon-color: var(--disabled-text-color)
-      - type: state-icon
-        entity: switch.living_room_light_3
-        tap_action:
-          action: toggle
-        hold_action:
-          action: more-info
-        style:
-          left: 16.9%
-          top: 12.6%
-          --mdc-icon-size: 36px
-          --state-icon-color: var(--disabled-text-color)
-      - type: state-icon
-        entity: switch.living_room_light_2
-        tap_action:
-          action: toggle
-        hold_action:
-          action: more-info
-        style:
-          left: 59.9%
-          top: 12.6%
-          --mdc-icon-size: 36px
-          --state-icon-color: var(--disabled-text-color)
-      - type: state-icon
-        entity: switch.living_room_light_2
-        tap_action:
-          action: toggle
-        hold_action:
-          action: more-info
-        style:
-          left: 59.9%
-          top: 33.6%
-          --mdc-icon-size: 36px
-          --state-icon-color: var(--disabled-text-color)
-      - type: state-icon
-        entity: light.living_room_ambient_light
-        tap_action:
-          action: toggle
-        hold_action:
-          action: more-info
-        style:
-          left: 67.6%
-          top: 23.1%
-          --mdc-icon-size: 36px
-          --state-icon-color: var(--disabled-text-color)
-      - type: state-icon
-        entity: light.living_room_christmas_lights
-        tap_action:
-          action: toggle
-        hold_action:
-          action: more-info
-        style:
-          left: 67.1%
-          top: 41.3%
-          --mdc-icon-size: 36px
-          --state-icon-color: var(--disabled-text-color)
-      - type: state-icon
-        entity: light.studio_ceiling_light
-        tap_action:
-          action: toggle
-        hold_action:
-          action: more-info
-        style:
-          left: 72.2%
-          top: 76.9%
-          --mdc-icon-size: 36px
-          --state-icon-color: var(--disabled-text-color)
-      - type: state-icon
-        entity: fan.studio_ceiling_fan
-        tap_action:
-          action: more-info
-        hold_action:
-          action: more-info
-        style:
-          left: 80.4%
-          top: 76.9%
-          --mdc-icon-size: 36px
-          --state-icon-color: var(--disabled-text-color)
-  - type: grid
-    cards:
-    - type: heading
-      heading: All lights
-    - type: tile
-      entity: switch.living_room_light_1
-      name: Living room light 1
-      tap_action:
-        action: toggle
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: switch.living_room_light_3
-      name: Living room light 3
-      tap_action:
-        action: toggle
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: switch.living_room_light_2
-      name: Living room panels
-      tap_action:
-        action: toggle
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: light.living_room_ambient_light
-      name: TV ambient light
-      tap_action:
-        action: toggle
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: light.living_room_christmas_lights
-      name: Christmas lights
-      tap_action:
-        action: toggle
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: light.studio_ceiling_light
-      name: Studio light
-      tap_action:
-        action: toggle
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: fan.studio_ceiling_fan
-      name: Studio fan
-      tap_action:
-        action: more-info
-      grid_options:
-        columns: 6
 - title: Backup
   path: backup
   icon: mdi:cloud-upload-outline
