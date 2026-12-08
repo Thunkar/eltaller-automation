@@ -163,8 +163,12 @@ the library. Prowlarr holds the indexers and pushes them to both.
 - FlareSolverr passes Cloudflare's browser check for indexers behind it,
   such as 1337x. In Prowlarr, add it under *Settings → Indexers* as a
   FlareSolverr proxy at `http://flaresolverr:8191`, with the tag
-  `flaresolverr`. Then give that tag to each indexer that needs it. Its API
+  `flaresolverr` and a request timeout of 120 s: 1337x's check takes over
+  60 s to pass. Then give that tag to each indexer that needs it. Its API
   has no authentication, so its port stays off the LAN.
+- After a check passes, Prowlarr reuses Cloudflare's cookie, so later
+  searches are fast. When the cookie expires, the next search is slow
+  again, and Sonarr's or Radarr's indexer test can time out. Test again.
 - The backup skips their live databases. Each app zips its database every
   week into `config/Backups`, which is backed up. Restore one in the app's
   *System → Backup*.
