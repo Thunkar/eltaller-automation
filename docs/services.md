@@ -11,7 +11,11 @@ which `scripts/deploy.sh` never touches.
 | ESPHome | http://192.168.1.181:6052 | `/volume2/docker/eltaller/esphome` | git (`esphome/`) |
 | Matter server | none: localhost only, used by HA | `/volume2/docker/matter-server` | HA (*Settings → Devices*) |
 | Jellyfin | http://192.168.1.181:8096 | `/volume2/docker/jellyfin/{config,cache}`, media in `/volume3/media` | Jellyfin UI |
-| qBittorrent | http://192.168.1.181:9865 | `/volume2/docker/qbittorrent/config`, downloads in `/volume3/media` | qBittorrent UI |
+| qBittorrent | http://192.168.1.181:9865 | `/volume2/docker/qbittorrent/config`, downloads in `/volume3/media/downloads` | qBittorrent UI |
+| Sonarr | http://192.168.1.181:8989 | `/volume2/docker/sonarr/config`, shows in `/volume3/media/tv` | Sonarr UI |
+| Radarr | http://192.168.1.181:7878 | `/volume2/docker/radarr/config`, films in `/volume3/media/movies` | Radarr UI |
+| Prowlarr | http://192.168.1.181:9696 | `/volume2/docker/prowlarr/config` | Prowlarr UI |
+| Seerr | http://192.168.1.181:5055 | `/volume2/docker/seerr/config` | Seerr UI |
 | Immich | http://192.168.1.181:2283 | originals in `/volume1/archive/memories/photoLibrary`, the rest in `/volume2/docker/immich` | git (`immich/config.yaml`) + Immich UI (accounts, albums) |
 | Portainer | http://192.168.1.181:9000 | `/volume2/docker/portainer` | Portainer UI |
 | Backup | none: reports to HA | `/volume2/docker/restic` (cache, state) | git (`backup/`, `terraform/`) |
@@ -26,6 +30,15 @@ folders. Their paths are `NAS_ARCHIVE_DIR` and `NAS_MEDIA_DIR` in
 |---|---|---|
 | `/volume1/archive` | the family's own files | yes, as a whole |
 | `/volume3/media` | Jellyfin's library and qBittorrent's downloads | no: it can be downloaded again |
+
+`media` holds three folders. They must stay in one shared folder: Sonarr
+and Radarr hardlink each finished download into the library, and a hardlink
+can't cross shared folders.
+
+- `downloads/`: qBittorrent's downloads, one folder per category (`tv/`,
+  `movies/`). Jellyfin doesn't read it.
+- `tv/`: shows, one folder per show, managed by Sonarr.
+- `movies/`: films, one folder per film, managed by Radarr.
 
 `archive` holds one folder per kind of file:
 
@@ -66,6 +79,9 @@ the same (see *Changing it* under Backup).
 - Hardware transcoding uses Intel Quick Sync through `/dev/dri`. It's set in
   *Dashboard → Playback → Transcoding*.
 - Host networking, so clients on the LAN can discover the server.
+- Two libraries: *Films* on `/media/movies` and *Shows* on `/media/tv`.
+  Never add `/media` itself: it holds `downloads/`, so every film would
+  show twice, once as the download and once as the hardlinked copy.
 - Before a major upgrade, read the release notes. Database migrations can't
   be undone except by restoring a backup of `config/`.
 
@@ -113,6 +129,64 @@ iOS), on one shared account. Its login is in 1Password.
    (videos are several GB) and long timeouts.
 6. On each phone, install the Immich app, log in with the proxy's URL, and
    turn on backup for the camera folder.
+
+## Sonarr, Radarr and Prowlarr
+
+Sonarr follows shows and Radarr follows films. Each searches the indexers
+for a release, sends it to qBittorrent, and imports the finished files into
+the library. Prowlarr holds the indexers and pushes them to both.
+
+- linuxserver.io images, like qBittorrent's. They run as the NAS user.
+- Each mounts the whole `media` folder once, at `/media`. A hardlink can't
+  cross two mounts, even of the same folder.
+- An import is a hardlink, so a file in `downloads/` and its copy in `tv/`
+  or `movies/` share the same disk space. qBittorrent keeps seeding from
+  `downloads/`, and Sonarr or Radarr rename only the library copy.
+- Deleting a torrent in qBittorrent doesn't remove the library copy.
+- The backup skips their live databases. Each app zips its database every
+  week into `config/Backups`, which is backed up. Restore one in the app's
+  *System → Backup*.
+
+### Setting them up
+
+1. Create the folders. Synology's Docker doesn't create bind-mount folders:
+
+   ```sh
+   mkdir -p /volume2/docker/{sonarr,radarr,prowlarr,seerr}/config
+   mkdir -p /volume3/media/{downloads/tv,downloads/movies,tv,movies}
+   ```
+
+2. Deploy.
+3. In each of Sonarr, Radarr and Prowlarr, create the login (Forms, required
+   for all addresses). Save each login in 1Password.
+4. In qBittorrent, *Options → Downloads*: set *Default Torrent Management
+   Mode* to Automatic, so each category saves into its own folder. Set the
+   default save path to `/downloads/downloads/` and the incomplete path to
+   `/downloads/downloads/incomplete/`.
+5. In Sonarr, *Settings → Media Management*: turn on renaming, keep
+   *Use Hardlinks instead of Copy* on, and add the root folder `/media/tv`.
+   In Radarr, do the same with `/media/movies`.
+6. In Sonarr, *Settings → Download Clients*: add qBittorrent, host
+   `qbittorrent`, port 9865, category `tv`. In Radarr, use category
+   `movies`.
+7. In both, *Settings → Download Clients → Remote Path Mappings*: host
+   `qbittorrent`, remote path `/downloads/`, local path `/media/`.
+8. In Prowlarr, *Settings → Apps*: add Sonarr (`http://sonarr:8989`) and
+   Radarr (`http://radarr:7878`) with each app's API key (its *Settings →
+   General*). Prowlarr's own address is `http://prowlarr:9696`. Then add
+   the indexers in Prowlarr only.
+
+## Seerr
+
+A request page. Family members log in with their Jellyfin account, pick a
+show or film, and Seerr sends it to Sonarr or Radarr. Seerr is the merged
+successor of Jellyseerr and Overseerr.
+
+- It runs as the NAS user, with no capabilities.
+- Setup, at http://192.168.1.181:5055: sign in with Jellyfin at
+  `http://192.168.1.181:8096` (Jellyfin uses host networking, so Seerr
+  can't reach it by name). Then add Sonarr (`sonarr`, 8989, root folder
+  `/media/tv`) and Radarr (`radarr`, 7878, root folder `/media/movies`).
 
 ## qBittorrent
 

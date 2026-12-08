@@ -50,6 +50,12 @@ default:
       - /source/docker/restic
       # Recreated by Jellyfin.
       - /source/docker/jellyfin/cache
+      # Sonarr, Radarr and Prowlarr: their live databases, for the same
+      # reason as HA's below. Each app zips its database weekly into
+      # config/Backups (kept). Posters and logs are downloaded or written again.
+      - /source/docker/*arr/config/*.db*
+      - /source/docker/*arr/config/MediaCover
+      - /source/docker/*arr/config/logs
       # HA's live database can't be copied consistently while HA writes to
       # it. HA's own backups (homeassistant/backups, kept) include it.
       - /source/docker/eltaller/homeassistant/home-assistant_v2.db*
