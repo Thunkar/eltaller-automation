@@ -40,6 +40,9 @@ example, stay unexposed.
   names no person and no private detail.
 - `assistant/app.py`: the model (`claude-sonnet-5-5`), its effort, and the
   limits: 10 turns, 100 s, 2 requests at a time.
+- `homeassistant/packages/assistant.yaml`: scripts for actions that
+  Assist has no intent for, such as the car's charge limit. Expose each
+  script to Assist: HA turns it into a tool for Claude.
 - Room names: each area has its Spanish names as aliases (*Settings →
   Areas*). Assist and Claude both match them.
 - HA keeps the agent's settings, the pipeline, the exposed entities and the

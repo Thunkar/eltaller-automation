@@ -1,0 +1,26 @@
+# Actions for the house assistant (docs/assistant.md) that Assist has no
+# intent for. HA turns each script exposed to Assist into a tool: Claude
+# reads its description and fields, and calls it with their values.
+script:
+  car_set_charge_limit:
+    alias: Set the car's charge limit
+    description: >-
+      Sets the charge limit of the Tesla Model 3, in percent. Raise it before
+      a long trip, and lower it again after.
+    mode: single
+    fields:
+      percent:
+        name: Percent
+        description: The new charge limit, from 50 to 100.
+        required: true
+        selector:
+          number:
+            min: 50
+            max: 100
+            step: 1
+            unit_of_measurement: "%"
+    sequence:
+      - action: number.set_value
+        target: { entity_id: number.model_3_charge_limit }
+        data:
+          value: "{{ [[percent | int, 50] | max, 100] | min }}"
