@@ -136,8 +136,8 @@ it.
 - Alexa only switches and reads the entities exposed to Alexa. It never
   reaches Claude, Seerr or the voice pipelines.
 - Each assistant has its own exposure list (*Settings → Voice assistants →
-  Expose*, the *Alexa* column). Alexa gets the lights and the studio fan
-  only.
+  Expose*, the *Alexa* column). Alexa gets the lights, the studio fan and
+  the vacuum.
 - Alexa uses each entity's name, not its aliases. The names are in
   English, so rename each device in Spanish in the Alexa app, and group
   them into rooms there.

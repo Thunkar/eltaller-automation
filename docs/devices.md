@@ -99,11 +99,11 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
 
 ## Sonoff MINIR4M relays (Matter) ✅
 
-- ✅ Living room light 1 (`switch.living_room_light_1`): Matter node 1 at
+- ✅ Living room lamp (`switch.living_room_light_1`): Matter node 1 at
   192.168.1.20 on ElTallerIoT2.4GHz, paired 2026-12-05. Its firmware
   entity is disabled because Matter firmware updates are off (see
   `docs/services.md`).
-- ✅ Living room light 2 (`switch.living_room_light_2`): Matter node 3 at
+- ✅ Living room LEDs (`switch.living_room_light_2`): Matter node 3 at
   192.168.1.57 on ElTallerIoT2.4GHz, paired 2026-12-07. Its firmware entity
   is disabled too. It is a two-way light with two wall switches, A and B.
   - The relay sits in the false ceiling, where the switch wires meet. A
@@ -114,16 +114,16 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
     brown from switch B's common. The grey travellers stay spliced.
   - The relay toggles on every change of S1/S2, so each switch works in
     either position. Matter does not expose this switch mode.
-- ✅ Living room light 3 (`switch.living_room_light_3`): Matter node 6 at
+- ✅ Living room lamp 2 (`switch.living_room_light_3`): Matter node 6 at
   192.168.1.112, paired 2026-12-08 with HA's fabric only. Its firmware
   entity is disabled too. It is the ceiling lamp near the living room's
-  top-left corner on the plan. Living room light 1 is the one below it.
-  - Lights 1 and 3 switch together, like a 3-way switch: either wall switch
+  top-left corner on the plan. The living room lamp is the one below it.
+  - The two lamps switch together, like a 3-way switch: either wall switch
     turns both lamps on or off (`packages/living_room.yaml`).
 
 Sonoff MINIR4M relays, controlled locally over Matter through the
-`matter-server` container: living room lights 1, 2 and 3 and the studio
-wall switch. The wall switches stay wired to the relay's S1/S2 input, so
+`matter-server` container: the living room's two lamps and LEDs, and the
+studio wall switch. The wall switches stay wired to the relay's S1/S2 input, so
 they keep working.
 
 - Matter is local, so no flashing or vendor app is needed.
@@ -341,7 +341,7 @@ floor) and "buhardilla" (attic).
 - Assist and Claude reach the robot, and its battery, status and error
   sensors, with Spanish aliases ("la aspiradora", "el robot"). They can
   start it, send it to its dock, clean a room ("limpia la cocina"), and
-  answer questions about it. Alexa can't.
+  answer questions about it. Alexa can start it and send it to its dock.
 - `area_mapping`, in the vacuum's entity options, maps each HA area to a
   robot room. The attic has no rooms yet. HA cleans only the rooms on the
   robot's current map (`select.living_room_jeffrey_selected_map`). A

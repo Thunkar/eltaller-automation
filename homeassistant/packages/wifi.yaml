@@ -2,7 +2,7 @@
 # (dashboards/home.yaml).
 #
 # Each thermostat reports its WiFi signal, so it measures the coverage of its
-# room. Living room light 2's relay, in a junction box in the middle of the
+# room. The relay of the living room LEDs, in a junction box in the middle of the
 # hall's ceiling, measures the hall and the kitchen. The Shelly EM measures
 # its own spot: inside the metal electrical panel, at the bottom of the hall,
 # so it reads weaker than the room around it.
@@ -38,12 +38,12 @@ rest:
         device_class: signal_strength
         state_class: measurement
 
-# Living room light 2's relay (Matter node 3) never reports its RSSI after
+# The living room LEDs' relay (Matter node 3) never reports its RSSI after
 # the first read, so its Matter entity stays at that value. This reads it
 # from the relay every 5 minutes.
 command_line:
   - sensor:
-      name: Living room light 2 WiFi signal
+      name: Living room LEDs WiFi signal
       unique_id: living_room_light_2_wifi_signal
       command: python3 /config/command_line/matter_read.py 3 0/54/4
       unit_of_measurement: dBm

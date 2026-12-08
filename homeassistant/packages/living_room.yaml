@@ -1,5 +1,5 @@
-# Living room lights 1 and 3: the two ceiling lamps left of the room's
-# centerline switch together, as if one 3-way switch fed both.
+# Living room lamps 1 and 2 (switch.living_room_light_1 and _3): the two
+# ceiling lamps left of the room's centerline switch together, as if one 3-way switch fed both.
 #
 # Each lamp has its own Sonoff MINIR4M relay (docs/devices.md), and each
 # relay follows its own wall switch. When one relay turns on or off, the
@@ -10,7 +10,7 @@
 
 automation:
   - id: living_room_lights_1_and_3_together
-    alias: Living room lights 1 and 3 switch together
+    alias: Living room lamps switch together
     description: Either lamp sets the other to its state. See packages/living_room.yaml.
     mode: queued
     triggers:

@@ -207,21 +207,21 @@ views:
       heading: All lights
     - type: tile
       entity: switch.living_room_light_1
-      name: Living room light 1
+      name: Living room lamp
       tap_action:
         action: toggle
       grid_options:
         columns: 6
     - type: tile
       entity: switch.living_room_light_3
-      name: Living room light 3
+      name: Living room lamp 2
       tap_action:
         action: toggle
       grid_options:
         columns: 6
     - type: tile
       entity: switch.living_room_light_2
-      name: Living room panels
+      name: Living room LEDs
       tap_action:
         action: toggle
       grid_options:
