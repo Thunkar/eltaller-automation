@@ -97,7 +97,7 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
     from the fan circuit's neutral. L Out is empty.
   - If HA is down, the wall switch does nothing. The remote still works.
 
-## Sonoff MINIR4M relays (Matter) 🔧
+## Sonoff MINIR4M relays (Matter) ✅
 
 - ✅ Living room light 1 (`switch.living_room_light_1`): Matter node 1 at
   192.168.1.20 on ElTallerIoT2.4GHz, paired 2026-12-05. Its firmware
@@ -114,11 +114,15 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
     brown from switch B's common. The grey travellers stay spliced.
   - The relay toggles on every change of S1/S2, so each switch works in
     either position. Matter does not expose this switch mode.
+- ✅ Living room light 3 (`switch.living_room_light_3`): Matter node 6 at
+  192.168.1.112, paired 2026-12-08 with HA's fabric only. Its firmware
+  entity is disabled too. It is the ceiling lamp near the living room's
+  top-left corner on the plan. Living room light 1 is the one below it.
 
 Sonoff MINIR4M relays, controlled locally over Matter through the
-`matter-server` container: living room lights 1 and 2 and the studio wall
-switch. One more is planned. The wall switches stay wired to the relay's
-S1/S2 input, so they keep working.
+`matter-server` container: living room lights 1, 2 and 3 and the studio
+wall switch. The wall switches stay wired to the relay's S1/S2 input, so
+they keep working.
 
 - Matter is local, so no flashing or vendor app is needed.
 - Pair each relay with the HA app on the phone, which has the Bluetooth the

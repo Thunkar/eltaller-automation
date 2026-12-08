@@ -1165,7 +1165,7 @@ views:
           action: more-info
         style:
           left: 16.9%
-          top: 12.6%
+          top: 33.6%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
@@ -1177,7 +1177,7 @@ views:
           action: more-info
         style:
           left: 16.9%
-          top: 33.6%
+          top: 12.6%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
@@ -1212,7 +1212,7 @@ views:
         hold_action:
           action: more-info
         style:
-          left: 70.1%
+          left: 65%
           top: 23.1%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
@@ -1224,8 +1224,8 @@ views:
         hold_action:
           action: more-info
         style:
-          left: 69.1%
-          top: 42.1%
+          left: 65%
+          top: 40.5%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
