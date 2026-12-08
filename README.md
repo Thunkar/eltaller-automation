@@ -41,7 +41,7 @@ homeassistant/          HA config dir (/config)
   configuration.yaml      core config, explicit integration list (cloud
                           only for Alexa)
   packages/               code-managed config, one file per topic
-  automations.yaml …      UI-editable; see "UI edits"
+  scripts.yaml …          UI-editable; see "UI edits"
   dashboards/             YAML dashboards, plus home.yaml: an export of the
                           UI-edited main dashboard (scripts/dashboard.sh)
   custom_components/      vendored HACS components, pinned to a release
@@ -112,10 +112,14 @@ Integrations (Shelly, Tesla Fleet, ESPHome devices, …) are configured in the
 UI. They are config entries holding credentials, stored in `.storage/`. Those
 are covered by HA backups, not git.
 
-Automations, scripts and scenes can be edited in the UI. They are written to
-`automations.yaml` / `scripts.yaml` / `scenes.yaml`, which **are** tracked.
-The deploy notices when a tracked file was changed on the NAS and refuses to
-overwrite it. To bring the edits into git:
+Automations made in the UI, and by the house assistant (docs/assistant.md),
+go to `automations.yaml`. Git doesn't track it: the NAS owns it, and the
+nightly backup keeps it. The deploy never replaces or removes it.
+
+Scripts and scenes can be edited in the UI too. They are written to
+`scripts.yaml` / `scenes.yaml`, which **are** tracked. The deploy notices
+when a tracked file was changed on the NAS and refuses to overwrite it. To
+bring the edits into git:
 
 ```sh
 scripts/pull-from-nas.sh && git diff && git commit -am "…"

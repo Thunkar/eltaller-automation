@@ -17,6 +17,10 @@ homeassistant/*.log*
 homeassistant/.HA_VERSION
 homeassistant/.ha_run.lock
 
+# UI-made automations, including the house assistant's. The NAS owns them
+# (README, "UI edits"), and the nightly backup keeps them.
+homeassistant/automations.yaml
+
 # ESPHome build cache
 esphome/.esphome/
 

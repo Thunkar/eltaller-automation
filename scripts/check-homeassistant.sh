@@ -27,6 +27,9 @@ else
   scripts/render.py "$tmp" homeassistant
 fi
 
+# automations.yaml is not in git (the NAS owns it): check against an empty one.
+[[ -e "$cfg/automations.yaml" ]] || echo "[]" >"$cfg/automations.yaml"
+
 echo "==> check_config with $image"
 out="$(docker run --rm -v "$cfg:/config" --entrypoint python "$image" \
   -m homeassistant --script check_config --config /config 2>&1)" && rc=0 || rc=$?

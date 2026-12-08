@@ -5,7 +5,8 @@ Home Assistant's webhook_conversation integration POSTs each turn to
 the person's name and the entities exposed to Assist. Claude answers through
 the Agent SDK, with the user's Claude subscription. Its only tools are Home
 Assistant's MCP server for Assist (/api/mcp/assist), which reaches only the
-exposed entities, and the film and show tools in media.py, which use Seerr.
+exposed entities, the film and show tools in media.py, which use Seerr, and
+house.py's tools, which read any sensor and manage Claude's own automations.
 Every built-in tool (shell, files, web) is off.
 
 After each turn, the app posts the question, the answer, the tokens used and
@@ -42,6 +43,7 @@ from claude_agent_sdk import (
     query,
 )
 
+import house
 import media
 import voice
 
@@ -100,9 +102,10 @@ class Assistant:
                     "headers": {"Authorization": f"Bearer {os.environ['HA_TOKEN']}"},
                 },
                 "media": media.build_server(media.Seerr()),
+                "house": house.build_server(house.HA()),
             },
             strict_mcp_config=True,
-            allowed_tools=["mcp__ha__*", "mcp__media__*"],
+            allowed_tools=["mcp__ha__*", "mcp__media__*", "mcp__house__*"],
             permission_mode="dontAsk",  # deny anything not allowed above
             setting_sources=[],  # no settings, CLAUDE.md or skills from disk
             max_turns=MAX_TURNS,

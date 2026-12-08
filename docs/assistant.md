@@ -25,20 +25,28 @@ everything else. Speech is turned into text and back on the NAS.
 
 ## What Claude can reach
 
-- Only the entities exposed to Assist (*Settings → Voice assistants →
-  Expose*). The MCP server for Assist reaches nothing else, and the
-  container's HA user is not an admin.
+- The entities exposed to Assist (*Settings → Voice assistants →
+  Expose*), to read and to act on. The MCP server for Assist reaches
+  nothing else, and the container's HA user is not an admin.
+- Every sensor and binary sensor, read-only, through the `find_sensors`
+  tool (`assistant/house.py`). It uses the same non-admin user.
+- Its own automations (see "Automations"), through a second HA user, which
+  is an admin.
 - Seerr, through its API key: search, status and new requests. The key
   could also change Seerr's settings, but the tools only search, read and
   request.
 - No shell, files or web: the container turns off every built-in tool of
-  the Claude Code CLI. Its only tools are HA's and the three Seerr tools.
+  the Claude Code CLI. Its only tools are HA's, the three Seerr tools, and
+  the four tools in `house.py`.
 - What Claude receives goes to Anthropic: the messages, the names and
-  states of the exposed entities, and the person's name. This is an
-  exception to the local-only rule (README, Rule 1).
+  states of the exposed entities, the sensors it reads, and the person's
+  name. This is an exception to the local-only rule (README, Rule 1).
 
-Expose an entity only if Claude may switch it. Car doors and windows, for
-example, stay unexposed.
+Expose an entity only if Claude, and the automations it creates, may
+switch it. Car doors and windows, for example, stay unexposed. Sensors are
+read-only, so exposing one is safe. Expose the ones people ask about often,
+such as the car's battery and range: HA then answers locally, in about 2
+seconds, without Claude.
 
 ## Settings
 
@@ -47,6 +55,7 @@ example, stay unexposed.
 - `assistant/app.py`: the model (`claude-sonnet-5-5`), its effort, and the
   limits: 10 turns, 100 s, 2 requests at a time.
 - `assistant/media.py`: the Seerr tools.
+- `assistant/house.py`: the sensor tool and the automation tools.
 - `homeassistant/packages/assistant.yaml`: scripts for actions that
   Assist has no intent for, such as the car's charge limit. Expose each
   script to Assist: HA turns it into a tool for Claude. Also the
@@ -58,6 +67,30 @@ example, stay unexposed.
   an empty entry, and without it Assist no longer matches the name.
 - HA keeps the agent's settings, the pipelines, the exposed entities and the
   aliases in `.storage`. HA's backups cover them, not git.
+
+## Automations
+
+Claude creates, lists, replaces and deletes automations with the tools in
+`assistant/house.py`. They are ordinary HA automations: they appear in
+*Settings → Automations*, and anyone can edit them there. Each id starts
+with `assistant_`, and each description says who asked for it and when.
+The dashboard's *Assistant* tab lists them.
+
+HA lets only admins create automations. The tools use the token of the HA
+user *Assistant automations*, an admin. Nothing else in the container uses
+it. Before HA saves an automation, the tool checks its actions:
+
+- Each step either acts on entities exposed to Assist, notifies the
+  phones, waits, or is a condition.
+- A step's target lists entity ids only: no areas, devices or templates.
+- Branches (`choose`, `if`) and loops (`repeat`) are refused.
+
+Triggers and conditions may read any entity. The tools list, replace and
+delete only automations whose id starts with `assistant_`. Claude
+describes each automation and asks for confirmation before it saves it.
+
+HA writes them to `automations.yaml`, which git doesn't track (README, "UI
+edits"). The nightly backup keeps them.
 
 ## Films and shows
 
@@ -170,6 +203,7 @@ shows the following:
   and claude.ai. They update only when someone talks to the assistant.
 - The tokens and the API price per day. The subscription doesn't charge
   that price. It only shows what the same use would cost on the API.
+- The automations Claude created.
 - The last 20 turns, newest first. Everyone who can open the dashboard sees
   them. The recorder doesn't keep this sensor, so the turns aren't kept in
   HA's database.
@@ -217,48 +251,52 @@ update the integration, copy a newer release over it, and keep the pin.
    digits as field `ha-webhook-id`.
 4. Run `claude setup-token`. Save the token as field `api-token` of a new
    item `claude`.
-5. Run `scripts/deploy.sh`. It builds the container on the NAS.
-6. In HA, turn on the MCP server: *Settings → System → AI → Model Context
+5. In HA, create a second user, `Assistant automations`, as in step 1, but
+   turn on *Administrator*. Create a long-lived token for it, as in step 2.
+   Save the token as field `ha-admin-token` of a new 1Password item
+   `assistant_automations`.
+6. Run `scripts/deploy.sh`. It builds the container on the NAS.
+7. In HA, turn on the MCP server: *Settings → System → AI → Model Context
    Protocol → Enable*. Keep its defaults.
-7. Add the integration: *Settings → Devices & services → Add integration →
+8. Add the integration: *Settings → Devices & services → Add integration →
    Webhook Conversation*. Add a conversation agent named `Claude`:
    - Webhook URL: `http://127.0.0.1:8095/conversation`
    - Timeout: 120 s
    - Authentication: basic, username `homeassistant`, the
      `webhook-password` from 1Password
    - Streaming: off
-8. In *Settings → Voice assistants*, edit the pipeline. Set the
+9. In *Settings → Voice assistants*, edit the pipeline. Set the
    conversation agent to `Claude`, and turn on *Prefer handling commands
    locally*.
-9. Choose the exposed entities, and give each area and entity its
-   Spanish names.
-10. Create the voice folders on the NAS. Synology's Docker doesn't create
+10. Choose the exposed entities, and give each area and entity its
+    Spanish names.
+11. Create the voice folders on the NAS. Synology's Docker doesn't create
     bind-mount folders:
 
     ```sh
     mkdir -p /volume2/docker/stt /volume2/docker/tts
     ```
 
-11. Add the Wyoming integration twice: *Settings → Devices & services →
+12. Add the Wyoming integration twice: *Settings → Devices & services →
     Add integration → Wyoming Protocol*, host `127.0.0.1`, port `10300`
     (speech-to-text), then port `10201` (text-to-speech, through the
     router).
-12. Edit the pipeline *Home Assistant*: speech-to-text `faster-whisper`
+13. Edit the pipeline *Home Assistant*: speech-to-text `faster-whisper`
     in Spanish, text-to-speech `piper` in Spanish with the voice `davefx`.
-13. Add a pipeline *English*: language English, conversation agent
+14. Add a pipeline *English*: language English, conversation agent
     `Claude`, *Prefer handling commands locally* on, speech-to-text
     `faster-whisper`, text-to-speech `piper` with the voice `lessac`.
-14. In 1Password, create an item `seerr` in the `eltaller` vault. Add
+15. In 1Password, create an item `seerr` in the `eltaller` vault. Add
     Seerr's API key (*Settings → General → API Key*) as field `api-key`.
     Add a random string of letters and digits as field `ha-webhook-id`.
     Then run `scripts/deploy.sh`.
-15. In Seerr, go to *Settings → Notifications → Webhook*. Turn it on, and
+16. In Seerr, go to *Settings → Notifications → Webhook*. Turn it on, and
     set the webhook URL to
     `http://192.168.1.181:8123/api/webhook/<ha-webhook-id>`. Keep the
     default JSON payload. Choose the types *Request Available* and
     *Request Processing Failed*. Use *Test* to check that a notification
     reaches the phones.
-16. On each phone, log in to the HA app with the person's own account.
+17. On each phone, log in to the HA app with the person's own account.
     Set HA as the digital assistant app (see "Speaking to Assist").
 
 ## Checking it

@@ -1608,9 +1608,6 @@ views:
     - type: heading
       heading: Claude subscription
       icon: mdi:gauge
-    - type: markdown
-      content: The limits count the whole Claude account, not only the assistant. They update with
-        each turn of the assistant.
     - type: gauge
       entity: sensor.claude_5_hour_limit_used
       name: 5-hour limit
@@ -1678,24 +1675,46 @@ views:
   - type: grid
     cards:
     - type: heading
+      heading: Automations by the assistant
+      icon: mdi:robot-outline
+    - type: markdown
+      content: |-
+        {% set mine = states.automation | selectattr('attributes.id', 'defined')
+           | selectattr('attributes.id', 'match', 'assistant_') | list %}
+        {% for a in mine %}
+        - **{{ a.name }}** ({{ 'on' if a.state == 'on' else 'off' }}), last run {{ as_local(a.attributes.last_triggered).strftime('%d/%m %H:%M') if a.attributes.last_triggered else 'never' }}
+        {% else %}
+        None yet. Ask the assistant to automate something.
+        {% endfor %}
+      grid_options:
+        columns: 12
+    - type: heading
       heading: Conversations
       icon: mdi:forum-outline
     - type: markdown
-      content: |-
-        {% set turns = state_attr('sensor.assistant_conversations', 'turns') or [] %}
+      content: '{% set turns = state_attr(''sensor.assistant_conversations'', ''turns'') or [] %}
+
         {% for t in turns %}
-        **{{ t.time }} · {{ t.person }}**{{ ' (failed)' if t.error }}
+
+        **{{ t.time }} · {{ t.person }}**{{ '' (failed)'' if t.error }}
+
 
         > {{ t.question }}
 
+
         {{ t.answer }}
 
-        <sub>{{ t.seconds }} s{{ ' · %d tokens' % t.tokens if t.tokens is not none }}</sub>
+
+        <sub>{{ t.seconds }} s{{ '' · %d tokens'' % t.tokens if t.tokens is not none }}</sub>
+
 
         {% if not loop.last %}---{% endif %}
 
+
         {% else %}
+
         No conversations yet.
-        {% endfor %}
+
+        {% endfor %}'
       grid_options:
         columns: 12

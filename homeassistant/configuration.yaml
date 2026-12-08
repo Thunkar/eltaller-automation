@@ -70,8 +70,10 @@ recorder:
 logger:
   default: info
 
-# UI-managed files. The deploy detects UI edits and refuses to overwrite them;
-# run scripts/pull-from-nas.sh and commit to bring them into git.
+# UI-managed files. automations.yaml is not in git: the NAS owns it, with the
+# automations made in the UI and by the house assistant. For scripts.yaml and
+# scenes.yaml, the deploy detects UI edits and refuses to overwrite them; run
+# scripts/pull-from-nas.sh and commit to bring them into git.
 automation: !include automations.yaml
 script: !include scripts.yaml
 scene: !include scenes.yaml

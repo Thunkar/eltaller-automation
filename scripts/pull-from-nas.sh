@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copy files that were edited on the NAS (e.g. automations made in the HA UI)
+# Copy files that were edited on the NAS (e.g. scripts made in the HA UI)
 # back into this repo, so they can be reviewed and committed. The deploy
 # refuses to run while such edits exist.
 #

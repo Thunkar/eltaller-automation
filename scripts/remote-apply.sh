@@ -13,6 +13,9 @@ NEW="$1"
 STACK="$2"
 DEPLOYED="$STACK/.deployed"
 MANAGED_DIRS=(homeassistant esphome backup immich assistant)
+# Files that only the NAS writes, never git: the deploy neither replaces nor
+# removes them. It seeds each one with an empty list if it is missing.
+NAS_OWNED=(homeassistant/automations.yaml)
 
 # Drift: deployed files changed on the NAS since the last deploy. Lines about
 # files only in the live dir are runtime state (.storage, db, …): not ours.
@@ -54,12 +57,16 @@ if [[ -d "$DEPLOYED" ]]; then
     <(cd "$DEPLOYED" && find . -type f | sort) \
     <(cd "$NEW" && find . -type f | sort) |
     while read -r f; do
+      [[ " ${NAS_OWNED[*]} " == *" ${f#./} "* ]] && continue
       echo "removing ${f#./} (deleted from git)"
       rm -f "$STACK/$f"
     done
 fi
 
 cp -a "$NEW/." "$STACK/"
+for f in "${NAS_OWNED[@]}"; do
+  [[ -e "$STACK/$f" ]] || { echo "[]" >"$STACK/$f" && chown "$OWNER" "$STACK/$f"; }
+done
 rm -rf "$DEPLOYED"
 cp -a "$NEW" "$DEPLOYED"
 

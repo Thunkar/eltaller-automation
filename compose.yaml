@@ -331,6 +331,9 @@ services:
       # HA uses host networking: reach it at the NAS's address.
       HA_URL: http://${NAS_HOST:?}:8123
       HA_TOKEN: ${ASSISTANT_HA_TOKEN:?}
+      # The admin user "Assistant automations": only house.py's automation
+      # tools use it, to create and delete Claude's own automations.
+      HA_ADMIN_TOKEN: ${ASSISTANT_HA_ADMIN_TOKEN:?}
       # It reports each turn here, for the dashboard.
       HA_WEBHOOK_ID: ${ASSISTANT_HA_WEBHOOK_ID:?}
       CLAUDE_CODE_OAUTH_TOKEN: ${ASSISTANT_CLAUDE_TOKEN:?}

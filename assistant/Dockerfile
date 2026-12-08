@@ -16,7 +16,7 @@ FROM python:3.14-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d
 RUN useradd --uid 1000 --create-home app
 WORKDIR /app
 COPY --from=build /app/.venv .venv
-COPY app.py media.py voice.py prompt.md ./
+COPY app.py house.py media.py voice.py prompt.md ./
 
 # No auto-update, telemetry or error reports from the CLI.
 ENV PATH=/app/.venv/bin:$PATH \
