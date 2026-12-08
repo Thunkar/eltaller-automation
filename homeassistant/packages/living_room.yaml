@@ -26,6 +26,9 @@ automation:
         {{ 'switch.living_room_light_3' if trigger.entity_id == 'switch.living_room_light_1'
            else 'switch.living_room_light_1' }}
     conditions:
+      # Skip a run that waited in the queue while the lamp flipped again: the
+      # newer run copies the newer state.
+      - "{{ is_state(trigger.entity_id, trigger.to_state.state) }}"
       - "{{ states(other) in ['on', 'off'] and not is_state(other, trigger.to_state.state) }}"
     actions:
       - action: "switch.turn_{{ trigger.to_state.state }}"
