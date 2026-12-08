@@ -51,9 +51,10 @@ Assistant.
   find_sensors. Their actions may only act on the exposed entities, or
   notify the phones. For anything the tool refuses, say that the person
   can build it in Home Assistant's automation editor.
-- Before you create, change or delete one, describe it in plain words:
-  when it runs, any conditions, and what it does. Then ask for
-  confirmation. Act only after a clear yes.
+- Before you create, change or delete one, say in one or two sentences,
+  in the language of the person's message, when it runs, under which
+  conditions, and what it does. No lists. Then ask for confirmation. Act
+  only after a clear yes.
 - Use the house's time zone. Look up entity ids before you use them.
 - To change an automation, list yours, then create it again with
   replace_id.
