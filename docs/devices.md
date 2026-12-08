@@ -118,6 +118,8 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
   192.168.1.112, paired 2026-12-08 with HA's fabric only. Its firmware
   entity is disabled too. It is the ceiling lamp near the living room's
   top-left corner on the plan. Living room light 1 is the one below it.
+  - Lights 1 and 3 switch together, like a 3-way switch: either wall switch
+    turns both lamps on or off (`packages/living_room.yaml`).
 
 Sonoff MINIR4M relays, controlled locally over Matter through the
 `matter-server` container: living room lights 1, 2 and 3 and the studio

@@ -1,0 +1,33 @@
+# Living room lights 1 and 3: the two ceiling lamps left of the room's
+# centerline switch together, as if one 3-way switch fed both.
+#
+# Each lamp has its own Sonoff MINIR4M relay (docs/devices.md), and each
+# relay follows its own wall switch. When one relay turns on or off, the
+# automation sets the other to the same state. The second change finds both
+# lamps alike, so it does nothing.
+#
+# If HA is down, each wall switch works its own lamp only.
+
+automation:
+  - id: living_room_lights_1_and_3_together
+    alias: Living room lights 1 and 3 switch together
+    description: Either lamp sets the other to its state. See packages/living_room.yaml.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id:
+          - switch.living_room_light_1
+          - switch.living_room_light_3
+        to: ["on", "off"]
+        # A relay that restarts or comes back online is not a switch flip.
+        not_from: [unknown, unavailable]
+    variables:
+      other: >-
+        {{ 'switch.living_room_light_3' if trigger.entity_id == 'switch.living_room_light_1'
+           else 'switch.living_room_light_1' }}
+    conditions:
+      - "{{ states(other) in ['on', 'off'] and not is_state(other, trigger.to_state.state) }}"
+    actions:
+      - action: "switch.turn_{{ trigger.to_state.state }}"
+        target:
+          entity_id: "{{ other }}"
