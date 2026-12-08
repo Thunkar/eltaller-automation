@@ -179,6 +179,19 @@ services:
     volumes:
       - ${NAS_DOCKER_DIR:?}/prowlarr/config:/config
 
+  # Passes Cloudflare's browser check for the indexers behind it (1337x),
+  # with a headless Chromium. Prowlarr uses it at http://flaresolverr:8191.
+  # Its API has no authentication, so its port stays off the LAN.
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
+    container_name: flaresolverr
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: ${TZ:?}
+      LOG_LEVEL: info
+
   # Request page with Jellyfin login: a request goes to Sonarr or Radarr.
   # Seerr is the merged successor of Jellyseerr and Overseerr. The settings
   # follow its Docker guide for the pinned release.

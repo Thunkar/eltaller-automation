@@ -15,6 +15,7 @@ which `scripts/deploy.sh` never touches.
 | Sonarr | http://192.168.1.181:8989 | `/volume2/docker/sonarr/config`, shows in `/volume3/media/tv` | Sonarr UI |
 | Radarr | http://192.168.1.181:7878 | `/volume2/docker/radarr/config`, films in `/volume3/media/movies` | Radarr UI |
 | Prowlarr | http://192.168.1.181:9696 | `/volume2/docker/prowlarr/config` | Prowlarr UI |
+| FlareSolverr | none: used by Prowlarr only | none | nothing to set |
 | Seerr | http://192.168.1.181:5055 | `/volume2/docker/seerr/config` | Seerr UI |
 | Immich | http://192.168.1.181:2283 | originals in `/volume1/archive/memories/photoLibrary`, the rest in `/volume2/docker/immich` | git (`immich/config.yaml`) + Immich UI (accounts, albums) |
 | Portainer | http://192.168.1.181:9000 | `/volume2/docker/portainer` | Portainer UI |
@@ -156,6 +157,14 @@ the library. Prowlarr holds the indexers and pushes them to both.
   knows only one of them, so don't rename those two in Radarr.
 - Their logins are the `sonarr`, `radarr` and `prowlarr` items in
   1Password.
+- The NAS must use public DNS servers (*Control Panel → Network → General*:
+  8.8.8.8 and 8.8.4.4). The ISP's resolver, and the router's, answer
+  `127.0.0.1` for torrent indexers. Containers use the NAS's servers.
+- FlareSolverr passes Cloudflare's browser check for indexers behind it,
+  such as 1337x. In Prowlarr, add it under *Settings → Indexers* as a
+  FlareSolverr proxy at `http://flaresolverr:8191`, with the tag
+  `flaresolverr`. Then give that tag to each indexer that needs it. Its API
+  has no authentication, so its port stays off the LAN.
 - The backup skips their live databases. Each app zips its database every
   week into `config/Backups`, which is backed up. Restore one in the app's
   *System → Backup*.
