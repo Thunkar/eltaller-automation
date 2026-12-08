@@ -3,10 +3,6 @@
 {%- set s = states(entity) | float(none) -%}
 {{ 'Excellent' if s >= -55 else 'Good' if s >= -65 else 'Fair' if s >= -75 else 'Poor' }}
 {%- endmacro -%}
-{%- macro percent_band(entity) -%}
-{%- set s = states(entity) | float(none) -%}
-{{ 'Excellent' if s >= 67 else 'Good' if s >= 52 else 'Fair' if s >= 37 else 'Poor' }}
-{%- endmacro -%}
 {%- macro band_icon(band) -%}
 {{ {'Excellent': 'mdi:wifi-strength-4', 'Good': 'mdi:wifi-strength-3',
     'Fair': 'mdi:wifi-strength-2', 'Poor': 'mdi:wifi-strength-1'}

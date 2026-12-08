@@ -15,7 +15,7 @@
 
 nas                           90:09:D0:7D:1B:6D  192.168.1.181  internet   NAS_HOST: the scripts, HA's internal_url, the Shelly's CoIoT target
 shelly-em                     C4:5B:BE:6B:72:92  192.168.1.4    internet   SHELLY_EM_HOST: packages/energy.yaml polls it every 2 s
-thermostat-attic              C4:E7:AE:26:65:32  192.168.1.40   lan        meross_lan connects to this address
+thermostat-attic              C4:E7:AE:26:65:32  192.168.1.40   lan        ATTIC_THERMOSTAT_HOST: meross_lan and packages/wifi.yaml connect to it
 living-room-ambient-light     38:1F:8D:8B:B4:18  192.168.1.59   lan        tuya_local connects to this address (the TV's LED strip plug)
 living-room-christmas-lights  18:DE:50:51:96:28  192.168.1.68   lan        tuya_local connects to this address
 printer                       4C:82:A9:E9:1B:73  192.168.1.93   internet   the Brother DCP-L3560CDW: the computers print and scan to this address

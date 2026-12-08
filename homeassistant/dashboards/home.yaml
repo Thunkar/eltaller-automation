@@ -723,22 +723,6 @@ views:
   max_columns: 3
   sections:
   - type: grid
-    column_span: 3
-    cards:
-    - type: markdown
-      content: 'Each room shows its thermostat''s WiFi signal. The hall shows the Shelly EM in the electrical
-        panel.
-
-
-        <ha-icon icon="mdi:wifi-strength-4"></ha-icon> **Excellent** −55 dBm or more · <ha-icon icon="mdi:wifi-strength-3"></ha-icon>
-        **Good** −55 to −65 · <ha-icon icon="mdi:wifi-strength-2"></ha-icon> **Fair** −65 to −75 · <ha-icon
-        icon="mdi:wifi-strength-1"></ha-icon> **Poor** below −75
-
-
-        The attic thermostat reports a percentage: Excellent from 67 %, Good from 52 %, Fair from 37 %.'
-      grid_options:
-        columns: full
-  - type: grid
     cards:
     - type: heading
       heading: Ground floor
@@ -755,7 +739,7 @@ views:
         elements:
         - type: image
           entity: sensor.living_room_wifi
-          image: /local/floorplan/ground-living_room-heat.svg?v=2
+          image: /local/floorplan/ground-living_dining-wifi.svg?v=2
           state_filter:
             Excellent: hue-rotate(110deg)
             Good: hue-rotate(60deg)
@@ -845,30 +829,53 @@ views:
           top: 81%
           font-size: 12px
           color: var(--secondary-text-color)
+      - type: conditional
+        conditions:
+        - condition: state
+          entity: sensor.hall_wifi
+          state_not: unavailable
+        elements:
+        - type: image
+          entity: sensor.hall_wifi
+          image: /local/floorplan/ground-hall_kitchen-wifi.svg?v=2
+          state_filter:
+            Excellent: hue-rotate(110deg)
+            Good: hue-rotate(60deg)
+            Fair: hue-rotate(25deg) saturate(1.3)
+            Poor: hue-rotate(-25deg) saturate(1.5)
+          tap_action:
+            action: none
+          hold_action:
+            action: none
+          style:
+            left: 50%
+            top: 50%
+            width: 100%
+            pointer-events: none
       - type: state-icon
         entity: sensor.hall_wifi
         tap_action:
           action: more-info
           entity: sensor.shelly_em_signal_strength
         style:
-          left: 45%
-          top: 83%
+          left: 18.6%
+          top: 70%
       - type: state-label
         entity: sensor.shelly_em_signal_strength
         tap_action:
           action: more-info
         style:
-          left: 45%
-          top: 87.5%
-          font-size: 14px
+          left: 18.6%
+          top: 77%
+          font-size: 20px
           font-weight: 600
       - type: state-label
         entity: sensor.hall_wifi
         tap_action:
           action: more-info
         style:
-          left: 45%
-          top: 91%
+          left: 18.6%
+          top: 83%
           font-size: 12px
           color: var(--secondary-text-color)
   - type: grid
@@ -1063,12 +1070,12 @@ views:
         entity: sensor.attic_wifi
         tap_action:
           action: more-info
-          entity: sensor.thermostat_attic_signal_strength
+          entity: sensor.thermostat_attic_wifi_signal
         style:
           left: 27%
           top: 21%
       - type: state-label
-        entity: sensor.thermostat_attic_signal_strength
+        entity: sensor.thermostat_attic_wifi_signal
         tap_action:
           action: more-info
         style:
