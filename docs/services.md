@@ -162,6 +162,9 @@ the library. Prowlarr holds the indexers and pushes them to both.
   it can't bring a better version. To replace a film, open it in Radarr,
   set its profile (*Edit*), then *Interactive Search* and grab a release.
   A grab started by hand replaces the file.
+- Seerr gives new films the Ultra-HD profile. A film with no 4K release,
+  such as *Bluey's Big Play*, stays "processing" in Seerr. Set its profile
+  to HD-1080p in Radarr, and Radarr then grabs a 1080p release.
 - Film size: Radarr's Ultra-HD profile excludes 4K remuxes (50-80 GB), and
   *Settings → Quality* caps the other 2160p qualities at 170 MB per minute,
   about 20 GB for a 2-hour film. Shows are monitored for every episode,
@@ -229,6 +232,9 @@ successor of Jellyseerr and Overseerr.
   `http://192.168.1.181:8096` (Jellyfin uses host networking, so Seerr
   can't reach it by name). Then add Sonarr (`sonarr`, 8989, root folder
   `/media/tv`) and Radarr (`radarr`, 7878, root folder `/media/movies`).
+- *Allow Special Episodes Requests* stays off. TVDB's specials (Bluey's 73
+  songs and clips, for example) are rarely on the indexers, so the
+  requests never complete.
 
 ## qBittorrent
 
