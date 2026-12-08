@@ -12,7 +12,7 @@ set -euo pipefail
 NEW="$1"
 STACK="$2"
 DEPLOYED="$STACK/.deployed"
-MANAGED_DIRS=(homeassistant esphome backup immich)
+MANAGED_DIRS=(homeassistant esphome backup immich assistant)
 
 # Drift: deployed files changed on the NAS since the last deploy. Lines about
 # files only in the live dir are runtime state (.storage, db, …): not ours.

@@ -12,8 +12,9 @@
 #   3. ship    tar over ssh into a throwaway root container on the NAS running
 #              scripts/remote-apply.sh: refuse if files were edited on the NAS,
 #              copy, record what was deployed. Runtime state is never touched.
-#   4. up      docker compose up; restart HA, Immich or the backup service if
-#              only their config changed
+#   4. up      docker compose up, building the assistant's image on the NAS;
+#              restart HA, Immich or the backup service if only their config
+#              changed
 #   5. health  wait for HA to answer
 #   6. http    apply homeassistant/http.yaml through HA's API
 #
@@ -64,7 +65,7 @@ mkdir -p "$tree"
 log "staging $(git rev-parse --short HEAD)$([[ $dirty == 1 ]] && echo ' + local changes')"
 # dashboards/home.yaml is only an export of the UI-edited main dashboard (see
 # scripts/dashboard.sh). HA doesn't read it, so it would only cause restarts.
-git ls-files -co --exclude-standard homeassistant esphome backup immich compose.yaml \
+git ls-files -co --exclude-standard homeassistant esphome backup immich assistant compose.yaml \
   ':!homeassistant/dashboards/home.yaml' | tar -cT - | tar -x -C "$tree"
 # The secrets.yaml files, the compose .env and backup/secrets/.
 scripts/render.py "$tree"
@@ -97,7 +98,9 @@ immich_changed="$(sed -n 's/^IMMICH_CHANGED=//p' <<<"$out")"
 
 # --- 4. up ------------------------------------------------------------------
 log "docker compose up"
-nas "cd $STACK_DIR && $DOCKER compose pull -q && $DOCKER compose up -d --remove-orphans"
+# --build rebuilds the assistant's image; its cached layers make that quick
+# when assistant/ is unchanged.
+nas "cd $STACK_DIR && $DOCKER compose pull -q --ignore-buildable && $DOCKER compose up -d --build --remove-orphans"
 ha_after="$(nas "$DOCKER inspect -f '{{.Id}}' homeassistant")"
 backup_after="$(nas "$DOCKER inspect -f '{{.Id}}' backup")"
 immich_after="$(nas "$DOCKER inspect -f '{{.Id}}' immich")"

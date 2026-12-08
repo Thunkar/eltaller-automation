@@ -308,6 +308,39 @@ services:
     volumes:
       - ${NAS_DOCKER_DIR:?}/immich/redis:/data
 
+  # --- Assistant -------------------------------------------------------------
+  # The house assistant: HA's conversation agent (webhook_conversation) sends
+  # each turn here, and Claude answers through HA's MCP server for Assist.
+  # Built on the NAS from assistant/. docs/assistant.md explains it.
+  assistant:
+    build: ./assistant
+    container_name: assistant
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
+      # The CLI writes its state and session files here; nothing is kept.
+      - /home/app:uid=1000,gid=1000,mode=700
+    environment:
+      TZ: ${TZ:?}
+      # HA uses host networking: reach it at the NAS's address.
+      HA_URL: http://${NAS_HOST:?}:8123
+      HA_TOKEN: ${ASSISTANT_HA_TOKEN:?}
+      CLAUDE_CODE_OAUTH_TOKEN: ${ASSISTANT_CLAUDE_TOKEN:?}
+      WEBHOOK_PASSWORD: ${ASSISTANT_WEBHOOK_PASSWORD:?}
+    ports:
+      # HA (host networking) reaches it here. Not on the LAN.
+      - 127.0.0.1:8095:8095
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8095/health')"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+
   # --- Backup ----------------------------------------------------------------
   # Offsite backup to a Hetzner Storage Box: restic, scheduled by resticprofile
   # in the container's crond. backup/profiles.yaml says what, when and for how

@@ -20,8 +20,9 @@ not part of this stack.
 1. **Local control only.** No cloud integrations at runtime. If a device can
    be made local (custom firmware, swapped WiFi module, wiring an ESP32 into a
    serial/Modbus port), we do it. Exceptions: the Tesla uses the Fleet API,
-   and the backup service uploads encrypted backups to a Hetzner Storage Box
-   every night.
+   the backup service uploads encrypted backups to a Hetzner Storage Box
+   every night, and the house assistant sends the requests HA can't answer
+   to Claude (`docs/assistant.md`).
 2. A cloud account may be used **once, for setup**, never on a recurring basis.
 3. **Before reverse engineering anything, look for an existing integration,
    HACS component or ESPHome recipe.**
@@ -40,9 +41,12 @@ homeassistant/          HA config dir (/config)
   dashboards/             YAML dashboards, plus home.yaml: an export of the
                           UI-edited main dashboard (scripts/dashboard.sh)
   custom_components/      vendored HACS components, pinned to a release
-                          (see docs/devices.md for each one's source)
+                          (see docs/devices.md for each one's source, and
+                          docs/assistant.md for webhook_conversation)
   custom_templates/       Jinja macros that the packages import
   www/floorplan/          floor plans for the Heating, WiFi and Lights tabs
+assistant/              the house assistant's container: Claude behind HA's
+                        Assist (docs/assistant.md)
 esphome/                one <device>.yaml per device
   common/base.yaml        shared: encrypted API and OTA, WiFi, fallback AP
 backup/                 offsite backup: restic profiles, ssh settings, HA report
@@ -53,6 +57,7 @@ config/                 variables.env, secret references, templates (see Secrets
 scripts/                deploy, checks, rendering, flashing, terraform
 docs/devices.md         devices and their local-control plan
 docs/services.md        services: ports, data folders, notes; backup setup and restore
+docs/assistant.md       the house assistant: how it works, setup, the Claude token
 site/                   public web folder (GitHub Pages, car.anothercoffeefor.me): Tesla key
 ```
 

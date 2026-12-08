@@ -18,6 +18,19 @@ updates:
       - dependency-name: "*immich-app/postgres"
       - dependency-name: "*valkey/valkey"
 
+  # The house assistant: its images (assistant/Dockerfile) and Python
+  # packages (assistant/uv.lock)
+  - package-ecosystem: docker
+    directory: /assistant
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+  - package-ecosystem: uv
+    directory: /assistant
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+
   # Terraform itself (terraform/Dockerfile) and its providers (the lock file)
   - package-ecosystem: docker
     directory: /terraform

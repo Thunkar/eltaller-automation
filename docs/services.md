@@ -18,6 +18,7 @@ which `scripts/deploy.sh` never touches.
 | FlareSolverr | none: used by Prowlarr only | none | nothing to set |
 | Seerr | http://192.168.1.181:5055 | `/volume2/docker/seerr/config` | Seerr UI |
 | Immich | http://192.168.1.181:2283 | originals in `/volume1/archive/memories/photoLibrary`, the rest in `/volume2/docker/immich` | git (`immich/config.yaml`) + Immich UI (accounts, albums) |
+| Assistant | none: `127.0.0.1:8095`, used by HA only | none: stateless | git (`assistant/`) + HA UI (agent, pipeline, exposed entities). See `docs/assistant.md` |
 | Portainer | http://192.168.1.181:9000 | `/volume2/docker/portainer` | Portainer UI |
 | Backup | none: reports to HA | `/volume2/docker/restic` (cache, state) | git (`backup/`, `terraform/`) |
 
