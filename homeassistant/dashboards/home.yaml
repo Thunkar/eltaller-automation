@@ -1108,7 +1108,7 @@ views:
         hold_action:
           action: more-info
         style:
-          left: 23.7%
+          left: 16.9%
           top: 12.6%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
@@ -1120,7 +1120,7 @@ views:
         hold_action:
           action: more-info
         style:
-          left: 23.7%
+          left: 16.9%
           top: 33.6%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
@@ -1132,7 +1132,7 @@ views:
         hold_action:
           action: more-info
         style:
-          left: 44.3%
+          left: 59.9%
           top: 12.6%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
@@ -1144,7 +1144,7 @@ views:
         hold_action:
           action: more-info
         style:
-          left: 44.3%
+          left: 59.9%
           top: 33.6%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
@@ -1180,7 +1180,19 @@ views:
         hold_action:
           action: more-info
         style:
-          left: 76.3%
+          left: 72.2%
+          top: 76.9%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: fan.studio_ceiling_fan
+        icon: mdi:ceiling-fan
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 80.4%
           top: 76.9%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
@@ -1232,6 +1244,14 @@ views:
       entity: light.studio_ceiling_light
       name: Studio light
       icon: mdi:ceiling-light
+      tap_action:
+        action: toggle
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: fan.studio_ceiling_fan
+      name: Studio fan
+      icon: mdi:ceiling-fan
       tap_action:
         action: toggle
       grid_options:
