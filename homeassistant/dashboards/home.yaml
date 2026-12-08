@@ -1597,3 +1597,105 @@ views:
       - max
       grid_options:
         columns: 12
+- title: Assistant
+  path: assistant
+  icon: mdi:robot-outline
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Claude subscription
+      icon: mdi:gauge
+    - type: markdown
+      content: The limits count the whole Claude account, not only the assistant. They update with
+        each turn of the assistant.
+    - type: gauge
+      entity: sensor.claude_5_hour_limit_used
+      name: 5-hour limit
+      min: 0
+      max: 100
+      needle: true
+      segments:
+      - from: 0
+        color: var(--success-color)
+      - from: 75
+        color: var(--warning-color)
+      - from: 90
+        color: var(--error-color)
+    - type: gauge
+      entity: sensor.claude_weekly_limit_used
+      name: Weekly limit
+      min: 0
+      max: 100
+      needle: true
+      segments:
+      - from: 0
+        color: var(--success-color)
+      - from: 75
+        color: var(--warning-color)
+      - from: 90
+        color: var(--error-color)
+    - type: tile
+      entity: sensor.claude_5_hour_limit_reset
+      name: 5-hour limit resets
+    - type: tile
+      entity: sensor.claude_weekly_limit_reset
+      name: Weekly limit resets
+    - type: tile
+      entity: sensor.assistant_conversations
+      name: Last turn
+      grid_options:
+        columns: 12
+    - type: heading
+      heading: Assistant use
+      icon: mdi:counter
+    - type: statistics-graph
+      title: Tokens per day, last 30 days
+      entities:
+      - entity: sensor.assistant_tokens
+        name: Tokens
+      days_to_show: 30
+      period: day
+      chart_type: bar
+      stat_types:
+      - change
+      grid_options:
+        columns: 12
+    - type: statistics-graph
+      title: Cost at API prices per day (not charged)
+      entities:
+      - entity: sensor.assistant_cost_at_api_prices
+        name: Cost
+      days_to_show: 30
+      period: day
+      chart_type: bar
+      stat_types:
+      - change
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Conversations
+      icon: mdi:forum-outline
+    - type: markdown
+      content: |-
+        {% set turns = state_attr('sensor.assistant_conversations', 'turns') or [] %}
+        {% for t in turns %}
+        **{{ t.time }} · {{ t.person }}**{{ ' (failed)' if t.error }}
+
+        > {{ t.question }}
+
+        {{ t.answer }}
+
+        <sub>{{ t.seconds }} s{{ ' · %d tokens' % t.tokens if t.tokens is not none }}</sub>
+
+        {% if not loop.last %}---{% endif %}
+
+        {% else %}
+        No conversations yet.
+        {% endfor %}
+      grid_options:
+        columns: 12

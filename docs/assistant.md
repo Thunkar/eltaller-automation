@@ -157,6 +157,23 @@ To set it up:
 To remove it, disable the skill in the Alexa app, sign out of Home
 Assistant Cloud, and remove `cloud:` from `configuration.yaml`.
 
+## The Assistant tab
+
+After each turn, the container posts it to an HA webhook
+(`homeassistant/packages/assistant.yaml`). The post holds the question, the
+answer, the tokens, the turn's price on the API, and the subscription's
+limits. The post doesn't delay the reply. The dashboard's *Assistant* tab
+shows the following:
+
+- The use of the subscription's 5-hour and weekly limits, with their reset
+  times. These limits count the whole Claude account, including Claude Code
+  and claude.ai. They update only when someone talks to the assistant.
+- The tokens and the API price per day. The subscription doesn't charge
+  that price. It only shows what the same use would cost on the API.
+- The last 20 turns, newest first. Everyone who can open the dashboard sees
+  them. The recorder doesn't keep this sensor, so the turns aren't kept in
+  HA's database.
+
 ## The Claude token
 
 `claude setup-token` makes a token for the subscription. It lasts one year.
@@ -196,7 +213,8 @@ update the integration, copy a newer release over it, and keep the pin.
    log out.
 3. In 1Password, create a Login item `assistant` in the `eltaller` vault.
    Add the token as field `ha-token`. Add a random password of letters and
-   digits as field `webhook-password`.
+   digits as field `webhook-password`. Add a random string of letters and
+   digits as field `ha-webhook-id`.
 4. Run `claude setup-token`. Save the token as field `api-token` of a new
    item `claude`.
 5. Run `scripts/deploy.sh`. It builds the container on the NAS.

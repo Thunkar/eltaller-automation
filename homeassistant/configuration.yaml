@@ -62,6 +62,10 @@ recorder:
   # Short-term history. Long-term statistics (energy dashboard) are kept forever.
   purge_keep_days: 30
   commit_interval: 5
+  exclude:
+    entities:
+      # Holds the assistant's last 20 turns: no history of each change.
+      - sensor.assistant_conversations
 
 logger:
   default: info

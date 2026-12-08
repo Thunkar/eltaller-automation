@@ -27,6 +27,90 @@ script:
         data:
           value: "{{ [[percent | int, 50] | max, 100] | min }}"
 
+# The assistant (assistant/app.py) posts each turn to this webhook, from the
+# NAS (local_only), for the dashboard's Assistant tab. JSON fields: person,
+# question, answer, seconds, error (only when the query failed), tokens and
+# cost_usd (the API price, which the subscription doesn't charge), and
+# five_hour, seven_day with their *_resets times: the share of each
+# subscription window in use, in percent. The windows count the whole Claude
+# account, not only the assistant. A turn that failed early has no tokens or
+# windows, so the limits keep their last values. Trigger-based sensors keep
+# their state across restarts.
+template:
+  - triggers: &assistant_turn
+      - trigger: webhook
+        webhook_id: !secret assistant_webhook_id
+        allowed_methods: [POST]
+        local_only: true
+    sensor:
+      # The time of the last turn, with the last 20 turns, newest first.
+      # configuration.yaml keeps it out of the recorder.
+      - name: Assistant conversations
+        unique_id: assistant_conversations
+        icon: mdi:forum-outline
+        device_class: timestamp
+        state: "{{ now().isoformat() }}"
+        attributes:
+          turns: >-
+            {% set t = trigger.json %}
+            {% set new = {
+                 'time': now().strftime('%d/%m %H:%M'),
+                 'person': t.person,
+                 'question': t.question,
+                 'answer': t.answer,
+                 'seconds': t.seconds,
+                 'tokens': t.tokens | default(none),
+                 'error': t.error | default(false),
+               } %}
+            {{ ([new] + (this.attributes.turns | default([])))[:20] }}
+      - name: Assistant tokens
+        unique_id: assistant_tokens
+        icon: mdi:counter
+        state_class: total_increasing
+        unit_of_measurement: tokens
+        state: "{{ this.state | int(0) + trigger.json.tokens | default(0) | int }}"
+      - name: Assistant cost at API prices
+        unique_id: assistant_api_cost
+        icon: mdi:cash
+        device_class: monetary
+        state_class: total
+        unit_of_measurement: USD
+        state: "{{ (this.state | float(0) + trigger.json.cost_usd | default(0) | float) | round(4) }}"
+
+  - triggers: *assistant_turn
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.json.five_hour is defined }}"
+    sensor:
+      - name: Claude 5-hour limit used
+        unique_id: claude_5_hour_limit_used
+        icon: mdi:timer-sand
+        state_class: measurement
+        unit_of_measurement: "%"
+        state: "{{ trigger.json.five_hour }}"
+      - name: Claude 5-hour limit reset
+        unique_id: claude_5_hour_limit_reset
+        icon: mdi:timer-refresh-outline
+        device_class: timestamp
+        state: "{{ trigger.json.five_hour_resets }}"
+
+  - triggers: *assistant_turn
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.json.seven_day is defined }}"
+    sensor:
+      - name: Claude weekly limit used
+        unique_id: claude_weekly_limit_used
+        icon: mdi:calendar-week
+        state_class: measurement
+        unit_of_measurement: "%"
+        state: "{{ trigger.json.seven_day }}"
+      - name: Claude weekly limit reset
+        unique_id: claude_weekly_limit_reset
+        icon: mdi:calendar-refresh-outline
+        device_class: timestamp
+        state: "{{ trigger.json.seven_day_resets }}"
+
 # Seerr calls this webhook, from the NAS (local_only), when a requested film
 # or show becomes available or a request fails. Every request goes in under
 # the family account, so Seerr can't tell who asked: every phone with the HA

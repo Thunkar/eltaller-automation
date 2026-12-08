@@ -331,6 +331,8 @@ services:
       # HA uses host networking: reach it at the NAS's address.
       HA_URL: http://${NAS_HOST:?}:8123
       HA_TOKEN: ${ASSISTANT_HA_TOKEN:?}
+      # It reports each turn here, for the dashboard.
+      HA_WEBHOOK_ID: ${ASSISTANT_HA_WEBHOOK_ID:?}
       CLAUDE_CODE_OAUTH_TOKEN: ${ASSISTANT_CLAUDE_TOKEN:?}
       WEBHOOK_PASSWORD: ${ASSISTANT_WEBHOOK_PASSWORD:?}
       # Seerr is on this project's network.

@@ -8,6 +8,10 @@ Assistant's MCP server for Assist (/api/mcp/assist), which reaches only the
 exposed entities, and the film and show tools in media.py, which use Seerr.
 Every built-in tool (shell, files, web) is off.
 
+After each turn, the app posts the question, the answer, the tokens used and
+the subscription's limits to an HA webhook, for the dashboard's Assistant tab
+(homeassistant/packages/assistant.yaml).
+
 voice.py runs a second server in the same process, on port 10201: it routes
 HA's text-to-speech to Piper, in the voice of each reply's language.
 
@@ -27,10 +31,12 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import aiohttp
 from aiohttp import web
 from claude_agent_sdk import (
     AssistantMessage,
     ClaudeAgentOptions,
+    RateLimitEvent,
     ResultMessage,
     TextBlock,
     query,
@@ -80,6 +86,8 @@ class Assistant:
         self.password = os.environ["WEBHOOK_PASSWORD"]
         self.tz = ZoneInfo(os.environ["TZ"])
         self.slots = asyncio.Semaphore(CONCURRENT)
+        self.webhook = f"{os.environ['HA_URL']}/api/webhook/{os.environ['HA_WEBHOOK_ID']}"
+        self.reports: set[asyncio.Task] = set()
         self.options = ClaudeAgentOptions(
             model=MODEL,
             effort=EFFORT,
@@ -106,8 +114,9 @@ class Assistant:
         given = request.headers.get("Authorization", "")
         return hmac.compare_digest(given.encode(), f"Basic {token}".encode())
 
-    async def answer(self, payload: dict) -> str:
-        """Claude's answer to the turn: the text blocks of its messages."""
+    async def answer(self, payload: dict, turn: dict) -> str:
+        """Claude's answer to the turn: the text blocks of its messages. Adds
+        the turn's tokens and the subscription's limits to `turn`."""
         prompt = build_prompt(payload, datetime.now(self.tz))
         texts = []
         async with self.slots, asyncio.timeout(TIMEOUT_S):
@@ -118,7 +127,30 @@ class Assistant:
                         for b in message.content
                         if isinstance(b, TextBlock) and b.text.strip()
                     ]
+                elif isinstance(message, RateLimitEvent):
+                    # The use of each window of the whole subscription, so
+                    # it counts the account's other Claude use too.
+                    windows = message.rate_limit_info.raw.get("unifiedWindows") or {}
+                    for name in ("five_hour", "seven_day"):
+                        if w := windows.get(name):
+                            turn[name] = round(100 * w["utilization"], 1)
+                            turn[f"{name}_resets"] = datetime.fromtimestamp(
+                                w["resetsAt"], self.tz
+                            ).isoformat()
                 elif isinstance(message, ResultMessage):
+                    usage = message.usage or {}
+                    turn["tokens"] = sum(
+                        usage.get(k) or 0
+                        for k in (
+                            "input_tokens",
+                            "cache_creation_input_tokens",
+                            "cache_read_input_tokens",
+                            "output_tokens",
+                        )
+                    )
+                    # What the turn would cost on the API. The subscription
+                    # doesn't charge it.
+                    turn["cost_usd"] = message.total_cost_usd or 0
                     log.info(
                         "done: %s, %d turns, %d ms, $%.4f",
                         message.subtype,
@@ -136,12 +168,19 @@ class Assistant:
         payload = await request.json()
         log.info("%s: %s", payload.get("user_name"), payload["query"])
         started = time.monotonic()
+        turn = {"person": payload.get("user_name") or "?", "question": payload["query"]}
         try:
-            output = await self.answer(payload)
+            output = await self.answer(payload, turn)
             log.info("reply after %.1f s: %s", time.monotonic() - started, output)
         except Exception:
             log.exception("query failed after %.1f s", time.monotonic() - started)
             output = "Lo siento, no he podido responder. Mira el registro del asistente."
+            turn["error"] = True
+        turn |= {"answer": output, "seconds": round(time.monotonic() - started, 1)}
+        # Report in the background: the reply doesn't wait for it.
+        task = asyncio.create_task(self.report(turn))
+        self.reports.add(task)
+        task.add_done_callback(self.reports.discard)
 
         # HA's agent asks for a stream when its "Enable response streaming"
         # option is on. The answer is complete by now, so it is one item.
@@ -153,6 +192,17 @@ class Assistant:
             await response.write(json.dumps(item).encode() + b"\n")
         await response.write_eof()
         return response
+
+    async def report(self, turn: dict) -> None:
+        """Post the turn to HA's webhook, for the Assistant tab."""
+        try:
+            async with (
+                aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as s,
+                s.post(self.webhook, json=turn) as r,
+            ):
+                r.raise_for_status()
+        except (aiohttp.ClientError, TimeoutError) as e:
+            log.warning("could not report the turn to HA: %s", e)
 
 
 async def health(_: web.Request) -> web.Response:
