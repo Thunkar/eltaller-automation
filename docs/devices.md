@@ -335,6 +335,12 @@ floor) and "buhardilla" (attic).
 - The maps show colored areas, but the robot reports no named rooms. So HA
   can only clean a whole floor. To clean single rooms, name the rooms in
   the Roborock app, then reload the integration.
+- Assist and Claude reach the robot, and its battery, status and error
+  sensors, with Spanish aliases ("la aspiradora", "el robot"). They can
+  start it, send it to its dock, and answer questions about it. Alexa
+  can't. HA's "clean an area" command ("limpia la cocina") also needs the
+  named rooms: map each HA area to its rooms in the vacuum's entity
+  settings (`area_mapping` in the entity's options).
 - The integration hides the consumable reset buttons by default. They are
   enabled and on the Vacuum tab. Press one after you clean or replace that
   part.
