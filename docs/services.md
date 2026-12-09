@@ -21,6 +21,7 @@ which `scripts/deploy.sh` never touches.
 | Assistant | none: `127.0.0.1:8095`, used by HA only | none: stateless | git (`assistant/`) + HA UI (agent, pipeline, exposed entities). See `docs/assistant.md` |
 | Speech-to-text (`stt`) | none: `127.0.0.1:10300`, used by HA only | `/volume2/docker/stt` (models, downloaded again if lost) | git (`compose.yaml`). See `docs/assistant.md` |
 | Text-to-speech (`tts`) | none: used by HA only, through the assistant's router on `127.0.0.1:10201` | `/volume2/docker/tts` (voices, downloaded again if lost) | git (`compose.yaml`) + HA UI (each pipeline's voice) |
+| WebDAV | http://192.168.1.181:8080 | none: serves `/volume1/archive` read-only | git (`compose.yaml`) |
 | Portainer | http://192.168.1.181:9000 | `/volume2/docker/portainer` | Portainer UI |
 | Backup | none: reports to HA | `/volume2/docker/restic` (cache, state) | git (`backup/`, `terraform/`) |
 
@@ -139,6 +140,29 @@ iOS), on one shared account. Its login is in 1Password.
 6. On each phone, install the Immich app, log in with the proxy's URL, and
    turn on backup for the camera folder. Set the app's battery use to
    *Unrestricted*, or Android stops the background backup.
+
+## WebDAV
+
+Read-only access to the whole `archive` shared folder, for file apps on
+the phones such as Owlfiles. It runs `rclone serve webdav`.
+
+- **Read-only:** rclone refuses every write, and the folder is mounted
+  read-only. Add or change files over SMB or in DSM.
+- **Hidden:** Synology's `@eaDir` thumbnails, the `#recycle` bin and
+  `.DS_Store` files.
+- **Login:** the Login item `webdav` in 1Password. One login for both
+  phones.
+- **New files** show up within 5 minutes, which is rclone's directory
+  cache time.
+
+### Setting it up
+
+1. Add a Login item `webdav` to the `eltaller` vault, with a username and
+   a password. The password can't contain `'`. Deploy.
+2. Add WebDAV to the reverse proxy, port 8080. Allow long timeouts, for
+   large downloads.
+3. In Owlfiles, add a WebDAV connection with the proxy's URL (https) and
+   the login.
 
 ## Sonarr, Radarr and Prowlarr
 

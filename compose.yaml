@@ -388,6 +388,47 @@ services:
     # No published port: HA reaches Piper through the assistant's router
     # (assistant/voice.py), which uses this project's network.
 
+  # --- Files -----------------------------------------------------------------
+  # WebDAV access to the archive shared folder, read-only, for file apps on
+  # the phones (Owlfiles). rclone refuses writes, and the mount is read-only
+  # too. The login is the webdav item in 1Password.
+  webdav:
+    image: rclone/rclone:1.76.0@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466
+    container_name: webdav
+    user: "${NAS_UID:?}:${NAS_GID:?}"
+    # administrators: the archive shared folder's ACL gives access to this
+    # group, not to the user.
+    group_add:
+      - "101"
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      RCLONE_USER: ${WEBDAV_USERNAME:?}
+      RCLONE_PASS: ${WEBDAV_PASSWORD:?}
+    # Hide Synology's thumbnails, recycle bin and macOS's folder files.
+    command:
+      - serve
+      - webdav
+      - /data
+      - --addr=:8080
+      - --read-only
+      - --exclude=@eaDir/**
+      - --exclude=#recycle/**
+      - --exclude=.DS_Store
+    ports:
+      - 8080:8080 # WebDAV (http)
+    volumes:
+      - type: bind
+        source: ${NAS_ARCHIVE_DIR:?}
+        target: /data
+        read_only: true
+        bind:
+          create_host_path: false
+
   # --- Backup ----------------------------------------------------------------
   # Offsite backup to a Hetzner Storage Box: restic, scheduled by resticprofile
   # in the container's crond. backup/profiles.yaml says what, when and for how
