@@ -46,9 +46,8 @@ can't cross shared folders.
 
 `archive` holds one folder per kind of file:
 
-- `memories/`: photos and videos only. `photoLibrary/` is Immich's (see
-  Immich below). `photoArchive/<year>/<MM>-<mes>/`, `vhs/`, and the
-  `<name>PhotoReel/` folders hold what Immich hasn't imported yet.
+- `memories/`: photos and videos only, in `photoLibrary/`, which is
+  Immich's (see Immich below).
 - `documents/`: important documentation.
 - `code/`: old code repositories. Each keeps its git name.
 
@@ -101,7 +100,9 @@ iOS), on one shared account. Its login is in 1Password.
   filed by the storage template in `immich/config.yaml`:
   `2025/06-June/PXL_20250601_101500000.jpg`. Immich owns this tree: never
   move, rename or delete files in it by hand. Do it in Immich, which moves
-  the file when a date changes.
+  the file when a date changes. A file whose metadata Immich can't read
+  stays in `photoLibrary/upload/`. Open it in Immich and run *Refresh
+  metadata* to file it.
 - **Hidden photos:** *Archive* (or the PIN-protected *Locked Folder*) hides
   a photo from the timeline. The file stays in the library.
 - **Settings** are in `immich/config.yaml`, which locks Immich's admin
@@ -132,10 +133,12 @@ iOS), on one shared account. Its login is in 1Password.
    is the admin. Save its login in the `immich` item.
 4. In *Administration → Users*, set the account's storage label to
    `family`.
-5. Add Immich to the reverse proxy, port 2283. Allow large request bodies
+5. Add Immich to the reverse proxy, port 2283. Turn on WebSocket support,
+   or the web UI shows "server offline". Allow large request bodies
    (videos are several GB) and long timeouts.
 6. On each phone, install the Immich app, log in with the proxy's URL, and
-   turn on backup for the camera folder.
+   turn on backup for the camera folder. Set the app's battery use to
+   *Unrestricted*, or Android stops the background backup.
 
 ## Sonarr, Radarr and Prowlarr
 
