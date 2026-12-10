@@ -2,13 +2,18 @@
 """Make the router match config/dhcp-reservations.txt.
 
 Run it through scripts/router-sync.sh, which loads ROUTER_URL,
-ROUTER_USERNAME and ROUTER_PASSWORD. It drives the web interface of the
-Digi ZTE F8748 and syncs two of its lists:
+ROUTER_USERNAME, ROUTER_PASSWORD, ROUTER_DNS_IPV4 and ROUTER_DNS_IPV6. It
+drives the web interface of the Digi ZTE F8748 and syncs two of its lists:
 
   - the DHCP reservations: Red local > LAN > IPv4 > Restricción de DHCP;
   - the internet blocks of the devices marked "lan": Internet > Seguridad >
     Controles Parentales, a rule with "Acceso a internet prohibido" all day.
     The block stops internet traffic only. The LAN still reaches the device.
+
+It also sets the DNS servers that the router's DHCP servers hand out:
+ROUTER_DNS_IPV4 (two servers) and ROUTER_DNS_IPV6 (up to three), both
+comma-separated. The router's own resolver forwards to Digi's, which
+answers 127.0.0.1 for torrent indexers.
 
   router-sync.py                  show the differences and change nothing
   router-sync.py --apply          add the missing entries, fix wrong ones
@@ -19,11 +24,13 @@ router holds at most 10 reservations. Needs only the Python standard
 library and the openssl command.
 """
 
+import base64
 import hashlib
 import html
 import http.cookiejar
 import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -38,6 +45,22 @@ FILE = Path(__file__).resolve().parent.parent / "config" / "dhcp-reservations.tx
 def encode(value):
     """Encode a value as the page's encodeURIComponent does."""
     return urllib.parse.quote(str(value), safe="-_.!~*'()")
+
+
+def run(args, data):
+    return subprocess.run(args, input=data, capture_output=True, check=True).stdout
+
+
+def aes(value, key, iv, decrypt=False):
+    """The page's encodeParaValue and decodeParaValue: AES-256-CBC with zero
+    padding, keyed by the SHA-256 of key and of iv."""
+    args = ["openssl", "enc", "-aes-256-cbc", "-nopad",
+            "-K", hashlib.sha256(key.encode()).hexdigest(),
+            "-iv", hashlib.sha256(iv.encode()).hexdigest()[:32]]
+    if decrypt:
+        return run(args + ["-d"], base64.b64decode(value)).rstrip(b"\0").decode()
+    raw = value.encode()
+    return base64.b64encode(run(args, raw + b"\0" * (-len(raw) % 16))).decode()
 
 
 def instances(xml):
@@ -89,14 +112,26 @@ class Router:
         self.post("/?_type=loginData&_tag=logout_entry",
                   f"IF_LogOff=1&_sessionTOKEN={encode(self.token)}")
 
+    @property
+    def host(self):
+        return urllib.parse.urlparse(self.url).hostname
+
     def read(self, page):
-        """Open the page's view, keep its session token, and read its list."""
+        """Open the page's view, keep its session token, and read its list.
+
+        The router encrypts the values its <encode> element names, with the
+        session token as key: decrypt them.
+        """
         view = self.get(page.view)
         token = re.search(r'_sessionTmpToken = "((?:\\x[0-9a-fA-F]{2})+)"', view)
         if not token:
             sys.exit("router: no session token on the page (login expired?)")
         self.token = bytes.fromhex(token.group(1).replace("\\x", "")).decode()
-        return instances(self.check(self.get(page.data)))
+        xml = self.check(self.get(page.data))
+        encoded = ",".join(re.findall(r"<encode>(.*?)</encode>", xml)).split(",")
+        return [{k: aes(v, self.token, self.token[::-1], decrypt=True)
+                 if k in encoded and v else v for k, v in inst.items()}
+                for inst in instances(xml)]
 
     @staticmethod
     def check(xml):
@@ -110,23 +145,31 @@ class Router:
 
         action is Apply (inst_id -1 adds an entry) or Delete.
         """
-        fields = [("IF_ACTION", action)] + page.fields(inst_id, entry)
+        self.submit(page.data, [("IF_ACTION", action)] + page.fields(inst_id, entry))
+
+    def submit(self, path, fields, encoded=()):
+        """Post a form as the page does.
+
+        The page encrypts the fields it read encrypted, with a new key, and
+        sends that key encrypted with the router's public key.
+        """
+        if encoded:
+            key, iv = ("".join(random.choices("0123456789", k=16)) for _ in range(2))
+            fields = [(k, aes(v, key, iv) if k in encoded else v) for k, v in fields]
+            fields.append(("encode", self.rsa(f"{key}+{iv}")))
         body = "&".join(f"{k}={encode(v)}" for k, v in fields)
         body += f"&_sessionTOKEN={self.token}"
-        self.check(self.post(page.data, body, {"Check": self.signature(body)}))
-
-    def signature(self, body):
-        """The page's integrity check: RSA of the body's SHA-256, in base64."""
         digest = hashlib.sha256(body.encode()).hexdigest()
+        self.check(self.post(path, body, {"Check": self.rsa(digest)}))
+
+    def rsa(self, text):
+        """The page's asyEncode: RSA with the router's public key, in base64."""
         with tempfile.NamedTemporaryFile("w", suffix=".pem") as pem:
             pem.write(self.pubkey)
             pem.flush()
-            out = subprocess.run(
-                ["openssl", "pkeyutl", "-encrypt", "-pubin", "-inkey", pem.name,
-                 "-pkeyopt", "rsa_padding_mode:pkcs1"],
-                input=digest.encode(), capture_output=True, check=True).stdout
-        return subprocess.run(["base64", "-w0"], input=out, capture_output=True,
-                              check=True).stdout.decode()
+            out = run(["openssl", "pkeyutl", "-encrypt", "-pubin", "-inkey", pem.name,
+                       "-pkeyopt", "rsa_padding_mode:pkcs1"], text.encode())
+        return base64.b64encode(out).decode()
 
 
 class Reservations:
@@ -171,6 +214,95 @@ class InternetBlocks:
                 + [(f"sub_ChildId{i}", p) for i, p in enumerate(mac.split(":"))]
                 + [(k, e[k]) for k in ("StartHour", "StartMin", "EndHour", "EndMin", "FilterMode")]
                 + [("Btn_cancel_ParentCtrl", ""), ("Btn_apply_ParentCtrl", "")])
+
+
+def ip_parts(name, addr):
+    return [(f"sub_{name}{i}", p) for i, p in enumerate(addr.split("."))]
+
+
+class Ipv4Dns:
+    """Red local > LAN > IPv4 > Servidor DHCP: ISP DNS off, two servers."""
+    title = "DHCPv4 DNS"
+    view = "/?_type=menuView&_tag=lanMgrIpv4&Menu3Location=0"
+    data = "/?_type=menuData&_tag=Localnet_LanMgrIpv4_DHCPBasicCfg_lua.lua"
+    encoded = ("IPAddr", "MinAddress", "MaxAddress", "DNSServer1", "DNSServer2")
+
+    @staticmethod
+    def servers(config):
+        c = next(i for i in config if "DnsServerSource" in i)
+        return [c["DNSServer1"], c["DNSServer2"]] if c["DnsServerSource"] == "0" else ["ISP DNS"]
+
+    @staticmethod
+    def form(config, servers, host):
+        c = next(i for i in config if "DnsServerSource" in i)
+        dns1, dns2 = servers
+        return ([("IF_URL_HOST", host), ("_InstID", c["_InstID"]), ("IPAddr", c["IPAddr"]),
+                 ("SubMask", c["SubMask"]), ("SubnetMask", c["SubnetMask"]),
+                 ("MinAddress", c["MinAddress"]), ("MaxAddress", c["MaxAddress"]),
+                 ("IPRouters", ""), ("DNSServer1", dns1), ("DNSServer2", dns2),
+                 ("LeaseTime", c["LeaseTime"]), ("ServerEnable", c["ServerEnable"])]
+                + ip_parts("IPAddr", c["IPAddr"]) + ip_parts("SubMask", c["SubMask"])
+                + ip_parts("MinAddress", c["MinAddress"]) + ip_parts("MaxAddress", c["MaxAddress"])
+                + [("DnsServerSource", "0")] + ip_parts("DNSServer1", dns1)
+                + ip_parts("DNSServer2", dns2)
+                + [("DomainName", c["DomainName"]), ("Btn_cancel_DHCPBasicCfg", ""),
+                   ("Btn_apply_DHCPBasicCfg", "")])
+
+
+class Ipv6Dns:
+    """Red local > LAN > IPv6 > Servidor DHCPv6: manual DNS, up to three servers.
+
+    The router's RA sets the "other configuration" flag, so clients take
+    their DNS servers from DHCPv6.
+    """
+    title = "DHCPv6 DNS"
+    view = "/?_type=menuView&_tag=lanMgrIpv6&Menu3Location=0"
+    data = "/?_type=menuData&_tag=dhcp6s_dhcpserver_lua.lua"
+    encoded = ()
+
+    @staticmethod
+    def servers(config):
+        c = next(i for i in config if "ManualDNSEnable" in i)
+        if c["ManualDNSEnable"] != "1":
+            return ["Auto"]
+        return [c[f"DNSAddr{n}"] for n in (1, 2, 3) if c[f"DNSAddr{n}"]]
+
+    @staticmethod
+    def form(config, servers, host):
+        c = next(i for i in config if "ManualDNSEnable" in i)
+        dns = next(i for i in config if "Ipv6DnsOrigin" in i)
+        addrs = (servers + ["", "", ""])[:3]
+        manual = [("IANAManualPrefixes", c["IANAManualPrefixes"])] if c["IsPrefixAutoMode"] != "1" else []
+        return ([("_InstID", c["_InstID"]), ("_InstID_DNS", dns["_InstID"]), ("_InstID_POOL", ""),
+                 ("IANAEnable", c["IANAEnable"]), ("IsPrefixAutoMode", c["IsPrefixAutoMode"])]
+                + manual
+                + [("Enable", c["Enable"]), ("ManualDNSEnable", "1")]
+                + [(f"DNSAddr{n}", a) for n, a in enumerate(addrs, 1)]
+                + [("DnsRefreshTime", c["DnsRefreshTime"]),
+                   ("Btn_cancel_IPv6DHCPServer", ""), ("Btn_apply_IPv6DHCPServer", ""),
+                   ("Btn_PrefixUpd_IPv6DHCPServer", ""), ("Btn_SelfUpd_IPv6DHCPServer", "")])
+
+
+def sync_dns(router, page, servers, apply):
+    """Set the DNS servers of one DHCP server. Return whether they differed."""
+    config = router.read(page)
+    now = page.servers(config)
+    if now == servers:
+        return False
+    print(f"  fix {page.title}: {' '.join(now)} -> {' '.join(servers)}")
+    if apply:
+        router.submit(page.data, [("IF_ACTION", "Apply")]
+                      + page.form(config, servers, router.host), page.encoded)
+        if page.servers(router.read(page)) != servers:
+            sys.exit(f"router: the {page.title} change did not stick")
+    return True
+
+
+def dns_servers(name, low, high):
+    servers = [s for s in os.environ[name].split(",") if s]
+    if not low <= len(servers) <= high:
+        sys.exit(f"{name}: give {low} to {high} servers, comma-separated")
+    return servers
 
 
 def rows():
@@ -243,17 +375,20 @@ def main():
         sys.exit(__doc__)
     apply, prune = bool(args), "--prune" in args
     entries = rows()
+    dns = [(Ipv4Dns, dns_servers("ROUTER_DNS_IPV4", 2, 2)),
+           (Ipv6Dns, dns_servers("ROUTER_DNS_IPV6", 1, 3))]
     router = Router(os.environ["ROUTER_URL"])
     router.login(os.environ["ROUTER_USERNAME"], os.environ["ROUTER_PASSWORD"])
     try:
         results = [sync(router, page, page.wanted(entries), apply, prune)
                    for page in (Reservations, InternetBlocks)]
+        results += [(False, sync_dns(router, page, servers, apply)) for page, servers in dns]
     finally:
         router.logout()
     if not any(changed for _, changed in results):
-        print("the router matches config/dhcp-reservations.txt")
+        print("the router matches config/dhcp-reservations.txt and its DNS variables")
     elif apply:
-        print("applied: the router matches config/dhcp-reservations.txt")
+        print("applied: the router matches config/dhcp-reservations.txt and its DNS variables")
     else:
         print("dry run: run with --apply to make these changes")
     if any(conflict for conflict, _ in results):
