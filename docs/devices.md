@@ -143,6 +143,44 @@ they keep working.
 - The Amazon Echos at 192.168.1.5 and .7 are Matter controllers with their
   own fabrics. Don't pair the relays with Alexa: that adds a cloud path.
 
+## Blinds: Sonoff MINI-RBS (Matter) 🔧
+
+Sonoff MINI-RBS roller shutter switches (Matter over WiFi, ESP32), one per
+shutter motor, in the wall box of the shutter's switch. HA controls them
+locally over Matter, like the MINIR4M relays above. Pair them the same way,
+and remove Google's fabric afterwards. More blinds will follow.
+
+- 🔧 Living room blind 1 (`cover.living_room_blind_1`): Matter node 7 at
+  192.168.1.119 (MAC 20E7C8C510C4), paired 2026-12-10 with HA's fabric only.
+  It is in the living room's outer wall, next to the Christmas lights. Not
+  calibrated yet.
+  - Its WiFi signal read -69 dBm at pairing.
+
+Each blind gets these settings in HA:
+
+- Device name "<Room> blind <n>", in the room's area. Entity IDs follow the
+  name, for example `cover.living_room_blind_1`.
+- Show as *Shutter* (the entity's device class). Matter reports *Shade*.
+- Spanish aliases, such as "persiana del salón" and "persiana 1 del salón".
+  Keep the entity's own name in the list.
+- Exposed to Assist and Alexa.
+- Its firmware entity disabled, as for the relays.
+- An icon on the Lights and blinds tab's floor plan, on the wall of its
+  window, and a tile under *Blinds*.
+
+Calibrate each blind once, at the device:
+
+1. Hold the device's button for more than 10 s, until the LED breathes.
+2. Wait. The device runs the motor to both ends and measures the travel
+   time.
+3. In HA, open the blind to 100 %, then close it to 0 %. Check that 100 % is
+   fully open.
+
+Until it is calibrated, the blind reports 50 %, and position commands act
+like open and close. If the blind moves the wrong way, turn on its *Reverse
+motor direction* switch in HA. If the wall switch acts wrongly, press the
+button three times quickly to change the switch mode.
+
 ## Smart plugs: Tuya (`tuya_local`) 🔧
 
 Older Tuya smart plugs, paired in the Smart Life app. They keep their Tuya

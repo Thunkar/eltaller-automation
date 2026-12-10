@@ -98,7 +98,7 @@ views:
     - type: tile
       entity: sensor.model_3_battery_range
       name: Range
-- title: Lights
+- title: Lights and blinds
   path: lights
   icon: mdi:lightbulb-group
   type: sections
@@ -180,6 +180,17 @@ views:
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
+        entity: cover.living_room_blind_1
+        tap_action:
+          action: more-info
+        hold_action:
+          action: more-info
+        style:
+          left: 73.7%
+          top: 33.6%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
         entity: light.studio_ceiling_light
         tap_action:
           action: toggle
@@ -252,6 +263,18 @@ views:
       name: Studio fan
       tap_action:
         action: more-info
+      grid_options:
+        columns: 6
+  - type: grid
+    cards:
+    - type: heading
+      heading: Blinds
+    - type: tile
+      entity: cover.living_room_blind_1
+      name: Living room blind 1
+      features:
+      - type: cover-open-close
+      - type: cover-position
       grid_options:
         columns: 6
 - title: Heating
@@ -1678,14 +1701,11 @@ views:
       heading: Automations by the assistant
       icon: mdi:robot-outline
     - type: markdown
-      content: |-
-        {% set mine = states.automation | selectattr('attributes.id', 'defined')
-           | selectattr('attributes.id', 'match', 'assistant_') | list %}
-        {% for a in mine %}
-        - **{{ a.name }}** ({{ 'on' if a.state == 'on' else 'off' }}), last run {{ as_local(a.attributes.last_triggered).strftime('%d/%m %H:%M') if a.attributes.last_triggered else 'never' }}
-        {% else %}
-        None yet. Ask the assistant to automate something.
-        {% endfor %}
+      content: "{% set mine = states.automation | selectattr('attributes.id', 'defined')\n   | selectattr('attributes.id',\
+        \ 'match', 'assistant_') | list %}\n{% for a in mine %}\n- **{{ a.name }}** ({{ 'on' if a.state\
+        \ == 'on' else 'off' }}), last run {{ as_local(a.attributes.last_triggered).strftime('%d/%m %H:%M')\
+        \ if a.attributes.last_triggered else 'never' }}\n{% else %}\nNone yet. Ask the assistant to automate\
+        \ something.\n{% endfor %}"
       grid_options:
         columns: 12
     - type: heading
