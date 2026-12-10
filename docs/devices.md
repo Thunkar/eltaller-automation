@@ -165,8 +165,10 @@ Each blind gets these settings in HA:
   Keep the entity's own name in the list.
 - Exposed to Assist and Alexa.
 - Its firmware entity disabled, as for the relays.
-- An icon on the Lights and blinds tab's floor plan, on the wall of its
-  window, and a tile under *Blinds*.
+- The icon `mdi:roller-shade-closed`, set in the entity's settings.
+- On the Lights and blinds tab: an icon on the floor plan, just outside the
+  wall of its window and rotated so the roller touches the wall, and a tile
+  under *Blinds*.
 
 Calibrate each blind once, at the device:
 
