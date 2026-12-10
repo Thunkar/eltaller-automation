@@ -7,7 +7,7 @@ everything else. Speech is turned into text and back on the NAS.
 ## How a request flows
 
 1. A person writes or speaks to Assist in the HA app. The `stt` container
-   turns speech into text (see "Voice"). The pipeline *Home Assistant* is
+   turns speech into text (see "Voice"). The pipeline *Español* is
    in Spanish, and the pipeline *English* is in English.
 2. HA tries its own sentences first ("prefer handling commands locally").
    "Apaga las luces del salón" never leaves the NAS.
@@ -212,6 +212,8 @@ it.
 To set it up:
 
 1. In HA, go to *Settings → Home Assistant Cloud* and sign in.
+   HA then adds a voice pipeline *Home Assistant Cloud*. Delete it in
+   *Settings → Voice assistants*, because nothing uses it.
 2. Turn off *Remote control*.
 3. In *Settings → Voice assistants → Alexa*, turn off *Expose new
    entities*.
@@ -313,8 +315,9 @@ update the integration, copy a newer release over it, and keep the pin.
     Add integration → Wyoming Protocol*, host `127.0.0.1`, port `10300`
     (speech-to-text), then port `10201` (text-to-speech, through the
     router).
-13. Edit the pipeline *Home Assistant*: speech-to-text `faster-whisper`
-    in Spanish, text-to-speech `piper` in Spanish with the voice `davefx`.
+13. Edit the pipeline *Home Assistant* and rename it *Español*:
+    speech-to-text `faster-whisper` in Spanish, text-to-speech `piper` in
+    Spanish with the voice `davefx`.
 14. Add a pipeline *English*: language English, conversation agent
     `Claude`, *Prefer handling commands locally* on, speech-to-text
     `faster-whisper`, text-to-speech `piper` with the voice `lessac`.
