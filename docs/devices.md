@@ -143,17 +143,18 @@ they keep working.
 - The Amazon Echos at 192.168.1.5 and .7 are Matter controllers with their
   own fabrics. Don't pair the relays with Alexa: that adds a cloud path.
 
-## Blinds: Sonoff MINI-RBS (Matter) 🔧
+## Blinds: Sonoff MINI-RBS (Matter) ✅
 
 Sonoff MINI-RBS roller shutter switches (Matter over WiFi, ESP32), one per
 shutter motor, in the wall box of the shutter's switch. HA controls them
 locally over Matter, like the MINIR4M relays above. Pair them the same way,
 and remove Google's fabric afterwards. More blinds will follow.
 
-- 🔧 Living room blind 1 (`cover.living_room_blind_1`): Matter node 7 at
+- ✅ Living room blind 1 (`cover.living_room_blind_1`): Matter node 7 at
   192.168.1.119 (MAC 20E7C8C510C4), paired 2026-12-10 with HA's fabric only.
   It is in the living room's outer wall, next to the Christmas lights.
-  Calibrated 2026-12-10. Its *Reverse motor direction* switch stays off.
+  Rewired and calibrated 2026-12-10. Its *Reverse motor direction* switch
+  stays off.
   - Its WiFi signal read -69 dBm at pairing.
 
 Each blind gets these settings in HA:
@@ -180,18 +181,20 @@ Calibrate each blind once, at the device:
    fully open.
 
 Until it is calibrated, the blind reports 50 %, and its position is only a
-guess. Judge the direction only after calibration: before it, HA can show
-"open" for a closed blind even when the wiring is right. The first blind
-was right. Its *Reverse motor direction* switch, turned on before the
-calibration, made Close raise the blind.
+guess.
 
-If a calibrated blind moves the wrong way, turn on *Reverse motor
-direction*, then calibrate again. The switch flips the motor, but not the
-position that the device keeps.
+The wiring sets the direction. The *Reverse motor direction* switch that
+Matter exposes has no effect on the motor: on the first blind, Close
+raised it with the switch on and with it off. If Close raises a blind, the
+motor and the wall switch are crossed against the device's up and down:
 
-If HA's position and the blind disagree, send the blind to an end it is
-already at. The motor stops at its limit, and the device then counts the
-blind as at that end.
+1. Switch off the breaker.
+2. Swap the motor wires on L out1 and L out2.
+3. Swap the wall switch wires on S1 and S2. Skip this step if the wall
+   switch already moved the blind the wrong way.
+4. Switch the power on, and calibrate again.
+
+The first blind needed both swaps.
 
 If the wall switch acts wrongly, press the button three times quickly to
 change the switch mode.
