@@ -164,7 +164,7 @@ views:
         hold_action:
           action: more-info
         style:
-          left: 67.6%
+          left: 64.5%
           top: 23.1%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
@@ -175,7 +175,7 @@ views:
         hold_action:
           action: more-info
         style:
-          left: 67.1%
+          left: 64.5%
           top: 41.3%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)

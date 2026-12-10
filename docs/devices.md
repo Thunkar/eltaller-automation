@@ -152,8 +152,8 @@ and remove Google's fabric afterwards. More blinds will follow.
 
 - 🔧 Living room blind 1 (`cover.living_room_blind_1`): Matter node 7 at
   192.168.1.119 (MAC 20E7C8C510C4), paired 2026-12-10 with HA's fabric only.
-  It is in the living room's outer wall, next to the Christmas lights. Not
-  calibrated yet.
+  It is in the living room's outer wall, next to the Christmas lights.
+  Calibrated 2026-12-10. Its *Reverse motor direction* switch stays off.
   - Its WiFi signal read -69 dBm at pairing.
 
 Each blind gets these settings in HA:
@@ -179,10 +179,22 @@ Calibrate each blind once, at the device:
 3. In HA, open the blind to 100 %, then close it to 0 %. Check that 100 % is
    fully open.
 
-Until it is calibrated, the blind reports 50 %, and position commands act
-like open and close. If the blind moves the wrong way, turn on its *Reverse
-motor direction* switch in HA. If the wall switch acts wrongly, press the
-button three times quickly to change the switch mode.
+Until it is calibrated, the blind reports 50 %, and its position is only a
+guess. Judge the direction only after calibration: before it, HA can show
+"open" for a closed blind even when the wiring is right. The first blind
+was right. Its *Reverse motor direction* switch, turned on before the
+calibration, made Close raise the blind.
+
+If a calibrated blind moves the wrong way, turn on *Reverse motor
+direction*, then calibrate again. The switch flips the motor, but not the
+position that the device keeps.
+
+If HA's position and the blind disagree, send the blind to an end it is
+already at. The motor stops at its limit, and the device then counts the
+blind as at that end.
+
+If the wall switch acts wrongly, press the button three times quickly to
+change the switch mode.
 
 ## Smart plugs: Tuya (`tuya_local`) 🔧
 
