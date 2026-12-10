@@ -179,18 +179,23 @@ views:
           top: 41.3%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
-      - type: state-icon
+      - type: image
         entity: cover.living_room_blind_1
+        image: /local/floorplan/blind-vertical-open.svg?v=1
+        state_image:
+          closed: /local/floorplan/blind-vertical-closed.svg?v=1
+        state_filter:
+          opening: opacity(0.6)
+          closing: opacity(0.6)
+          unavailable: grayscale(1) opacity(0.4)
         tap_action:
           action: more-info
         hold_action:
           action: more-info
         style:
-          left: 78.5%
-          top: 41.3%
-          transform: translate(-50%, -50%) rotate(-90deg)
-          --mdc-icon-size: 36px
-          --state-icon-color: var(--disabled-text-color)
+          left: 73.7%
+          top: 38.5%
+          width: 3.1%
       - type: state-icon
         entity: light.studio_ceiling_light
         tap_action:
