@@ -148,6 +148,13 @@ per device. The file also says which devices may reach the internet.
 `scripts/router-sync.sh --apply --prune` makes the router match the file,
 also after a router reset. The router holds at most 10 reservations.
 
+The router's DHCP servers hand out Cloudflare's DNS servers: 1.1.1.1 and
+1.0.0.1 over IPv4, 2606:4700:4700::1111 and ::1001 over DHCPv6. The router's
+own resolver forwards to Digi, which answers `127.0.0.1` for torrent
+indexers. router-sync.sh doesn't set them. After a router reset, set them in
+*Red local > LAN > IPv4 > Servidor DHCP* (ISP DNS off) and
+*Red local > LAN > IPv6 > Servidor DHCPv6* (DNS manual).
+
 Each script loads both through `scripts/lib/env.sh`. It runs the script
 under `op run`, and the 1Password app asks for approval. Templates in
 `config/templates/` describe each file a service needs. The deploy renders

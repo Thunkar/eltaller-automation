@@ -203,8 +203,8 @@ the library. Prowlarr holds the indexers and pushes them to both.
 - Their logins are the `sonarr`, `radarr` and `prowlarr` items in
   1Password.
 - The NAS must use public DNS servers (*Control Panel → Network → General*:
-  8.8.8.8 and 8.8.4.4). The ISP's resolver, and the router's, answer
-  `127.0.0.1` for torrent indexers. Containers use the NAS's servers.
+  1.1.1.1 and 1.0.0.1, Cloudflare). The ISP's resolver, and the router's,
+  answer `127.0.0.1` for torrent indexers. Containers use the NAS's servers.
 - FlareSolverr passes Cloudflare's browser check for indexers behind it,
   such as 1337x. In Prowlarr, add it under *Settings → Indexers* as a
   FlareSolverr proxy at `http://flaresolverr:8191`, with the tag
