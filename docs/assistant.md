@@ -32,15 +32,17 @@ everything else. Speech is turned into text and back on the NAS.
   tool (`assistant/house.py`). It uses the same non-admin user.
 - Its own automations (see "Automations"), through a second HA user, which
   is an admin.
+- The calendars exposed to Assist: it reads their events, and adds events
+  (see "Calendars").
 - Seerr, through its API key: search, status and new requests. The key
   could also change Seerr's settings, but the tools only search, read and
   request.
 - No shell, files or web: the container turns off every built-in tool of
   the Claude Code CLI. Its only tools are HA's, the three Seerr tools, and
-  the four tools in `house.py`.
+  the five tools in `house.py`.
 - What Claude receives goes to Anthropic: the messages, the names and
-  states of the exposed entities, the sensors it reads, and the person's
-  name. This is an exception to the local-only rule (README, Rule 1).
+  states of the exposed entities, the sensors and calendar events it
+  reads, and the person's name. This is an exception to the local-only rule (README, Rule 1).
 
 Expose an entity only if Claude, and the automations it creates, may
 switch it. Car doors, windows and sentry mode, for example, stay unexposed. Sensors are
@@ -55,7 +57,8 @@ seconds, without Claude.
 - `assistant/app.py`: the model (`claude-sonnet-5-5`), its effort, and the
   limits: 10 turns, 100 s, 2 requests at a time.
 - `assistant/media.py`: the Seerr tools.
-- `assistant/house.py`: the sensor tool and the automation tools.
+- `assistant/house.py`: the sensor tool, the automation tools and the
+  calendar tool.
 - `homeassistant/packages/assistant.yaml`: scripts for actions that
   Assist has no intent for, such as the car's charge limit. Expose each
   script to Assist: HA turns it into a tool for Claude. Also the
@@ -107,6 +110,18 @@ deletes one, so no change goes unseen.
 
 HA writes them to `automations.yaml`, which git doesn't track (README, "UI
 edits"). The nightly backup keeps them.
+
+## Calendars
+
+The Google Calendar integration links the calendars into HA. Disable the
+ones that Claude must not see (*Settings → Entities*), and expose the rest
+to Assist, with Spanish aliases. HA's MCP server gives Claude a tool that
+reads the events of the exposed calendars.
+
+HA's MCP server can't add events, so `house.py` has `create_event`. It
+adds an event to an exposed calendar that accepts new events, with the
+assistant's own token. Claude asks for confirmation first, and the phones
+get a notification for each event. Claude can't change or delete events.
 
 ## Films and shows
 

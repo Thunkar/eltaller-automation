@@ -59,6 +59,15 @@ Assistant.
 - To change an automation, list yours, then create it again with
   replace_id.
 
+## Calendars
+
+- Read events with Home Assistant's calendar tool. Add events with
+  create_event. You can't change or delete events.
+- Before you add one, say in one sentence, in the language of the person's
+  message, what the event is, when, and in which calendar. Then ask for
+  confirmation. Act only after a clear yes.
+- If it isn't clear which calendar, ask.
+
 ## Films and shows
 
 - The house watches films and shows in Jellyfin. The media tools search

@@ -1,5 +1,5 @@
-"""Claude's own tools for Home Assistant: read any sensor, and manage the
-automations that Claude creates.
+"""Claude's own tools for Home Assistant: read any sensor, manage the
+automations that Claude creates, and add calendar events.
 
 HA's MCP server for Assist reaches only the exposed entities. find_sensors
 reads every sensor and binary sensor, with the assistant's own token, which
@@ -13,13 +13,17 @@ the phones. Triggers and conditions may read any entity, but may not make
 the automation loop. Each automation's id is "assistant_" and 12 hex digits,
 and the tools list, replace and delete only those. The phones get a
 notification each time Claude creates, replaces or deletes one.
+
+create_event adds an event to a calendar exposed to Assist, with the
+assistant's own token. HA's MCP server already reads calendars, but can't
+add events. The phones get a notification for each event too.
 """
 
 import json
 import os
 import re
 import uuid
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -128,6 +132,11 @@ class HA:
         except (HAError, aiohttp.ClientError, TimeoutError) as e:
             return f" The phones could not be notified: {e}."
         return ""
+
+    def local(self, iso: str) -> datetime:
+        """A date and time, in the house's time zone unless it says otherwise."""
+        t = datetime.fromisoformat(iso)
+        return t.replace(tzinfo=self.tz) if t.tzinfo is None else t.astimezone(self.tz)
 
     def when(self, iso: str) -> str:
         return f"{datetime.fromisoformat(iso).astimezone(self.tz):%Y-%m-%d %H:%M}"
@@ -369,7 +378,69 @@ def build_server(ha: HA):
         note = await ha.tell_phones(phones, f"He borrado la automatización «{alias}».")
         return text(f"Deleted automation {args['id']}.{note}")
 
+    @tool(
+        "create_event",
+        "Add an event to a calendar exposed to you. For a timed event, give start "
+        "and end as local date and time, YYYY-MM-DDTHH:MM; without an end, it lasts "
+        "an hour. For an all-day event, give dates, YYYY-MM-DD; the end is the last "
+        "day, and without one it lasts a day. The phones are told. Confirm with the "
+        "person first.",
+        {
+            "type": "object",
+            "properties": {
+                "calendar": {"type": "string", "description": "The calendar's entity id"},
+                "summary": {"type": "string", "description": "The event's title"},
+                "start": {"type": "string"},
+                "end": {"type": "string"},
+                "description": {"type": "string"},
+                "location": {"type": "string"},
+                "requested_by": {"type": "string", "description": "The name of the person who asked"},
+            },
+            "required": ["calendar", "summary", "start", "requested_by"],
+        },
+    )
+    async def create_event(args: dict) -> dict:
+        calendar = args["calendar"]
+        all_day = len(args["start"]) == 10
+        try:
+            if all_day:
+                start = date.fromisoformat(args["start"])
+                last = date.fromisoformat(args["end"]) if args.get("end") else start
+                if last < start:
+                    return text("The end is before the start.", error=True)
+                # HA's end date is exclusive: the day after the last day.
+                times = {"start_date": start.isoformat(), "end_date": (last + timedelta(days=1)).isoformat()}
+                when = f"{start:%d/%m}" + (f" al {last:%d/%m}" if last > start else "")
+            else:
+                start = ha.local(args["start"])
+                end = ha.local(args["end"]) if args.get("end") else start + timedelta(hours=1)
+                if end <= start:
+                    return text("The end is not after the start.", error=True)
+                times = {"start_date_time": start.isoformat(), "end_date_time": end.isoformat()}
+                when = f"{start:%d/%m %H:%M}"
+        except ValueError as e:
+            return text(f"Invalid date: {e}", error=True)
+        extra = {k: args[k] for k in ("description", "location") if args.get(k)}
+        try:
+            exposed, phones = await ha.targets()
+            state = next((s for s in await ha.states() if s["entity_id"] == calendar), None)
+            if not calendar.startswith("calendar.") or calendar not in exposed or state is None:
+                return text(f"{calendar} is not a calendar exposed to you.", error=True)
+            if not int(state["attributes"].get("supported_features") or 0) & 1:  # CREATE_EVENT
+                return text(f"{calendar} is read-only.", error=True)
+            await ha.call(
+                "POST", "/api/services/calendar/create_event",
+                json={"entity_id": calendar, "summary": args["summary"], **times, **extra},
+            )
+        except (HAError, aiohttp.ClientError, TimeoutError) as e:
+            return text(f"Home Assistant refused it: {e}", error=True)
+        name = state["attributes"].get("friendly_name", calendar)
+        note = await ha.tell_phones(
+            phones, f"He añadido «{args['summary']}» al calendario {name}, el {when}, para {args['requested_by']}."
+        )
+        return text(f"Added to {name}.{note}")
+
     return create_sdk_mcp_server(
         name="house",
-        tools=[find_sensors, list_automations, create_automation, delete_automation],
+        tools=[find_sensors, list_automations, create_automation, delete_automation, create_event],
     )
