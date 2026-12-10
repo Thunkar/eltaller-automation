@@ -39,7 +39,7 @@ everything else. Speech is turned into text and back on the NAS.
   request.
 - No shell, files or web: the container turns off every built-in tool of
   the Claude Code CLI. Its only tools are HA's, the three Seerr tools, and
-  the five tools in `house.py`.
+  the six tools in `house.py`.
 - What Claude receives goes to Anthropic: the messages, the names and
   states of the exposed entities, the sensors and calendar events it
   reads, and the person's name. This is an exception to the local-only rule (README, Rule 1).
@@ -58,7 +58,7 @@ seconds, without Claude.
   limits: 10 turns, 100 s, 2 requests at a time.
 - `assistant/media.py`: the Seerr tools.
 - `assistant/house.py`: the sensor tool, the automation tools and the
-  calendar tool.
+  calendar tools.
 - `homeassistant/packages/assistant.yaml`: scripts for actions that
   Assist has no intent for, such as the car's charge limit. Expose each
   script to Assist: HA turns it into a tool for Claude. Also the
@@ -116,11 +116,12 @@ edits"). The nightly backup keeps them.
 The Google Calendar integration links the calendars into HA. Disable the
 ones that Claude must not see (*Settings → Entities*), and expose the rest
 to Assist, with Spanish aliases. HA's MCP server gives Claude a tool that
-reads the events of the exposed calendars.
+reads the events of the exposed calendars, for today or the coming week.
 
-HA's MCP server can't add events, so `house.py` has `create_event`. It
-adds an event to an exposed calendar that accepts new events, with the
-assistant's own token. Claude asks for confirmation first, and the phones
+HA's MCP server can't read further ahead or add events, so `house.py` has
+two more tools, which use the assistant's own token. `find_events` reads the
+exposed calendars over any range up to a year, and can search by words.
+`create_event` adds an event to an exposed calendar that accepts new events. Claude asks for confirmation first, and the phones
 get a notification for each event. Claude can't change or delete events.
 
 ## Films and shows

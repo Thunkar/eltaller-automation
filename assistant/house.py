@@ -14,9 +14,10 @@ the automation loop. Each automation's id is "assistant_" and 12 hex digits,
 and the tools list, replace and delete only those. The phones get a
 notification each time Claude creates, replaces or deletes one.
 
-create_event adds an event to a calendar exposed to Assist, with the
-assistant's own token. HA's MCP server already reads calendars, but can't
-add events. The phones get a notification for each event too.
+HA's MCP server reads the exposed calendars, but only for today or the
+coming week, and can't add events. find_events reads the exposed calendars
+over any range up to a year, and create_event adds an event to one. Both use
+the assistant's own token. The phones get a notification for each event.
 """
 
 import json
@@ -62,6 +63,8 @@ TARGET_KEYS = {"entity_id", "device_id", "area_id", "floor_id", "label_id"}
 # Notification messages that the HA phone app runs as commands.
 PHONE_COMMANDS = {"tts", "clear_notification", "remove_channel", "request_location_update"}
 MIN_PERIOD_MIN = 15  # the most often a time_pattern trigger may fire
+MAX_EVENT_DAYS = 366  # the longest range find_events reads
+MAX_EVENTS = 100
 
 
 class HAError(Exception):
@@ -379,6 +382,71 @@ def build_server(ha: HA):
         return text(f"Deleted automation {args['id']}.{note}")
 
     @tool(
+        "find_events",
+        "Read events from the calendars exposed to you, over any range up to a "
+        "year: dates YYYY-MM-DD, the end included. Give a calendar's entity id, or "
+        "none for all of them, and words to keep only events whose title, "
+        "description or place has all of them.",
+        {
+            "type": "object",
+            "properties": {
+                "start": {"type": "string"},
+                "end": {"type": "string"},
+                "calendar": {"type": "string"},
+                "words": {"type": "string"},
+            },
+            "required": ["start", "end"],
+        },
+    )
+    async def find_events(args: dict) -> dict:
+        try:
+            first, last = date.fromisoformat(args["start"]), date.fromisoformat(args["end"])
+        except ValueError as e:
+            return text(f"Invalid date: {e}", error=True)
+        if not 0 <= (last - first).days < MAX_EVENT_DAYS:
+            return text(f"The range must run forward and be at most {MAX_EVENT_DAYS} days.", error=True)
+        words = (args.get("words") or "").lower().split()
+        try:
+            exposed, _ = await ha.targets()
+            calendars = sorted(e for e in exposed if e.startswith("calendar."))
+            if args.get("calendar"):
+                if args["calendar"] not in calendars:
+                    return text(f"{args['calendar']} is not a calendar exposed to you.", error=True)
+                calendars = [args["calendar"]]
+            names = {s["entity_id"]: s["attributes"].get("friendly_name", s["entity_id"]) for s in await ha.states()}
+            window = {
+                "start": datetime.combine(first, datetime.min.time(), ha.tz).isoformat(),
+                "end": datetime.combine(last + timedelta(days=1), datetime.min.time(), ha.tz).isoformat(),
+            }
+            events = []
+            for c in calendars:
+                for e in await ha.call("GET", f"/api/calendars/{c}", params=window):
+                    found = " ".join(str(e.get(k) or "") for k in ("summary", "description", "location")).lower()
+                    if all(w in found for w in words):
+                        events.append((c, e))
+        except (HAError, aiohttp.ClientError, TimeoutError) as e:
+            return text(f"Home Assistant failed: {e}", error=True)
+
+        def when(t: dict) -> str:
+            return t["date"] if "date" in t else f"{ha.local(t['dateTime']):%Y-%m-%d %H:%M}"
+
+        events.sort(key=lambda ce: when(ce[1]["start"]))
+        lines = []
+        for c, e in events[:MAX_EVENTS]:
+            # An all-day event's end date is the day after its last day.
+            end = (
+                (date.fromisoformat(e["end"]["date"]) - timedelta(days=1)).isoformat()
+                if "date" in e["end"] else when(e["end"])
+            )
+            extra = "".join(
+                f" | {k}: {str(e[k])[:200]}" for k in ("location", "description") if e.get(k)
+            )
+            lines.append(f"{names.get(c, c)} | {when(e['start'])} to {end} | {e.get('summary', '')}{extra}")
+        if len(events) > MAX_EVENTS:
+            lines.append(f"…and {len(events) - MAX_EVENTS} more. Narrow the range or the words.")
+        return text("\n".join(lines) or "No events.")
+
+    @tool(
         "create_event",
         "Add an event to a calendar exposed to you. For a timed event, give start "
         "and end as local date and time, YYYY-MM-DDTHH:MM; without an end, it lasts "
@@ -442,5 +510,7 @@ def build_server(ha: HA):
 
     return create_sdk_mcp_server(
         name="house",
-        tools=[find_sensors, list_automations, create_automation, delete_automation, create_event],
+        tools=[
+            find_sensors, list_automations, create_automation, delete_automation, find_events, create_event,
+        ],
     )
