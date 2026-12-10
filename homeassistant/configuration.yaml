@@ -30,6 +30,10 @@ homeassistant:
 #   docker run --rm --entrypoint cat <image> \
 #     /usr/src/homeassistant/homeassistant/components/default_config/manifest.json
 assist_pipeline:
+  # Temporary, since 2026-12-10: saves the audio of each spoken request, to
+  # compare speech-to-text models on real voices. After the comparison,
+  # remove this and delete the folder on the NAS (docs/assistant.md, Voice).
+  debug_recording_dir: /config/assist_recordings
 backup:
 config:
 conversation:

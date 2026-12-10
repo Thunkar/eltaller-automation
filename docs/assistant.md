@@ -180,6 +180,12 @@ whole pipeline, measured from the end of a clip with 1 s of silence:
 - A command that HA handles itself starts speaking after 1.9 s.
 - A request that Claude handles starts speaking after about 6.4 s.
 
+Since 2026-12-10, HA saves the audio of each spoken request in
+`assist_recordings/` in its config folder, one folder per request. This is
+temporary: the clips will compare Kroko, Parakeet and Nemotron on real
+voices. After the comparison, remove `debug_recording_dir` from
+`configuration.yaml` and delete the folder.
+
 Piper takes about 1.5–2.5 s for the first sentence of a reply. Of the
 Spanish voices, `davefx` was the fastest at good quality. Change a voice in
 *Settings → Voice assistants*, on the pipeline.
