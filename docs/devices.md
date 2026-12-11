@@ -201,6 +201,10 @@ Calibrate each blind once, at the device:
 Until it is calibrated, the blind reports 50 %, and its position is only a
 guess.
 
+HA cannot calibrate a blind remotely. The device accepts Matter's
+calibration mode (Mode attribute bit 1), but then only rejects commands and
+runs nothing. This was tested on blind 4 on 2026-12-11.
+
 The wiring sets the direction. The *Reverse motor direction* switch that
 Matter exposes has no effect on the motor: on the first blind, Close
 raised it with the switch on and with it off. If Close raises a blind, the
