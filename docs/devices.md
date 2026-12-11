@@ -158,9 +158,7 @@ and remove Google's fabric afterwards. More blinds will follow.
   - Its WiFi signal read -69 dBm at pairing.
 - 🔧 Living room blind 2 (`cover.living_room_blind_2`): Matter node 8 at
   192.168.1.125 (MAC 20E7C8C5A1E8), paired 2026-12-11 with HA's fabric only.
-  It is in the same outer wall as blind 1, at the opposite corner. Its
-  alias is only "persiana 2 del salón", because blind 1 has "persiana del
-  salón".
+  It is in the same outer wall as blind 1, at the opposite corner.
   - Its WiFi signal read -65 dBm at pairing.
 
 Each blind gets these settings in HA:
@@ -168,8 +166,10 @@ Each blind gets these settings in HA:
 - Device name "<Room> blind <n>", in the room's area. Entity IDs follow the
   name, for example `cover.living_room_blind_1`.
 - Show as *Shutter* (the entity's device class). Matter reports *Shade*.
-- Spanish aliases, such as "persiana del salón" and "persiana 1 del salón".
-  Keep the entity's own name in the list.
+- A numbered Spanish alias, such as "persiana 1 del salón". No alias
+  without a number: Assist reaches all the blinds of a room through its
+  area ("cierra las persianas del salón"). Keep the entity's own name in
+  the list.
 - Exposed to Assist and Alexa.
 - Its firmware entity disabled, as for the relays.
 - On the Lights and blinds tab: a window mark in the wall of its window on
