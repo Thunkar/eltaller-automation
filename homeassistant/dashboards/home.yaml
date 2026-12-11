@@ -49,9 +49,6 @@ views:
       entity: sensor.ev_charging_power
       name: EV (estimated)
       icon: mdi:car-electric
-    - type: energy-date-selection
-      grid_options:
-        columns: 12
     - type: statistics-graph
       title: Power, last 7 days (hourly mean)
       chart_type: line
@@ -63,6 +60,9 @@ views:
       entities:
       - entity: sensor.shelly_em_channel_1_power
         name: Grid
+      grid_options:
+        columns: 12
+    - type: energy-date-selection
       grid_options:
         columns: 12
     - type: energy-devices-detail-graph
@@ -196,6 +196,23 @@ views:
           left: 73.7%
           top: 38.5%
           width: 3.1%
+      - type: image
+        entity: cover.living_room_blind_2
+        image: /local/floorplan/blind-vertical-open.svg?v=1
+        state_image:
+          closed: /local/floorplan/blind-vertical-closed.svg?v=1
+        state_filter:
+          opening: opacity(0.6)
+          closing: opacity(0.6)
+          unavailable: grayscale(1) opacity(0.4)
+        tap_action:
+          action: more-info
+        hold_action:
+          action: more-info
+        style:
+          left: 73.7%
+          top: 7.7%
+          width: 3.1%
       - type: state-icon
         entity: light.studio_ceiling_light
         tap_action:
@@ -278,6 +295,14 @@ views:
     - type: tile
       entity: cover.living_room_blind_1
       name: Living room blind 1
+      features:
+      - type: cover-open-close
+      - type: cover-position
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: cover.living_room_blind_2
+      name: Living room blind 2
       features:
       - type: cover-open-close
       - type: cover-position

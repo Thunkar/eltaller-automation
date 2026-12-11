@@ -156,6 +156,12 @@ and remove Google's fabric afterwards. More blinds will follow.
   Rewired and calibrated 2026-12-10. Its *Reverse motor direction* switch
   stays off.
   - Its WiFi signal read -69 dBm at pairing.
+- 🔧 Living room blind 2 (`cover.living_room_blind_2`): Matter node 8 at
+  192.168.1.125 (MAC 20E7C8C5A1E8), paired 2026-12-11 with HA's fabric only.
+  It is in the same outer wall as blind 1, at the opposite corner. Its
+  alias is only "persiana 2 del salón", because blind 1 has "persiana del
+  salón".
+  - Its WiFi signal read -65 dBm at pairing.
 
 Each blind gets these settings in HA:
 
