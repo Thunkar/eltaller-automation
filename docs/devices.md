@@ -160,6 +160,13 @@ and remove Google's fabric afterwards. More blinds will follow.
   192.168.1.125 (MAC 20E7C8C5A1E8), paired 2026-12-11 with HA's fabric only.
   It is in the same outer wall as blind 1, at the opposite corner.
   - Its WiFi signal read -65 dBm at pairing.
+- 🔧 Living room blind 3 (`cover.living_room_blind_3`): Matter node 9 at
+  192.168.1.127 (MAC 20E7C8C51CF8), paired 2026-12-11 with HA's fabric only.
+  It is in the living room's top wall, next to blind 2's corner.
+  - Its WiFi signal read -65 dBm at pairing.
+  - The first pairing never reached HA. The second, from the HA app, named
+    it "SONOFF WiFi Smart Switch 5", and half its entity IDs took that name.
+    Rename every entity when you rename a blind.
 
 Each blind gets these settings in HA:
 
@@ -176,7 +183,8 @@ Each blind gets these settings in HA:
   the floor plan, and a tile under *Blinds*. The mark is an `image` element
   with `www/floorplan/blind-vertical-open.svg` (light glass), and
   `blind-vertical-closed.svg` (dark slats) while the blind is closed. It
-  fades while the blind moves. Tap it for the controls.
+  fades while the blind moves. Tap it for the controls. A blind in a
+  horizontal wall uses the `blind-horizontal-*.svg` pair instead.
 
 Calibrate each blind once, at the device:
 
