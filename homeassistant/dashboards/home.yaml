@@ -230,6 +230,23 @@ views:
           left: 62.4%
           top: 1.6%
           width: 15.5%
+      - type: image
+        entity: cover.living_room_blind_4
+        image: /local/floorplan/blind-horizontal-open.svg?v=1
+        state_image:
+          closed: /local/floorplan/blind-horizontal-closed.svg?v=1
+        state_filter:
+          opening: opacity(0.6)
+          closing: opacity(0.6)
+          unavailable: grayscale(1) opacity(0.4)
+        tap_action:
+          action: more-info
+        hold_action:
+          action: more-info
+        style:
+          left: 14.4%
+          top: 1.6%
+          width: 15.5%
       - type: state-icon
         entity: light.studio_ceiling_light
         tap_action:
@@ -328,6 +345,14 @@ views:
     - type: tile
       entity: cover.living_room_blind_3
       name: Living room blind 3
+      features:
+      - type: cover-open-close
+      - type: cover-position
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: cover.living_room_blind_4
+      name: Living room blind 4
       features:
       - type: cover-open-close
       - type: cover-position
