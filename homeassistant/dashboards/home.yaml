@@ -393,15 +393,17 @@ views:
   max_columns: 3
   sections:
   - type: grid
-    column_span: 3
+    column_span: 2
     cards:
+    - type: heading
+      heading: Rooms
     - type: tile
       entity: input_select.house_mode
       name: House mode
       features:
       - type: select-options
       grid_options:
-        columns: 6
+        columns: 12
     - type: tile
       entity: input_number.house_target
       name: House target
@@ -409,14 +411,11 @@ views:
       - type: numeric-input
         style: buttons
       grid_options:
-        columns: 6
-    - type: heading
-      heading: Last 24 hours
-      grid_options:
-        columns: 30
+        columns: 12
     - type: history-graph
+      title: Last 24 hours
       grid_options:
-        columns: 30
+        columns: full
       hours_to_show: 24
       entities:
       - entity: sensor.living_room_temperature
@@ -431,6 +430,47 @@ views:
         name: Main bedroom
       - entity: sensor.attic_temperature
         name: Attic
+  - type: grid
+    cards:
+    - type: heading
+      heading: Heat pump
+    - type: tile
+      entity: climate.garage_heat_pump_zone_1_thermostat
+      name: Water for the rooms
+      state_content:
+      - state
+      - current_temperature
+      features:
+      - type: target-temperature
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: water_heater.garage_heat_pump
+      name: Hot water tank
+      state_content:
+      - state
+      - current_temperature
+      features:
+      - type: target-temperature
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: sensor.heat_pump_electric_power
+      name: Power
+      grid_options:
+        columns: 12
+    - type: history-graph
+      title: Last 24 hours
+      grid_options:
+        columns: 12
+      hours_to_show: 24
+      entities:
+      - entity: sensor.garage_heat_pump_water_outlet_temperature
+        name: Water out
+      - entity: sensor.garage_heat_pump_water_inlet_temperature
+        name: Water in
+      - entity: sensor.garage_heat_pump_tank_temperature
+        name: Tank
   - type: grid
     cards:
     - type: heading
@@ -1004,49 +1044,6 @@ views:
           top: 39%
           font-size: 12px
           color: var(--secondary-text-color)
-  - type: grid
-    column_span: 3
-    cards:
-    - type: heading
-      heading: Heat pump
-      grid_options:
-        columns: 30
-    - type: tile
-      entity: climate.garage_heat_pump_zone_1_thermostat
-      name: Water for the rooms
-      state_content:
-      - state
-      - current_temperature
-      features:
-      - type: target-temperature
-      grid_options:
-        columns: 9
-    - type: tile
-      entity: water_heater.garage_heat_pump
-      name: Hot water tank
-      state_content:
-      - state
-      - current_temperature
-      features:
-      - type: target-temperature
-      grid_options:
-        columns: 9
-    - type: tile
-      entity: sensor.heat_pump_electric_power
-      name: Power
-      grid_options:
-        columns: 6
-    - type: history-graph
-      grid_options:
-        columns: 30
-      hours_to_show: 24
-      entities:
-      - entity: sensor.garage_heat_pump_water_outlet_temperature
-        name: Water out
-      - entity: sensor.garage_heat_pump_water_inlet_temperature
-        name: Water in
-      - entity: sensor.garage_heat_pump_tank_temperature
-        name: Tank
 - title: Vacuum
   path: vacuum
   icon: mdi:robot-vacuum
