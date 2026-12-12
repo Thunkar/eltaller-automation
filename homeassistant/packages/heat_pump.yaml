@@ -1,5 +1,5 @@
-# The heat pump's electricity use, separate from the rest of the house
-# (docs/devices.md).
+# The heat pump: its electricity use, separate from the rest of the house, and
+# two temperatures that HA's midea integration leaves out (docs/devices.md).
 #
 # The core `midea` integration reads the power from the pump's controller
 # about every 2 minutes. The controller reports it in units of 10 W, but HA
@@ -30,6 +30,29 @@ template:
           {{ [states('sensor.house_power') | float
               - states('sensor.heat_pump_electric_power') | float(0), 0] | max }}
         availability: "{{ has_value('sensor.house_power') }}"
+
+      - name: Heat pump buffer tank temperature
+        unique_id: heat_pump_buffer_tank_temperature
+        unit_of_measurement: °C
+        device_class: temperature
+        state_class: measurement
+        state: "{{ state_attr('sensor.heat_pump_outdoor_temperature', 'buffer_tank') }}"
+        availability: "{{ state_attr('sensor.heat_pump_outdoor_temperature', 'buffer_tank') is number }}"
+
+# The outdoor unit's own sensor (T4): the temperature that the weather curve
+# uses. The buffer tank's sensor (Tbt1) comes in the same reply.
+command_line:
+  - sensor:
+      name: Heat pump outdoor temperature
+      unique_id: heat_pump_outdoor_temperature
+      command: python3 /config/command_line/midea_read.py
+      value_template: "{{ value_json.outdoor }}"
+      json_attributes: [buffer_tank]
+      unit_of_measurement: °C
+      device_class: temperature
+      state_class: measurement
+      scan_interval: 300
+      command_timeout: 30
 
 # Energy for the Energy dashboard, integrated from the power like the car's.
 sensor:

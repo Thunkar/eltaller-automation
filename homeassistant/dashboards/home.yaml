@@ -437,9 +437,7 @@ views:
     - type: tile
       entity: climate.garage_heat_pump_zone_1_thermostat
       name: Water for the rooms
-      state_content:
-      - state
-      - current_temperature
+      state_content: state
       features:
       - type: target-temperature
       grid_options:
@@ -455,8 +453,8 @@ views:
       grid_options:
         columns: 12
     - type: tile
-      entity: sensor.heat_pump_electric_power
-      name: Power
+      entity: sensor.heat_pump_outdoor_temperature
+      name: Outdoors
       grid_options:
         columns: 12
     - type: history-graph
@@ -469,8 +467,10 @@ views:
         name: Water out
       - entity: sensor.garage_heat_pump_water_inlet_temperature
         name: Water in
+      - entity: sensor.heat_pump_buffer_tank_temperature
+        name: Buffer tank
       - entity: sensor.garage_heat_pump_tank_temperature
-        name: Tank
+        name: Hot water tank
   - type: grid
     cards:
     - type: heading
