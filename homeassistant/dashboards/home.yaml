@@ -393,25 +393,25 @@ views:
   max_columns: 3
   sections:
   - type: grid
-    column_span: 2
+    column_span: 3
     cards:
     - type: heading
       heading: Rooms
-    - type: tile
-      entity: input_select.house_mode
-      name: House mode
-      features:
-      - type: select-options
+    - type: horizontal-stack
       grid_options:
-        columns: 12
-    - type: tile
-      entity: input_number.house_target
-      name: House target
-      features:
-      - type: numeric-input
-        style: buttons
-      grid_options:
-        columns: 12
+        columns: full
+      cards:
+      - type: tile
+        entity: input_select.house_mode
+        name: House mode
+        features:
+        - type: select-options
+      - type: tile
+        entity: input_number.house_target
+        name: House target
+        features:
+        - type: numeric-input
+          style: buttons
     - type: history-graph
       title: Last 24 hours
       grid_options:
@@ -431,6 +431,7 @@ views:
       - entity: sensor.attic_temperature
         name: Attic
   - type: grid
+    column_span: 3
     cards:
     - type: heading
       heading: Heat pump
@@ -456,11 +457,26 @@ views:
       entity: sensor.heat_pump_outdoor_temperature
       name: Outdoors
       grid_options:
-        columns: 12
+        columns: 6
+    - type: tile
+      entity: sensor.heat_pump_buffer_tank_temperature
+      name: Buffer tank
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: sensor.garage_heat_pump_water_outlet_temperature
+      name: Water out
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: sensor.garage_heat_pump_water_inlet_temperature
+      name: Water in
+      grid_options:
+        columns: 6
     - type: history-graph
       title: Last 24 hours
       grid_options:
-        columns: 12
+        columns: full
       hours_to_show: 24
       entities:
       - entity: sensor.garage_heat_pump_water_outlet_temperature
