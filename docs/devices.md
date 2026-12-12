@@ -20,8 +20,9 @@ house mains; channel 2 has no clamp.
 - Its address 192.168.1.4 is reserved (`config/dhcp-reservations.txt`). The
   2 s poll uses that IP.
 - Energy dashboard: grid consumption is `sensor.shelly_em_channel_1_energy`
-  (power `sensor.shelly_em_channel_1_power`). The EV is an individual device,
-  `sensor.ev_charging_energy`. HA stores these settings in `.storage`, not
+  (power `sensor.shelly_em_channel_1_power`). The EV and the heat pump are
+  individual devices: `sensor.ev_charging_energy` and
+  `sensor.heat_pump_energy`. HA stores these settings in `.storage`, not
   git. Change them in *Settings → Dashboards → Energy*.
 - Phone alert: `grid_over_limit_alert` (in `packages/energy.yaml`) notifies
   every companion-app phone when the grid stays above 5,400 W for 10 s.
@@ -432,29 +433,53 @@ floor) and "buhardilla" (attic).
   Check first that it supports the S8 (`a51`). It needs the robot opened,
   and the Roborock app stops working.
 
-## Heat pump: Kosner Aquaris MD 12 Integra + iLetComfort 🔧❓
+## Heat pump: Kosner Aquaris MD 12 Integra ✅🔧
 
-iLetComfort is a Midea OEM app running on Midea's "Dollin" cloud. Kosner units
-paired with it are reported to be Midea M-Thermal heat pumps with a
-**KJRH-120F** wired controller.
+A Midea M-Thermal heat pump with a **KJRH-120F** wired controller (model code
+`171H120F`, type C3). The controller has its own WiFi module.
 
-- **Plan: [Mosibi/Midea-heat-pump-ESPHome](https://github.com/Mosibi/Midea-heat-pump-ESPHome).**
-  Wire an ESP32 with an RS485 transceiver to the **H1/H2/E** terminals on the
-  back of the wired controller. It speaks Modbus RTU (slave 1, 9600 8N1) with
-  full read/write, no cloud and no reverse engineering.
-  - If the controller doesn't answer, swap A and B.
-  - Some setups also need a 120 Ω terminator.
-- Rejected:
-  - `tgenov/ha-iletcomfort`: cloud only.
-  - Core Midea integration: needs a Midea cloud key and is reported not to
-    decode these units.
-- ❓ Before buying hardware, check:
-  - The outdoor unit's rating-plate model. The model is a Kosner Aquaris
-    MD 12 Integra; the plate should confirm the Midea model behind it.
-  - The wired controller's back label, which should read `KJRH-120F/…`. If it
-    reads `KDA-120`, the unit is the newer Aquaris D HT and
-    [eibidia/kosner-aerotermia-esphome](https://github.com/eibidia/kosner-aerotermia-esphome)
-    applies instead.
-  - A photo of the terminal block.
-- Once it's in HA, it becomes the second large load the energy limiter can
-  shed.
+- Core `midea` integration, over the LAN (port 6444). Added 2026-12-12 as
+  "Heat pump", at 192.168.1.140. The integration stores that address, so
+  it is reserved in `config/dhcp-reservations.txt`.
+- The controller needs a token and a key. HA got them once from Midea's cloud
+  with a SmartHome (MSmartHome) account. They are in HA's `.storage`, which
+  the offsite backup covers. Keep them: Midea may stop issuing them.
+- 🔧 Its internet access is blocked since 2026-12-12, as a test. Other Midea
+  WiFi modules restart when they cannot reach the cloud. If it drops off the
+  LAN, change `lan` to `internet` in `config/dhcp-reservations.txt` and run
+  `scripts/router-sync.sh --apply --prune`.
+- With the block on, the SmartHome app does not work.
+- Entities:
+  - `climate.garage_heat_pump_zone_1_thermostat`: the water for the rooms.
+    Its temperatures are water temperatures, and its mode is the pump's
+    season. The house mode does not change it.
+  - `water_heater.garage_heat_pump`: the hot water tank.
+  - Sensors for the water inlet, water outlet and tank temperatures.
+  - `sensor.garage_heat_pump_power` is 10 times too low. Use
+    `sensor.heat_pump_electric_power`, which `packages/heat_pump.yaml`
+    corrects.
+  - `select.garage_heat_pump_silent_level` shows "unknown".
+- `packages/heat_pump.yaml` also has `sensor.heat_pump_energy` for the Energy
+  dashboard, and `sensor.rest_of_house_power`: the house without the car and
+  the heat pump.
+
+Pair it again:
+
+1. On the controller, open *Menu → WLAN setting → Restore WLAN setting*. If
+   pairing still fails, cut the controller's power for a minute.
+2. In the SmartHome app, add the model `KJRH-120F/K`. Use a 2.4 GHz network.
+3. On the controller, open *Menu → WLAN setting → AP mode*.
+4. Join the `midea_c3_xxxx` network with the password `12345678`. Manuals
+   call it `net_xx_xxxx`.
+5. Set the pump to `internet` in `config/dhcp-reservations.txt` while you add
+   it to HA. Give HA the IP address: its automatic search did not find the
+   pump.
+
+Fallback without WiFi:
+[Mosibi/Midea-heat-pump-ESPHome](https://github.com/Mosibi/Midea-heat-pump-ESPHome),
+an ESP32 with an RS485 transceiver on the controller's **H1/H2/E** terminals
+(Modbus RTU, slave 1, 9600 8N1). Check first that this controller has H1 and
+H2: the photos of 2026-12-12 clearly show only A, B, E, Y and X.
+`tgenov/ha-iletcomfort` is not an option: it only works through the cloud.
+
+- 🔧 It can become the second large load that the energy limiter sheds.

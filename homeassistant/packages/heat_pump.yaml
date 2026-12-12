@@ -1,0 +1,50 @@
+# The heat pump's electricity use, separate from the rest of the house
+# (docs/devices.md).
+#
+# The core `midea` integration reads the power from the pump's controller
+# about every 2 minutes. The controller reports it in units of 10 W, but HA
+# 2026.11 shows that number as watts: 138 means 1,380 W. The sensor below
+# corrects it. If an HA update fixes the integration, remove the "* 10".
+template:
+  - sensor:
+      - name: Heat pump electric power
+        unique_id: heat_pump_electric_power
+        icon: mdi:heat-pump
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: "{{ states('sensor.garage_heat_pump_power') | float * 10 }}"
+        availability: "{{ has_value('sensor.garage_heat_pump_power') }}"
+
+      # What is left without the car and the heat pump, for the dashboard.
+      # The EV balancer must keep using sensor.house_power, which includes the
+      # heat pump: the car can only have what the pump leaves.
+      # The grid reading is newer than the pump's. Right after the pump
+      # changes its power, this is wrong for up to 2 minutes.
+      - name: Rest of house power
+        unique_id: rest_of_house_power
+        unit_of_measurement: W
+        device_class: power
+        state_class: measurement
+        state: >-
+          {{ [states('sensor.house_power') | float
+              - states('sensor.heat_pump_electric_power') | float(0), 0] | max }}
+        availability: "{{ has_value('sensor.house_power') }}"
+
+# Energy for the Energy dashboard, integrated from the power like the car's.
+sensor:
+  - platform: integration
+    name: Heat pump energy
+    unique_id: heat_pump_energy
+    source: sensor.heat_pump_electric_power
+    method: left # the power is a step function: it holds until it changes
+    unit_prefix: k
+    round: 3
+    max_sub_interval:
+      minutes: 5
+
+# Follows the 2 s grid reading: see the recorder note in packages/energy.yaml.
+recorder:
+  exclude:
+    entities:
+      - sensor.rest_of_house_power

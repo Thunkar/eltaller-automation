@@ -20,3 +20,4 @@ living-room-ambient-light     38:1F:8D:8B:B4:18  192.168.1.59   lan        tuya_
 living-room-christmas-lights  18:DE:50:51:96:28  192.168.1.68   lan        tuya_local connects to this address
 printer                       4C:82:A9:E9:1B:73  192.168.1.93   internet   the Brother DCP-L3560CDW: the computers print and scan to this address
 vacuum                        B0:4A:39:69:20:62  192.168.1.116  internet   the Roborock S8: HA cached this address and only finds a new one through the cloud
+heat-pump                     54:92:6A:B3:95:76  192.168.1.140  lan        the KJRH-120F controller: HA's midea integration connects to this address

@@ -39,30 +39,22 @@ views:
         name: Grid
       - entity: sensor.ev_charging_power
         name: EV
+      - entity: sensor.heat_pump_electric_power
+        name: Heat pump
       grid_options:
         columns: 12
     - type: tile
-      entity: sensor.house_power
-      name: House
+      entity: sensor.rest_of_house_power
+      name: Rest of the house
       icon: mdi:home-lightning-bolt
     - type: tile
       entity: sensor.ev_charging_power
       name: EV (estimated)
       icon: mdi:car-electric
+    - type: tile
+      entity: sensor.heat_pump_electric_power
+      name: Heat pump
     - type: energy-date-selection
-      grid_options:
-        columns: 12
-    - type: statistics-graph
-      title: Power, last 7 days (hourly mean)
-      chart_type: line
-      period: hour
-      days_to_show: 7
-      stat_types:
-      - mean
-      - max
-      entities:
-      - entity: sensor.shelly_em_channel_1_power
-        name: Grid
       grid_options:
         columns: 12
     - type: energy-devices-detail-graph
@@ -976,6 +968,49 @@ views:
           top: 39%
           font-size: 12px
           color: var(--secondary-text-color)
+  - type: grid
+    column_span: 3
+    cards:
+    - type: heading
+      heading: Heat pump
+      grid_options:
+        columns: 30
+    - type: tile
+      entity: climate.garage_heat_pump_zone_1_thermostat
+      name: Water for the rooms
+      state_content:
+      - state
+      - current_temperature
+      features:
+      - type: target-temperature
+      grid_options:
+        columns: 9
+    - type: tile
+      entity: water_heater.garage_heat_pump
+      name: Hot water tank
+      state_content:
+      - state
+      - current_temperature
+      features:
+      - type: target-temperature
+      grid_options:
+        columns: 9
+    - type: tile
+      entity: sensor.heat_pump_electric_power
+      name: Power
+      grid_options:
+        columns: 6
+    - type: history-graph
+      grid_options:
+        columns: 30
+      hours_to_show: 24
+      entities:
+      - entity: sensor.garage_heat_pump_water_outlet_temperature
+        name: Water out
+      - entity: sensor.garage_heat_pump_water_inlet_temperature
+        name: Water in
+      - entity: sensor.garage_heat_pump_tank_temperature
+        name: Tank
 - title: Vacuum
   path: vacuum
   icon: mdi:robot-vacuum
