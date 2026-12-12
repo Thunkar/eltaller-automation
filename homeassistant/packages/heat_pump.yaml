@@ -1,5 +1,5 @@
 # The heat pump: its electricity use, separate from the rest of the house, and
-# two temperatures that HA's midea integration leaves out (docs/devices.md).
+# the readings that HA's midea integration leaves out (docs/devices.md).
 #
 # The core `midea` integration reads the power from the pump's controller
 # about every 2 minutes. The controller reports it in units of 10 W, but HA
@@ -39,19 +39,32 @@ template:
         state: "{{ state_attr('sensor.heat_pump_outdoor_temperature', 'buffer_tank') }}"
         availability: "{{ state_attr('sensor.heat_pump_outdoor_temperature', 'buffer_tank') is number }}"
 
+      # What the pump is doing: heating the hot water tank, or heating or
+      # cooling the buffer tank for the rooms.
+      - name: Heat pump activity
+        unique_id: heat_pump_activity
+        icon: >-
+          {{ {'Heating': 'mdi:heating-coil', 'Cooling': 'mdi:snowflake',
+              'Hot water': 'mdi:water-boiler', 'Defrosting': 'mdi:snowflake-melt',
+              'Freeze protection': 'mdi:snowflake-alert'}.get(
+              state_attr('sensor.heat_pump_outdoor_temperature', 'activity'), 'mdi:heat-pump-outline') }}
+        state: "{{ state_attr('sensor.heat_pump_outdoor_temperature', 'activity') }}"
+        availability: "{{ state_attr('sensor.heat_pump_outdoor_temperature', 'activity') is string }}"
+
 # The outdoor unit's own sensor (T4): the temperature that the weather curve
-# uses. The buffer tank's sensor (Tbt1) comes in the same reply.
+# uses. The buffer tank's sensor (Tbt1) and the activity come in the same
+# reply.
 command_line:
   - sensor:
       name: Heat pump outdoor temperature
       unique_id: heat_pump_outdoor_temperature
       command: python3 /config/command_line/midea_read.py
       value_template: "{{ value_json.outdoor }}"
-      json_attributes: [buffer_tank]
+      json_attributes: [buffer_tank, activity]
       unit_of_measurement: °C
       device_class: temperature
       state_class: measurement
-      scan_interval: 300
+      scan_interval: 60
       command_timeout: 30
 
 # Energy for the Energy dashboard, integrated from the power like the car's.

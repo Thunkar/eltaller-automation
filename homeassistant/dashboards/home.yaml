@@ -435,6 +435,9 @@ views:
     cards:
     - type: heading
       heading: Heat pump
+      badges:
+      - type: entity
+        entity: sensor.heat_pump_activity
     - type: tile
       entity: climate.garage_heat_pump_zone_1_thermostat
       name: Water for the rooms
@@ -487,6 +490,8 @@ views:
         name: Buffer tank
       - entity: sensor.garage_heat_pump_tank_temperature
         name: Hot water tank
+      - entity: sensor.heat_pump_activity
+        name: Activity
   - type: grid
     cards:
     - type: heading

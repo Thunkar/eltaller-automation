@@ -465,9 +465,13 @@ A Midea M-Thermal heat pump with a **KJRH-120F** wired controller (model code
   - `select.garage_heat_pump_silent_level` shows "unknown".
   - `sensor.heat_pump_outdoor_temperature` is the outdoor unit's own sensor
     (T4), which the weather curve uses.
-    `sensor.heat_pump_buffer_tank_temperature` is Tbt1. The integration
-    leaves both out, so `command_line/midea_read.py` reads them every
-    5 minutes.
+    `sensor.heat_pump_buffer_tank_temperature` is Tbt1, the buffer tank
+    that feeds the rooms.
+  - `sensor.heat_pump_activity` is what the pump is doing: Hot water (the
+    tank for the taps), Heating or Cooling (the rooms), Defrosting, Freeze
+    protection or Idle.
+  - The integration leaves these three out, so
+    `command_line/midea_read.py` reads them every minute.
 - The water inlet and outlet temperatures are the pump's own, before the
   3-way valve. While it heats the hot water tank, they belong to that tank
   and not to the rooms. The climate entity's current temperature is the
