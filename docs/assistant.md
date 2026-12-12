@@ -180,11 +180,24 @@ whole pipeline, measured from the end of a clip with 1 s of silence:
 - A command that HA handles itself starts speaking after 1.9 s.
 - A request that Claude handles starts speaking after about 6.4 s.
 
-Since 2026-12-10, HA saves the audio of each spoken request in
-`assist_recordings/` in its config folder, one folder per request. This is
-temporary: the clips will compare Kroko, Parakeet and Nemotron on real
-voices. After the comparison, remove `debug_recording_dir` from
-`configuration.yaml` and delete the folder.
+On 2026-12-12, 38 real requests, recorded from the phones over two days,
+compared the models again on the NAS. HA's `assist_pipeline:
+debug_recording_dir` setting saved the audio. The test sent each clip at
+speaking pace:
+
+| Speech-to-text | Time after the audio ends (median, max) | Memory |
+|---|---|---|
+| Kroko streaming | 0.26 s, 0.62 s | 410 MB |
+| Parakeet TDT 0.6B v3 | 1.6 s, 4.0 s | 1.3 GB |
+| Qwen3-ASR 0.6B | 26 s, 109 s | 1.2 GB |
+
+- Kroko kept the best results. It sometimes heard "los" for "la luz", and
+  it dropped short words such as "Gracias".
+- Parakeet returned nothing for three clear commands, such as "Apaga las
+  luces". It also heard "presiones" or "personas" for "persianas".
+- Qwen3-ASR was the most accurate. It can also listen for HA's names
+  (`--hass-token`), but this CPU is far too slow for it.
+- The image has no Nemotron model. Kroko ignores name lists.
 
 Piper takes about 1.5–2.5 s for the first sentence of a reply. Of the
 Spanish voices, `davefx` was the fastest at good quality. Change a voice in
