@@ -31,6 +31,23 @@ views:
         color: var(--error-color)
       grid_options:
         columns: 12
+    - type: tile
+      entity: sensor.rest_of_house_power
+      name: Rest of the house
+      icon: mdi:home-lightning-bolt
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: sensor.ev_charging_power
+      name: EV (estimated)
+      icon: mdi:car-electric
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: sensor.heat_pump_electric_power
+      name: Heat pump
+      grid_options:
+        columns: 12
     - type: history-graph
       title: Last 6 hours
       hours_to_show: 6
@@ -43,17 +60,11 @@ views:
         name: Heat pump
       grid_options:
         columns: 12
-    - type: tile
-      entity: sensor.rest_of_house_power
-      name: Rest of the house
-      icon: mdi:home-lightning-bolt
-    - type: tile
-      entity: sensor.ev_charging_power
-      name: EV (estimated)
-      icon: mdi:car-electric
-    - type: tile
-      entity: sensor.heat_pump_electric_power
-      name: Heat pump
+  - type: grid
+    cards:
+    - type: heading
+      heading: Energy
+      icon: mdi:lightning-bolt
     - type: energy-date-selection
       grid_options:
         columns: 12
@@ -61,7 +72,7 @@ views:
       title: Energy use
       grid_options:
         columns: 12
-    column_span: 2
+        rows: auto
   - type: grid
     cards:
     - type: heading
