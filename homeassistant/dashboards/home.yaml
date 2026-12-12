@@ -430,6 +430,8 @@ views:
         name: Main bedroom
       - entity: sensor.attic_temperature
         name: Attic
+      - entity: sensor.heat_pump_outdoor_temperature
+        name: Outdoors
   - type: grid
     column_span: 3
     cards:
