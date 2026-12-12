@@ -348,6 +348,10 @@ control.
     its last fabric, and it left the WiFi. It was paired again as node 5,
     and Google's fabric was removed. The device "Thermostat attic (Matter)"
     is disabled, not deleted.
+  - Hysteresis: in heat mode the relay turned on 1.0 °C below the target and
+    off 0.2 °C above it. `number.thermostat_attic_differential_temperature`
+    sets the lower distance (0.3 to 5.0 °C). It is 0.5 °C since 2026-12-12,
+    closer to the other rooms. The thermostat stores it, not this repo.
   - The house mode and House target include it. `packages/heating.yaml`
     sets its Summer mode switch to the house mode first.
   - The Heating tab shows it like the other rooms. `binary_sensor.thermostat_attic_heating`
