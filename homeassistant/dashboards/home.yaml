@@ -412,10 +412,37 @@ views:
         features:
         - type: numeric-input
           style: buttons
-    - type: history-graph
-      title: Last 24 hours
+    - type: horizontal-stack
       grid_options:
         columns: full
+      visibility:
+      - condition: screen
+        media_query: '(min-width: 768px)'
+      cards:
+      - type: history-graph
+        title: Last 24 hours
+        hours_to_show: 24
+        entities:
+        - entity: sensor.living_room_temperature
+          name: Living room
+        - entity: sensor.studio_temperature
+          name: Studio
+        - entity: sensor.bedroom_a_temperature
+          name: Bedroom A
+        - entity: sensor.bedroom_l_temperature
+          name: Bedroom L
+        - entity: sensor.main_bedroom_temperature
+          name: Main bedroom
+        - entity: sensor.attic_temperature
+          name: Attic
+      - type: history-graph
+        title: Outdoors
+        hours_to_show: 24
+        entities:
+        - entity: sensor.heat_pump_outdoor_temperature
+          name: Outdoors
+    - type: history-graph
+      title: Last 24 hours
       hours_to_show: 24
       entities:
       - entity: sensor.living_room_temperature
@@ -430,8 +457,22 @@ views:
         name: Main bedroom
       - entity: sensor.attic_temperature
         name: Attic
+      grid_options:
+        columns: full
+      visibility:
+      - condition: screen
+        media_query: '(max-width: 767px)'
+    - type: history-graph
+      title: Outdoors
+      hours_to_show: 24
+      entities:
       - entity: sensor.heat_pump_outdoor_temperature
         name: Outdoors
+      grid_options:
+        columns: full
+      visibility:
+      - condition: screen
+        media_query: '(max-width: 767px)'
   - type: grid
     column_span: 3
     cards:
