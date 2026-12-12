@@ -452,9 +452,11 @@ A Midea M-Thermal heat pump with a **KJRH-120F** wired controller (model code
 - The controller needs a token and a key. HA got them once from Midea's cloud
   with a SmartHome (MSmartHome) account. They are in HA's `.storage`, which
   the offsite backup covers. Keep them: Midea may stop issuing them.
-- 🔧 Its internet access is blocked since 2026-12-12, as a test. Other Midea
-  WiFi modules restart when they cannot reach the cloud. If it drops off the
-  LAN, change `lan` to `internet` in `config/dhcp-reservations.txt` and run
+- 🔧 Its internet access is blocked since 2026-12-12. Other Midea WiFi modules
+  restart when they cannot reach the cloud, but this one answered every ping
+  for the first three hours, and HA reconnected after each restart. Not yet
+  tested: a power cycle of the controller with the block on. If it drops off
+  the LAN, change `lan` to `internet` in `config/dhcp-reservations.txt` and run
   `scripts/router-sync.sh --apply --prune`.
 - With the block on, the SmartHome app does not work.
 - Entities:
