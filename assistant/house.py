@@ -18,8 +18,15 @@ HA's MCP server reads the exposed calendars, but only for today or the
 coming week, and can't add events. find_events reads the exposed calendars
 over any range up to a year, and create_event adds an event to one. Both use
 the assistant's own token. The phones get a notification for each event.
+
+Memories are notes that the family asks Claude to keep, such as how a device
+really works. Every turn's prompt lists them. HA holds them in the
+attributes of sensor.assistant_memories (packages/assistant.yaml): after each
+change, the app posts the whole list to the assistant's webhook. remember and
+forget change them, and the phones get a notification for each change.
 """
 
+import asyncio
 import json
 import os
 import re
@@ -65,6 +72,9 @@ PHONE_COMMANDS = {"tts", "clear_notification", "remove_channel", "request_locati
 MIN_PERIOD_MIN = 15  # the most often a time_pattern trigger may fire
 MAX_EVENT_DAYS = 366  # the longest range find_events reads
 MAX_EVENTS = 100
+MAX_MEMORIES = 40
+MAX_MEMORY_CHARS = 300
+MEMORY_ID = "^[0-9]{1,3}$"
 
 
 class HAError(Exception):
@@ -143,6 +153,46 @@ class HA:
 
     def when(self, iso: str) -> str:
         return f"{datetime.fromisoformat(iso).astimezone(self.tz):%Y-%m-%d %H:%M}"
+
+
+class Memories:
+    """The family's notes for Claude. Only this process writes them, so after
+    the first read it keeps the list it last saved."""
+
+    ENTITY = "sensor.assistant_memories"
+
+    def __init__(self, ha: HA, webhook: str) -> None:
+        self.ha = ha
+        self.webhook = webhook
+        self.items: list[dict] | None = None
+        self.lock = asyncio.Lock()  # one change at a time
+
+    async def load(self) -> list[dict]:
+        if self.items is None:
+            state = await self.ha.call("GET", f"/api/states/{self.ENTITY}")
+            self.items = list(state["attributes"].get("memories") or [])
+        return self.items
+
+    async def save(self, items: list[dict]) -> None:
+        async with (
+            aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as s,
+            s.post(self.webhook, json={"memories": items}) as r,
+        ):
+            r.raise_for_status()
+        self.items = items
+
+
+def add_memory(items: list[dict], note: str, by: str, today: date) -> list[dict] | str:
+    """The notes with a new one at the end, or why it can't be added."""
+    note = " ".join(note.split())
+    if not note:
+        return "The note is empty."
+    if len(note) > MAX_MEMORY_CHARS:
+        return f"The note is longer than {MAX_MEMORY_CHARS} characters: shorten it."
+    if len(items) >= MAX_MEMORIES:
+        return f"You already keep {MAX_MEMORIES} notes: forget one first."
+    new_id = str(max((int(m["id"]) for m in items), default=0) + 1)
+    return items + [{"id": new_id, "text": note, "by": by, "date": today.isoformat()}]
 
 
 def text(s: str, error: bool = False) -> dict:
@@ -242,7 +292,7 @@ def check(triggers: Any, actions: Any, exposed: set[str], phones: set[str]) -> l
     return problems + check_triggers(triggers, acted_on)
 
 
-def build_server(ha: HA):
+def build_server(ha: HA, memories: Memories):
     @tool(
         "find_sensors",
         "Read Home Assistant's sensors and binary sensors, including those not "
@@ -508,9 +558,72 @@ def build_server(ha: HA):
         )
         return text(f"Added to {name}.{note}")
 
+    @tool(
+        "remember",
+        "Keep a note for every later conversation: a fact about the house or a "
+        "preference of the family. Only when the person's message asks you to "
+        "remember something, or when they agree that you keep a correction. One "
+        "fact per note, in Spanish. The phones are told.",
+        {
+            "type": "object",
+            "properties": {
+                "note": {"type": "string", "description": f"The note, at most {MAX_MEMORY_CHARS} characters"},
+                "requested_by": {"type": "string", "description": "The name of the person who asked"},
+            },
+            "required": ["note", "requested_by"],
+        },
+    )
+    async def remember(args: dict) -> dict:
+        async with memories.lock:
+            try:
+                items = await memories.load()
+            except (HAError, aiohttp.ClientError, TimeoutError) as e:
+                return text(f"Home Assistant failed: {e}", error=True)
+            new = add_memory(items, args["note"], args["requested_by"], datetime.now(ha.tz).date())
+            if isinstance(new, str):
+                return text(new, error=True)
+            try:
+                await memories.save(new)
+            except (aiohttp.ClientError, TimeoutError) as e:
+                return text(f"Home Assistant failed: {e}", error=True)
+        note = await ha.tell_phones(
+            await phones(), f"He guardado una nota, para {args['requested_by']}: «{new[-1]['text']}»"
+        )
+        return text(f"Kept as note {new[-1]['id']}.{note}")
+
+    @tool(
+        "forget",
+        "Delete one of your notes, by its id. To change a note, forget it and "
+        "remember the new one. The phones are told.",
+        {
+            "type": "object",
+            "properties": {"id": {"type": "string", "pattern": MEMORY_ID}},
+            "required": ["id"],
+        },
+    )
+    async def forget(args: dict) -> dict:
+        async with memories.lock:
+            try:
+                items = await memories.load()
+                gone = next((m for m in items if m["id"] == args["id"]), None)
+                if gone is None:
+                    return text(f"There is no note {args['id']}.", error=True)
+                await memories.save([m for m in items if m is not gone])
+            except (HAError, aiohttp.ClientError, TimeoutError) as e:
+                return text(f"Home Assistant failed: {e}", error=True)
+        note = await ha.tell_phones(await phones(), f"He borrado la nota «{gone['text']}»")
+        return text(f"Note {args['id']} deleted.{note}")
+
+    async def phones() -> set[str]:
+        try:
+            return (await ha.targets())[1]
+        except (HAError, aiohttp.ClientError, TimeoutError):
+            return set()
+
     return create_sdk_mcp_server(
         name="house",
         tools=[
             find_sensors, list_automations, create_automation, delete_automation, find_events, create_event,
+            remember, forget,
         ],
     )

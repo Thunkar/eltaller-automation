@@ -66,6 +66,8 @@ recorder:
     entities:
       # Holds the assistant's last 20 turns: no history of each change.
       - sensor.assistant_conversations
+      # Holds Claude's notes, the only copy: no history of each change.
+      - sensor.assistant_memories
 
 logger:
   default: info

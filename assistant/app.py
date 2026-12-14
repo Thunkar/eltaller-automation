@@ -6,8 +6,9 @@ the person's name and the entities exposed to Assist. Claude answers through
 the Agent SDK, with the user's Claude subscription. Its only tools are Home
 Assistant's MCP server for Assist (/api/mcp/assist), which reaches only the
 exposed entities, the film and show tools in media.py, which use Seerr, and
-house.py's tools, which read any sensor and manage Claude's own automations.
-Every built-in tool (shell, files, web) is off.
+house.py's tools, which read any sensor, manage Claude's own automations,
+add calendar events and keep the family's notes (memories). Every built-in
+tool (shell, files, web) is off. Each turn's prompt lists the notes.
 
 After each turn, the app posts the question, the answer, the tokens used and
 the subscription's limits to an HA webhook, for the dashboard's Assistant tab
@@ -58,12 +59,18 @@ WEEKDAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "do
 log = logging.getLogger("assistant")
 
 
-def build_prompt(payload: dict, now: datetime) -> str:
-    """The turn as Claude reads it: time, speaker, entities, history, message."""
+def build_prompt(payload: dict, now: datetime, memories: list[dict]) -> str:
+    """The turn as Claude reads it: time, speaker, the family's notes,
+    entities, history, message."""
     entities = json.loads(payload.get("exposed_entities") or "[]")
     lines = [
         f"Fecha y hora: {WEEKDAYS[now.weekday()]} {now:%Y-%m-%d %H:%M}",
         f"Habla: {payload.get('user_name') or 'desconocido'}",
+    ]
+    if memories:
+        lines += ["", "Notas que la familia te pidió guardar (id | nota):"]
+        lines += [f"{m['id']} | {m['text']}" for m in memories]
+    lines += [
         "",
         "Entidades expuestas (entity_id | nombre | alias | área | estado):",
     ]
@@ -91,6 +98,8 @@ class Assistant:
         self.slots = asyncio.Semaphore(CONCURRENT)
         self.webhook = f"{os.environ['HA_URL']}/api/webhook/{os.environ['HA_WEBHOOK_ID']}"
         self.reports: set[asyncio.Task] = set()
+        ha = house.HA()
+        self.memories = house.Memories(ha, self.webhook)
         self.options = ClaudeAgentOptions(
             model=MODEL,
             effort=EFFORT,
@@ -103,7 +112,7 @@ class Assistant:
                     "headers": {"Authorization": f"Bearer {os.environ['HA_TOKEN']}"},
                 },
                 "media": media.build_server(media.Seerr()),
-                "house": house.build_server(house.HA()),
+                "house": house.build_server(ha, self.memories),
             },
             strict_mcp_config=True,
             allowed_tools=["mcp__ha__*", "mcp__media__*", "mcp__house__*"],
@@ -123,7 +132,12 @@ class Assistant:
         Text before a tool call is narration ("let me check"), not the
         answer. Adds the turn's tokens and the subscription's limits to
         `turn`."""
-        prompt = build_prompt(payload, datetime.now(self.tz))
+        try:
+            memories = await self.memories.load()
+        except Exception as e:  # answer without the notes, rather than not at all
+            log.warning("could not read the notes: %s", e)
+            memories = []
+        prompt = build_prompt(payload, datetime.now(self.tz), memories)
         texts, before = [], []
         async with self.slots, asyncio.timeout(TIMEOUT_S):
             async for message in query(prompt=prompt, options=self.options):

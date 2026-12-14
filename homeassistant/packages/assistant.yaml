@@ -36,12 +36,20 @@ script:
 # account, not only the assistant. A turn that failed early has no tokens or
 # windows, so the limits keep their last values. Trigger-based sensors keep
 # their state across restarts.
+#
+# After each change to the family's notes for Claude (memories), the app
+# posts {"memories": [...]} to the same webhook: the whole list, each note
+# with id, text, by (who asked) and date. sensor.assistant_memories holds
+# them. It is the only copy, and HA's backups include it.
 template:
   - triggers: &assistant_turn
       - trigger: webhook
         webhook_id: !secret assistant_webhook_id
         allowed_methods: [POST]
         local_only: true
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.json.question is defined }}"
     sensor:
       # The time of the last turn, with the last 20 turns, newest first.
       # configuration.yaml keeps it out of the recorder.
@@ -76,6 +84,20 @@ template:
         state_class: total
         unit_of_measurement: USD
         state: "{{ (this.state | float(0) + trigger.json.cost_usd | default(0) | float) | round(4) }}"
+
+  - triggers: *assistant_turn
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.json.memories is defined }}"
+    sensor:
+      # The number of notes, with the notes. configuration.yaml keeps it out
+      # of the recorder.
+      - name: Assistant memories
+        unique_id: assistant_memories
+        icon: mdi:notebook-outline
+        state: "{{ trigger.json.memories | count }}"
+        attributes:
+          memories: "{{ trigger.json.memories }}"
 
   - triggers: *assistant_turn
     conditions:

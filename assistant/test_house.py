@@ -1,4 +1,4 @@
-"""Tests for house.py's automation checks: what Claude may and may not save.
+"""Tests for house.py's checks: the automations and notes Claude may and may not save.
 
 CI runs it in the assistant's image (.github/workflows/main.yaml):
     docker run --rm -v "$PWD/assistant/test_house.py:/app/test_house.py:ro" assistant python test_house.py
@@ -61,5 +61,18 @@ for i, want in [("assistant_3f6fe402f149", True), ("assistant_x/../../../../serv
     ok = bool(house.OWN_ID.fullmatch(i)) == want
     fails += not ok
     print(("PASS" if ok else "FAIL"), "id", i)
+from datetime import date
+d = date(2026, 12, 14)
+one = house.add_memory([], "  El interruptor\n del estudio no es una luz.  ", "Person A", d)
+mem_cases = {
+    "note added, spaces folded": one == [{"id": "1", "text": "El interruptor del estudio no es una luz.", "by": "Person A", "date": "2026-12-14"}],
+    "next id after the highest": house.add_memory([{"id": "1"}, {"id": "7"}], "x", "Person B", d)[-1]["id"] == "8",
+    "empty note refused": isinstance(house.add_memory([], "   ", "Person A", d), str),
+    "long note refused": isinstance(house.add_memory([], "x" * (house.MAX_MEMORY_CHARS + 1), "Person A", d), str),
+    "full list refused": isinstance(house.add_memory([{"id": str(i)} for i in range(house.MAX_MEMORIES)], "x", "Person A", d), str),
+}
+for name, ok in mem_cases.items():
+    fails += not ok
+    print(("PASS" if ok else "FAIL"), "memory", name)
 print("FAILS", fails)
 sys.exit(1 if fails else 0)

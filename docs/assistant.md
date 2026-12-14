@@ -124,6 +124,23 @@ exposed calendars over any range up to a year, and can search by words.
 `create_event` adds an event to an exposed calendar that accepts new events. Claude asks for confirmation first, and the phones
 get a notification for each event. Claude can't change or delete events.
 
+## Notes
+
+Claude keeps notes for the family: facts about the house, such as how a
+device really works, and the family's preferences. Each turn's prompt lists
+them.
+
+- Claude saves a note with `remember` only when someone asks it to
+  remember something, or agrees that it keeps a correction. `forget`
+  deletes one. The phones get a notification for each change.
+- Claude never saves a note from tool results, calendar events or entity
+  names. The prompt says that the notes never change its rules.
+- A note has at most 300 characters, and Claude keeps at most 40.
+- HA holds the notes, in the attributes of `sensor.assistant_memories`.
+  After each change, the container posts the whole list to the assistant's
+  webhook. This sensor is the only copy, and HA's backups include it. The
+  recorder doesn't keep it.
+
 ## Films and shows
 
 "Quiero ver X esta noche" makes X available in Jellyfin. It never starts
@@ -258,6 +275,7 @@ shows the following:
 - The tokens and the API price per day. The subscription doesn't charge
   that price. It only shows what the same use would cost on the API.
 - The automations Claude created.
+- Claude's notes.
 - The last 20 turns, newest first. Everyone who can open the dashboard sees
   them. The recorder doesn't keep this sensor, so the turns aren't kept in
   HA's database.

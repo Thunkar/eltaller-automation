@@ -1922,6 +1922,15 @@ views:
       grid_options:
         columns: 12
     - type: heading
+      heading: Notes for the assistant
+      icon: mdi:notebook-outline
+    - type: markdown
+      content: "{% set notes = state_attr('sensor.assistant_memories', 'memories') or [] %}\n{% for n in notes %}\n\
+        - {{ n.text }} <sub>(note {{ n.id }}, {{ n.by }}, {{ n.date }})</sub>\n{% else %}\nNone yet. Ask the\
+        \ assistant to remember something.\n{% endfor %}"
+      grid_options:
+        columns: 12
+    - type: heading
       heading: Conversations
       icon: mdi:forum-outline
     - type: markdown
