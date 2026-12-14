@@ -63,6 +63,7 @@ CONCURRENT = 2  # each query runs a CLI process of a few hundred MB
 # A waiting Claude Code process is replaced after this long, so its list of
 # Home Assistant's tools stays current.
 SPARE_MAX_AGE_S = 3600
+SILENCE = "SILENCIO"  # Claude's answer when an action needs no reply: HA then says nothing
 WEEKDAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
 log = logging.getLogger("assistant")
@@ -196,7 +197,7 @@ class Assistant:
     async def answer(self, payload: dict, turn: dict) -> str:
         """Claude's answer to the turn: its text after the last tool call.
         Text before a tool call is narration ("let me check"), not the
-        answer. Adds the turn's tokens and the subscription's limits to
+        answer. An answer of SILENCE becomes no answer, and HA says nothing. Adds the turn's tokens and the subscription's limits to
         `turn`."""
         try:
             memories = await self.memories.load()
@@ -253,6 +254,8 @@ class Assistant:
                             raise RuntimeError(message.result or message.subtype)
             finally:
                 await self.spare.retire(client)
+        if any(t.strip(" .").upper() == SILENCE for t in texts):
+            return ""
         # Rarely, Claude says everything before its last tool call.
         return "\n".join(texts or before)
 

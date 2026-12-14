@@ -21,7 +21,9 @@ everything else. Speech is turned into text and back on the NAS.
    (`/api/mcp/assist`). For films and shows, it uses Seerr (see "Films and
    shows").
 5. The reply goes back to the app. After a spoken request, the `tts`
-   container also reads the reply aloud.
+   container also reads the reply aloud. When an action worked as asked,
+   Claude answers `SILENCIO`. The container sends an empty reply, and HA
+   says nothing.
 
 ## What Claude can reach
 
