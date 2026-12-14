@@ -101,6 +101,18 @@ views:
     - type: tile
       entity: sensor.model_3_battery_range
       name: Range
+  - type: grid
+    cards:
+    - type: heading
+      heading: TV
+      icon: mdi:television
+    - type: tile
+      entity: media_player.living_room_tv
+      name: Living room TV
+      icon_tap_action:
+        action: toggle
+      features:
+      - type: media-player-volume-slider
 - title: Lights and blinds
   path: lights
   icon: mdi:lightbulb-group
@@ -1925,9 +1937,17 @@ views:
       heading: Notes for the assistant
       icon: mdi:notebook-outline
     - type: markdown
-      content: "{% set notes = state_attr('sensor.assistant_memories', 'memories') or [] %}\n{% for n in notes %}\n\
-        - {{ n.text }} <sub>(note {{ n.id }}, {{ n.by }}, {{ n.date }})</sub>\n{% else %}\nNone yet. Ask the\
-        \ assistant to remember something.\n{% endfor %}"
+      content: '{% set notes = state_attr(''sensor.assistant_memories'', ''memories'') or [] %}
+
+        {% for n in notes %}
+
+        - {{ n.text }} <sub>(note {{ n.id }}, {{ n.by }}, {{ n.date }})</sub>
+
+        {% else %}
+
+        None yet. Ask the assistant to remember something.
+
+        {% endfor %}'
       grid_options:
         columns: 12
     - type: heading

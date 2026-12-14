@@ -123,6 +123,21 @@ English.
   address. Its entities start with `living_room_voice_`, for example
   `assist_satellite.living_room_voice_assist_satellite`.
 
+## Living room TV: TCL Smart TV Pro (Google TV) ✅
+
+HA's Android TV Remote integration controls it over the LAN, with Google's
+remote protocol (MAC 84:C8:A0:16:80:7C). Paired on 2026-12-14 with the code
+that the TV shows. HA found it by zeroconf, so it needs no reserved address.
+
+- `media_player.living_room_tv`: on, off, volume and the current app.
+  Exposed to Assist, with the aliases Tele, Televisión and Tele del salón.
+  The Home tab has a tile.
+- `remote.living_room_tv`: sends remote keys. Not exposed to Assist.
+- To turn on, the TV must keep its network on in standby. If "enciende la
+  tele" stops working, look for network standby in the TV's power
+  settings.
+- Turning the TV on or off also turns the soundbar on or off, through CEC.
+
 ## Sonoff MINIR4M relays (Matter) ✅
 
 - ✅ Living room lamp (`switch.living_room_light_1`): Matter node 1 at
