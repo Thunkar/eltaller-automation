@@ -97,6 +97,9 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
   - Switch A's common and one traveller terminal go to S1 and S2. N comes
     from the fan circuit's neutral. L Out is empty.
   - If HA is down, the wall switch does nothing. The remote still works.
+  - The switch isn't exposed to Assist (2026-12-14). Its state means
+    nothing, and Claude turned the light on or off through it by mistake.
+    Claude uses the light itself.
 
 ## Living room speaker: Home Assistant Voice PE (ESPHome `voice-livingroom`) ✅
 
