@@ -1,0 +1,44 @@
+# Home Assistant Voice Preview Edition in the living room: the Assist
+# speaker with the wake word "Okay Nabu".
+#
+# The firmware is Nabu Casa's own config, pinned to release 26.9.0, built with
+# the ESPHome image this repo pins. Nabu Casa's builds of 26.9.0 use ESPHome
+# 2026.6. With a slow agent such as Claude, those builds report the reply as
+# finished before it starts playing. When the reply ends in a question, the
+# device then opens its mic and transcribes its own voice. ESPHome 2026.11.1
+# fixes this (esphome/esphome#19408, #22848).
+#
+# This file changes Nabu Casa's config in these ways:
+#   - common/base.yaml gives the encrypted API and OTA, the house WiFi and the
+#     WiFi sensors, like every other device here.
+#   - The hostname has no MAC suffix.
+#   - The voice_kit component comes from the 26.9.0 tag, not from Nabu Casa's
+#     moving dev branch. Their config still lists the dev branch, and each
+#     build downloads it, but the entry below comes later, and ESPHome loads
+#     a component from the last source that provides it.
+#
+# To update, change the two 26.9.0 refs below to a newer release tag, then
+# run scripts/flash-esphome.sh voice-livingroom.
+substitutions:
+  name: voice-livingroom
+  friendly_name: Living room voice
+  api_key: !secret api_key_voice_livingroom
+
+packages:
+  voice_pe:
+    url: https://github.com/esphome/home-assistant-voice-pe
+    ref: 26.9.0
+    files: [home-assistant-voice.yaml]
+    refresh: never
+  base: !include common/base.yaml
+
+esphome:
+  name_add_mac_suffix: false
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/esphome/home-assistant-voice-pe
+      ref: 26.9.0
+    components: [voice_kit]
+    refresh: never

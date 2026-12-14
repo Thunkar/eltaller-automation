@@ -191,7 +191,7 @@ for a few kilobytes, and there is one operator.
 | `homeassistant.yaml` `esphome_dashboard_url` | `ESPHOME_DASHBOARD_URL` | `esphome/dashboard-url` | Secure Note |
 | `stack.env` `ESPHOME_DASHBOARD_PASSWORD` | `ESPHOME_DASHBOARD_PASSWORD` | `esphome/dashboard-password` | ″ |
 | `esphome.yaml` `fallback_ap_password` | `ESPHOME_FALLBACK_AP_PASSWORD` | `esphome/fallback-ap-password` | ″ |
-| `esphome.yaml` `api_key_<device>` (6) | `ESPHOME_API_KEY_<DEVICE>` | `esphome/api-key-<device>` | ″ |
+| `esphome.yaml` `api_key_<device>` (7) | `ESPHOME_API_KEY_<DEVICE>` | `esphome/api-key-<device>` | ″ |
 | `esphome.yaml` `wifi_ssid` | `WIFI_SSID` | `wifi/ssid` | Secure Note |
 | `esphome.yaml` `wifi_password` | `WIFI_PASSWORD` | `wifi/password` | ″ |
 | `stack.env` `PORTAINER_TRUSTED_ORIGINS` | `PORTAINER_TRUSTED_ORIGINS` | `portainer/trusted-origins` | Secure Note |

@@ -98,6 +98,28 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
     from the fan circuit's neutral. L Out is empty.
   - If HA is down, the wall switch does nothing. The remote still works.
 
+## Living room speaker: Home Assistant Voice PE (ESPHome `voice-livingroom`) ✅
+
+`esphome/voice-livingroom.yaml`. A Home Assistant Voice Preview Edition
+(MAC 20F83B0B07FF), set up on 2026-12-14. Its wake word is "Okay Nabu", and
+it uses the pipeline *Español*. Claude still answers English questions in
+English.
+
+- ESPHome allows one active wake word on a device. HA offers a second wake
+  word with its own pipeline, but the device ignores it.
+- The firmware is Nabu Casa's config, built with this repo's ESPHome. The
+  file header explains why. Update it with
+  `scripts/flash-esphome.sh voice-livingroom`.
+- The migration from Nabu Casa's firmware kept HA's API key: the key went
+  from HA's config entry into 1Password (`api-key-voice-livingroom`), so HA
+  kept its connection. The stock firmware can't receive an encrypted
+  upload, so the first install allowed a plaintext upload
+  (`allow_plaintext_upload: true`) in a temporary copy of
+  `common/base.yaml`. Later installs are encrypted.
+- HA finds it by name (`voice-livingroom.local`), so it needs no reserved
+  address. Its entities start with `living_room_voice_`, for example
+  `assist_satellite.living_room_voice_assist_satellite`.
+
 ## Sonoff MINIR4M relays (Matter) ✅
 
 - ✅ Living room lamp (`switch.living_room_light_1`): Matter node 1 at

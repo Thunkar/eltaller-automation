@@ -205,6 +205,7 @@ Spanish voices, `davefx` was the fastest at good quality. Change a voice in
 
 ### Speaking to Assist
 
+- In the living room, say "Okay Nabu" to the Voice PE (docs/devices.md).
 - In the HA app, open Assist from the top bar and tap the microphone.
 - On Android, set HA as the digital assistant app: *Settings → Apps →
   Default apps → Digital assistant app → Home Assistant*. A long press on
