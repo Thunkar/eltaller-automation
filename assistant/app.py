@@ -10,6 +10,10 @@ house.py's tools, which read any sensor, manage Claude's own automations,
 add calendar events and keep the family's notes (memories). Every built-in
 tool (shell, files, web) is off. Each turn's prompt lists the notes.
 
+Each turn runs in its own Claude Code process. One process always waits,
+started in advance (Spare), so a turn doesn't wait the 0.7 s that a start
+takes on the NAS.
+
 After each turn, the app posts the question, the answer, the tokens used and
 the subscription's limits to an HA webhook, for the dashboard's Assistant tab
 (homeassistant/packages/assistant.yaml).
@@ -38,11 +42,11 @@ from aiohttp import web
 from claude_agent_sdk import (
     AssistantMessage,
     ClaudeAgentOptions,
+    ClaudeSDKClient,
     RateLimitEvent,
     ResultMessage,
     TextBlock,
     ToolUseBlock,
-    query,
 )
 
 import house
@@ -56,6 +60,9 @@ EFFORT = "low"  # house commands need little reasoning; low keeps replies fast
 MAX_TURNS = 10
 TIMEOUT_S = 100  # below the 120 s that HA's agent waits
 CONCURRENT = 2  # each query runs a CLI process of a few hundred MB
+# A waiting Claude Code process is replaced after this long, so its list of
+# Home Assistant's tools stays current.
+SPARE_MAX_AGE_S = 3600
 WEEKDAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
 log = logging.getLogger("assistant")
@@ -93,6 +100,62 @@ def build_prompt(payload: dict, now: datetime, memories: list[dict]) -> str:
     return "\n".join(lines)
 
 
+class Spare:
+    """A Claude Code process that starts before the next turn. Starting the
+    CLI and its MCP connections takes about 0.7 s on the NAS. Each turn uses
+    its own process and closes it, so no turn sees another's context. The
+    next process starts after the turn, so its start doesn't slow the turn.
+    A second turn at the same time starts its own process."""
+
+    def __init__(self, options: ClaudeAgentOptions) -> None:
+        self.options = options
+        self.task: asyncio.Task | None = None
+        self.born = 0.0
+
+    def start(self) -> None:
+        if self.task is None:
+            self.born = time.monotonic()
+            self.task = asyncio.create_task(self.connect())
+
+    async def connect(self) -> ClaudeSDKClient:
+        client = ClaudeSDKClient(self.options)
+        await client.connect()
+        return client
+
+    async def take(self) -> ClaudeSDKClient:
+        task, self.task = self.task, None
+        if task is not None:
+            try:
+                return await task
+            except Exception as e:
+                log.warning("the waiting Claude Code process failed: %s", e)
+        return await self.connect()
+
+    async def retire(self, client: ClaudeSDKClient) -> None:
+        """Close a turn's process, then start the next one."""
+        try:
+            await client.disconnect()
+        except Exception as e:
+            log.warning("could not close a Claude Code process: %s", e)
+        self.start()
+
+    async def close(self) -> None:
+        task, self.task = self.task, None
+        if task is not None:
+            try:
+                await (await task).disconnect()
+            except Exception as e:
+                log.warning("could not close the waiting Claude Code process: %s", e)
+
+    async def refresh(self) -> None:
+        """Replace the waiting process when it is too old. Runs forever."""
+        while True:
+            await asyncio.sleep(60)
+            if self.task and self.task.done() and time.monotonic() - self.born > SPARE_MAX_AGE_S:
+                await self.close()
+                self.start()
+
+
 class Assistant:
     def __init__(self) -> None:
         self.password = os.environ["WEBHOOK_PASSWORD"]
@@ -123,6 +186,7 @@ class Assistant:
             max_turns=MAX_TURNS,
             cwd="/tmp",
         )
+        self.spare = Spare(self.options)
 
     def authorized(self, request: web.Request) -> bool:
         token = base64.b64encode(f"homeassistant:{self.password}".encode()).decode()
@@ -142,48 +206,53 @@ class Assistant:
         prompt = build_prompt(payload, datetime.now(self.tz), memories)
         texts, before = [], []
         async with self.slots, asyncio.timeout(TIMEOUT_S):
-            async for message in query(prompt=prompt, options=self.options):
-                if isinstance(message, AssistantMessage):
-                    if any(isinstance(b, ToolUseBlock) for b in message.content):
-                        texts, before = [], before + texts
-                    texts += [
-                        b.text.strip()
-                        for b in message.content
-                        if isinstance(b, TextBlock) and b.text.strip()
-                    ]
-                elif isinstance(message, RateLimitEvent):
-                    # The use of each window of the whole subscription, so
-                    # it counts the account's other Claude use too.
-                    windows = message.rate_limit_info.raw.get("unifiedWindows") or {}
-                    for name in ("five_hour", "seven_day"):
-                        if w := windows.get(name):
-                            turn[name] = round(100 * w["utilization"], 1)
-                            turn[f"{name}_resets"] = datetime.fromtimestamp(
-                                w["resetsAt"], self.tz
-                            ).isoformat()
-                elif isinstance(message, ResultMessage):
-                    usage = message.usage or {}
-                    turn["tokens"] = sum(
-                        usage.get(k) or 0
-                        for k in (
-                            "input_tokens",
-                            "cache_creation_input_tokens",
-                            "cache_read_input_tokens",
-                            "output_tokens",
+            client = await self.spare.take()
+            try:
+                await client.query(prompt)
+                async for message in client.receive_response():
+                    if isinstance(message, AssistantMessage):
+                        if any(isinstance(b, ToolUseBlock) for b in message.content):
+                            texts, before = [], before + texts
+                        texts += [
+                            b.text.strip()
+                            for b in message.content
+                            if isinstance(b, TextBlock) and b.text.strip()
+                        ]
+                    elif isinstance(message, RateLimitEvent):
+                        # The use of each window of the whole subscription, so
+                        # it counts the account's other Claude use too.
+                        windows = message.rate_limit_info.raw.get("unifiedWindows") or {}
+                        for name in ("five_hour", "seven_day"):
+                            if w := windows.get(name):
+                                turn[name] = round(100 * w["utilization"], 1)
+                                turn[f"{name}_resets"] = datetime.fromtimestamp(
+                                    w["resetsAt"], self.tz
+                                ).isoformat()
+                    elif isinstance(message, ResultMessage):
+                        usage = message.usage or {}
+                        turn["tokens"] = sum(
+                            usage.get(k) or 0
+                            for k in (
+                                "input_tokens",
+                                "cache_creation_input_tokens",
+                                "cache_read_input_tokens",
+                                "output_tokens",
+                            )
                         )
-                    )
-                    # What the turn would cost on the API. The subscription
-                    # doesn't charge it.
-                    turn["cost_usd"] = message.total_cost_usd or 0
-                    log.info(
-                        "done: %s, %d turns, %d ms, $%.4f",
-                        message.subtype,
-                        message.num_turns,
-                        message.duration_ms,
-                        message.total_cost_usd or 0,
-                    )
-                    if message.is_error:
-                        raise RuntimeError(message.result or message.subtype)
+                        # What the turn would cost on the API. The subscription
+                        # doesn't charge it.
+                        turn["cost_usd"] = message.total_cost_usd or 0
+                        log.info(
+                            "done: %s, %d turns, %d ms, $%.4f",
+                            message.subtype,
+                            message.num_turns,
+                            message.duration_ms,
+                            message.total_cost_usd or 0,
+                        )
+                        if message.is_error:
+                            raise RuntimeError(message.result or message.subtype)
+            finally:
+                await self.spare.retire(client)
         # Rarely, Claude says everything before its last tool call.
         return "\n".join(texts or before)
 
@@ -218,6 +287,14 @@ class Assistant:
         await response.write_eof()
         return response
 
+    async def keep_spare(self, _: web.Application):
+        """Keep a Claude Code process waiting while the app runs."""
+        self.spare.start()
+        refresher = asyncio.create_task(self.spare.refresh())
+        yield
+        refresher.cancel()
+        await self.spare.close()
+
     async def report(self, turn: dict) -> None:
         """Post the turn to HA's webhook, for the Assistant tab."""
         try:
@@ -241,6 +318,7 @@ def main() -> None:
     app.router.add_post("/conversation", assistant.conversation)
     app.router.add_get("/health", health)
     app.cleanup_ctx.append(voice.serve)
+    app.cleanup_ctx.append(assistant.keep_spare)
     web.run_app(app, port=8095, access_log=None)
 
 

@@ -59,6 +59,11 @@ seconds, without Claude.
   is Haiku 5.5, which is about 1 s faster per request than Sonnet 5.5. If
   Haiku makes mistakes with actions or automations, change it back to
   `claude-sonnet-5-5`.
+- Each turn runs in its own Claude Code process, so no turn sees another's
+  context. The app keeps one process started and waiting, because a start
+  takes about 0.7 s on the NAS. After each turn, the next process starts.
+  The waiting process uses a few hundred MB of memory, and the app replaces
+  it every hour, so its list of HA's tools stays current.
 - `assistant/house.py`: the sensor tool, the automation tools, the
   calendar tools and the notes.
 - `assistant/media.py`: the Seerr tools.
