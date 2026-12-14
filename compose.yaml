@@ -179,8 +179,29 @@ services:
     volumes:
       - ${NAS_DOCKER_DIR:?}/prowlarr/config:/config
 
+  # Spanish indexers that Prowlarr lacks (DonTorrent, MejorTorrent,
+  # DivxTotal). Prowlarr adds each one as a Torznab feed, so Sonarr and
+  # Radarr see them through Prowlarr. These sites change domains often:
+  # image updates bring the new ones, so the app's own updater is off.
+  jackett:
+    image: ghcr.io/linuxserver/jackett:v0.25.164-ls66@sha256:348514e4f7f2dedb0fedd8d2ddb5079c7e9e461bb3bc4c828b422cd8031dfb6c
+    container_name: jackett
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      PUID: ${NAS_UID:?}
+      PGID: ${NAS_GID:?}
+      TZ: ${TZ:?}
+      AUTO_UPDATE: "false"
+    ports:
+      - 9117:9117 # web UI
+    volumes:
+      - ${NAS_DOCKER_DIR:?}/jackett/config:/config
+
   # Passes Cloudflare's browser check for the indexers behind it (1337x),
-  # with a headless Chromium. Prowlarr uses it at http://flaresolverr:8191.
+  # with a headless Chromium. Prowlarr and Jackett use it at
+  # http://flaresolverr:8191.
   # Its API has no authentication, so its port stays off the LAN.
   flaresolverr:
     image: ghcr.io/flaresolverr/flaresolverr:v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
