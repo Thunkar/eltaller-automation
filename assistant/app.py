@@ -49,7 +49,9 @@ import house
 import media
 import voice
 
-MODEL = "claude-sonnet-5-5"
+# Haiku answered read-only questions in a median 2.9 s, Sonnet 5.5 in 3.9 s,
+# with answers as good (2026-12-14). Sonnet is the fallback if Haiku errs.
+MODEL = "claude-haiku-5-5"
 EFFORT = "low"  # house commands need little reasoning; low keeps replies fast
 MAX_TURNS = 10
 TIMEOUT_S = 100  # below the 120 s that HA's agent waits

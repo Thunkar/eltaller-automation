@@ -54,11 +54,14 @@ seconds, without Claude.
 
 - `assistant/prompt.md`: Claude's instructions. The repo is public, so it
   names no person and no private detail.
-- `assistant/app.py`: the model (`claude-sonnet-5-5`), its effort, and the
-  limits: 10 turns, 100 s, 2 requests at a time.
+- `assistant/app.py`: the model (`claude-haiku-5-5`), its effort, and the
+  limits: 10 turns, 100 s, 2 requests at a time. Since 2026-12-14 the model
+  is Haiku 5.5, which is about 1 s faster per request than Sonnet 5.5. If
+  Haiku makes mistakes with actions or automations, change it back to
+  `claude-sonnet-5-5`.
+- `assistant/house.py`: the sensor tool, the automation tools, the
+  calendar tools and the notes.
 - `assistant/media.py`: the Seerr tools.
-- `assistant/house.py`: the sensor tool, the automation tools and the
-  calendar tools.
 - `homeassistant/packages/assistant.yaml`: scripts for actions that
   Assist has no intent for, such as the car's charge limit. Expose each
   script to Assist: HA turns it into a tool for Claude. Also the
