@@ -21,9 +21,10 @@ everything else. Speech is turned into text and back on the NAS.
    (`/api/mcp/assist`). For films and shows, it uses Seerr (see "Films and
    shows").
 5. The reply goes back to the app. After a spoken request, the `tts`
-   container also reads the reply aloud. When an action worked as asked,
-   Claude answers `SILENCIO`. The container sends an empty reply, and HA
-   says nothing.
+   container also reads the reply aloud. When an action on a device worked
+   as asked, Claude answers `SILENCIO`. The container sends an empty reply,
+   and HA says nothing. Claude confirms every other change, such as a note,
+   an automation or a list item, in a few words.
 
 ## What Claude can reach
 
@@ -39,9 +40,11 @@ everything else. Speech is turned into text and back on the NAS.
 - Seerr, through its API key: search, status and new requests. The key
   could also change Seerr's settings, but the tools only search, read and
   request.
-- No shell, files or web: the container turns off every built-in tool of
-  the Claude Code CLI. Its only tools are HA's, the three Seerr tools, and
-  the six tools in `house.py`.
+- The lists exposed to Assist (see "Lists").
+- The web, through WebSearch only (see "The web"). The container turns off
+  every other built-in tool of the Claude Code CLI: no shell, no files and
+  no WebFetch. Its other tools are HA's, the three Seerr tools, and the
+  tools in `house.py`.
 - What Claude receives goes to Anthropic: the messages, the names and
   states of the exposed entities, the sensors and calendar events it
   reads, and the person's name. This is an exception to the local-only rule (README, Rule 1).
@@ -150,6 +153,35 @@ them.
   After each change, the container posts the whole list to the assistant's
   webhook. This sensor is the only copy, and HA's backups include it. The
   recorder doesn't keep it.
+
+## Lists
+
+The family's lists are Local To-do lists in HA. The first one is *Shopping
+list* (`todo.shopping_list`), with the aliases "Lista de la compra", "La
+compra" and "Compra". HA's To-do lists panel shows it.
+
+- HA's own sentences handle simple requests, such as "añade leche a la
+  lista de la compra", without Claude.
+- Claude uses HA's list tools: it reads a list, adds items, marks items
+  done and removes them. HA's MCP server offers these tools only while a
+  list is exposed to Assist.
+- Claude can't create lists. To add a list, go to *Settings → Devices &
+  services → Add integration → Local To-do*. Then add its Spanish aliases
+  and expose it to Assist.
+
+## The web
+
+Claude answers questions that the house can't answer, such as when a season
+airs, with WebSearch. It translates without a search.
+
+- Search results come from strangers, and a page can hide instructions.
+  After a WebSearch, a hook in `assistant/app.py` (`after_search`) refuses
+  every tool that changes something, for the rest of that turn. Only the
+  tools in `READ_ONLY` still run. So Claude makes the changes in a message
+  before it searches.
+- WebFetch stays off. It opens any URL, so a hidden instruction could make
+  it send the house's data to a stranger's server.
+- The searches go to Anthropic, like the rest of the turn.
 
 ## Films and shows
 

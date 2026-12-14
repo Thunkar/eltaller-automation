@@ -7,8 +7,10 @@ the Agent SDK, with the user's Claude subscription. Its only tools are Home
 Assistant's MCP server for Assist (/api/mcp/assist), which reaches only the
 exposed entities, the film and show tools in media.py, which use Seerr, and
 house.py's tools, which read any sensor, manage Claude's own automations,
-add calendar events and keep the family's notes (memories). Every built-in
-tool (shell, files, web) is off. Each turn's prompt lists the notes.
+add calendar events and keep the family's notes (memories). The only
+built-in tool is WebSearch. Search results come from strangers, so after a
+search the turn may only read (after_search). WebFetch stays off: a fetched
+URL could carry the house's data out. Each turn's prompt lists the notes.
 
 Each turn runs in its own Claude Code process. One process always waits,
 started in advance (Spare), so a turn doesn't wait the 0.7 s that a start
@@ -43,6 +45,7 @@ from claude_agent_sdk import (
     AssistantMessage,
     ClaudeAgentOptions,
     ClaudeSDKClient,
+    HookMatcher,
     RateLimitEvent,
     ResultMessage,
     TextBlock,
@@ -64,6 +67,19 @@ CONCURRENT = 2  # each query runs a CLI process of a few hundred MB
 # Home Assistant's tools stays current.
 SPARE_MAX_AGE_S = 3600
 SILENCE = "SILENCIO"  # Claude's answer when an action needs no reply: HA then says nothing
+# The tools that change nothing. After a WebSearch, a turn may use only these.
+READ_ONLY = {
+    "WebSearch",
+    "mcp__ha__homeassistant__GetLiveContext",
+    "mcp__ha__llm__GetDateTime",
+    "mcp__ha__calendar__get_events",
+    "mcp__ha__todo__get_items",
+    "mcp__media__search_media",
+    "mcp__media__media_status",
+    "mcp__house__find_sensors",
+    "mcp__house__list_automations",
+    "mcp__house__find_events",
+}
 WEEKDAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
 log = logging.getLogger("assistant")
@@ -170,7 +186,7 @@ class Assistant:
             model=MODEL,
             effort=EFFORT,
             system_prompt=(Path(__file__).parent / "prompt.md").read_text(),
-            tools=[],  # no built-in tools at all
+            tools=["WebSearch"],  # no other built-in tool
             mcp_servers={
                 "ha": {
                     "type": "http",
@@ -181,13 +197,33 @@ class Assistant:
                 "house": house.build_server(ha, self.memories),
             },
             strict_mcp_config=True,
-            allowed_tools=["mcp__ha__*", "mcp__media__*", "mcp__house__*"],
+            allowed_tools=["WebSearch", "mcp__ha__*", "mcp__media__*", "mcp__house__*"],
+            hooks={"PreToolUse": [HookMatcher(hooks=[self.after_search], on_failure="block")]},
             permission_mode="dontAsk",  # deny anything not allowed above
             setting_sources=[],  # no settings, CLAUDE.md or skills from disk
             max_turns=MAX_TURNS,
             cwd="/tmp",
         )
         self.spare = Spare(self.options)
+        self.searched: set[str] = set()  # sessions whose turn used WebSearch
+
+    async def after_search(self, data: dict, _tool_use_id, _context) -> dict:
+        """Refuse a tool that changes something once the turn searched the web,
+        so that text in a search result can't act on the house."""
+        tool, session = data["tool_name"], data["session_id"]
+        if tool == "WebSearch":
+            self.searched.add(session)
+        if tool in READ_ONLY or session not in self.searched:
+            return {}
+        log.warning("refused %s after a web search", tool)
+        return {
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": "After a web search, this turn can't change "
+                "anything. Tell the person to ask for the change again.",
+            }
+        }
 
     def authorized(self, request: web.Request) -> bool:
         token = base64.b64encode(f"homeassistant:{self.password}".encode()).decode()
@@ -230,6 +266,7 @@ class Assistant:
                                     w["resetsAt"], self.tz
                                 ).isoformat()
                     elif isinstance(message, ResultMessage):
+                        self.searched.discard(message.session_id)
                         usage = message.usage or {}
                         turn["tokens"] = sum(
                             usage.get(k) or 0
