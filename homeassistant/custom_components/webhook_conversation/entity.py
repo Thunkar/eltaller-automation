@@ -16,6 +16,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.entity import Entity
+from homeassistant.helpers.json import JSONEncoder
 
 from .const import (
     CONF_AUTH_TYPE,
@@ -210,7 +211,7 @@ class WebhookConversationLLMBaseEntity(WebhookConversationBaseEntity):
             return WebhookConversationMessage(
                 {
                     "role": content.role,
-                    "content": json.dumps(content.tool_result)
+                    "content": json.dumps(content.tool_result, cls=JSONEncoder)
                     if content.tool_result is not None
                     else "",
                     "tool_call_id": content.tool_call_id,

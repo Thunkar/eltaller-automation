@@ -311,10 +311,18 @@ answer. `docker logs assistant` shows the error.
 
 Vendored in `homeassistant/custom_components/webhook_conversation` from
 [EuleMitKeule/webhook-conversation](https://github.com/EuleMitKeule/webhook-conversation)
-1.12.1 (commit a895e40), the release's zip. One local change: the manifest
-pins its requirement as `voluptuous-openapi==0.4.1`. HA 2026.11 no longer
-ships that package, so HA installs it from PyPI once, into `deps/`. To
-update the integration, copy a newer release over it, and keep the pin.
+1.12.1 (commit a895e40), the release's zip. It has two local changes:
+
+- The manifest pins its requirement as `voluptuous-openapi==0.4.1`. HA
+  2026.11 no longer ships that package, so HA installs it from PyPI once,
+  into `deps/`.
+- `entity.py` encodes tool results with HA's `JSONEncoder`. A local intent
+  such as "¿Qué hora es?" leaves a `time` object in the conversation. With
+  the plain encoder, the next turn for Claude failed with "Unexpected error
+  during intent recognition", and the Voice PE showed a red light.
+
+To update the integration, copy a newer release over it, and keep both
+changes.
 
 ## Setting it up
 
