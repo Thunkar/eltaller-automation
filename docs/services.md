@@ -15,7 +15,8 @@ which `scripts/deploy.sh` never touches.
 | Sonarr | http://192.168.1.181:8989 | `/volume2/docker/sonarr/config`, shows in `/volume3/media/tv` | Sonarr UI |
 | Radarr | http://192.168.1.181:7878 | `/volume2/docker/radarr/config`, films in `/volume3/media/movies` | Radarr UI |
 | Prowlarr | http://192.168.1.181:9696 | `/volume2/docker/prowlarr/config` | Prowlarr UI |
-| FlareSolverr | none: used by Prowlarr only | none | nothing to set |
+| Jackett | http://192.168.1.181:9117 | `/volume2/docker/jackett/config` | Jackett UI |
+| FlareSolverr | none: used by Prowlarr and Jackett only | none | nothing to set |
 | Seerr | http://192.168.1.181:5055 | `/volume2/docker/seerr/config` | Seerr UI |
 | Immich | http://192.168.1.181:2283 | originals in `/volume1/archive/memories/photoLibrary`, the rest in `/volume2/docker/immich` | git (`immich/config.yaml`) + Immich UI (accounts, albums) |
 | Assistant | none: `127.0.0.1:8095`, used by HA only | none: stateless | git (`assistant/`) + HA UI (agent, pipeline, exposed entities). See `docs/assistant.md` |
@@ -200,8 +201,12 @@ the library. Prowlarr holds the indexers and pushes them to both.
 - Radarr tracks one file per film. *Iron Man (2008)* and *Luca (2021)* keep
   two versions each (`<title> - 4k.mkv`, `<title> - 1080p.mp4`). Radarr
   knows only one of them, so don't rename those two in Radarr.
-- Their logins are the `sonarr`, `radarr` and `prowlarr` items in
-  1Password.
+- Their logins are the `sonarr`, `radarr`, `prowlarr` and `jackett` items
+  in 1Password.
+- Fake releases carry an executable instead of a video, such as
+  `<episode>.exe`. Sonarr and Radarr refuse to import them, and the queue
+  shows "Found executable file". Remove the item from the queue with
+  *Blocklist Release* on: the app deletes the files and searches again.
 - The NAS must use public DNS servers (*Control Panel → Network → General*:
   1.1.1.1 and 1.0.0.1, Cloudflare). The ISP's resolver, and the router's,
   answer `127.0.0.1` for torrent indexers. Containers use the NAS's servers.
@@ -214,6 +219,19 @@ the library. Prowlarr holds the indexers and pushes them to both.
 - After a check passes, Prowlarr reuses Cloudflare's cookie, so later
   searches are fast. When the cookie expires, the next search is slow
   again, and Sonarr's or Radarr's indexer test can time out. Test again.
+- Jackett serves Spanish sites that Prowlarr has no definition for:
+  DonTorrent, MejorTorrent and DivxTotal. Each one is a *Generic Torznab*
+  indexer in Prowlarr, named `<site> (Jackett)`, at
+  `http://jackett:9117/api/v2.0/indexers/<site>/results/torznab` with
+  Jackett's API key. Jackett uses FlareSolverr (*Jackett → FlareSolverr
+  API URL* `http://flaresolverr:8191`, timeout 120000 ms).
+- These sites change domains every few weeks. Dependabot's Jackett update
+  brings the new domains, and Jackett's own updater stays off. Between
+  updates, pick a working domain in the indexer's *Site Link* in Jackett.
+- Their titles often lack the year, such as `Primos.DVD.XviD.avi`. Radarr
+  then grabs the release but can't import the file ("Unable to parse
+  file"). Import it by hand: *Activity → Queue → Manual Import*, and set
+  the film, quality and language.
 - The backup skips their live databases. Each app zips its database every
   week into `config/Backups`, which is backed up. Restore one in the app's
   *System → Backup*.
@@ -223,7 +241,7 @@ the library. Prowlarr holds the indexers and pushes them to both.
 1. Create the folders. Synology's Docker doesn't create bind-mount folders:
 
    ```sh
-   mkdir -p /volume2/docker/{sonarr,radarr,prowlarr,seerr}/config
+   mkdir -p /volume2/docker/{sonarr,radarr,prowlarr,jackett,seerr}/config
    mkdir -p /volume3/media/{downloads/tv,downloads/movies,tv,movies}
    ```
 
@@ -248,6 +266,9 @@ the library. Prowlarr holds the indexers and pushes them to both.
    Radarr (`http://radarr:7878`) with each app's API key (its *Settings →
    General*). Prowlarr's own address is `http://prowlarr:9696`. Then add
    the indexers in Prowlarr only.
+9. In Jackett, set the admin password from the `jackett` item, and the
+   FlareSolverr URL. Add DonTorrent, MejorTorrent and DivxTotal. Then add
+   each one to Prowlarr as a Generic Torznab indexer, as described above.
 
 ## Seerr
 
@@ -267,8 +288,12 @@ successor of Jellyseerr and Overseerr.
 ## qBittorrent
 
 - linuxserver.io image: it starts as root, then drops to `PUID`/`PGID`.
-- Port 6881 (tcp and udp) is the BitTorrent listening port. The web UI
-  login is in qBittorrent's own config.
+- Port 6881 (tcp and udp) is the BitTorrent listening port. The router
+  forwards it to the NAS, so peers can connect in. The connection icon at
+  the bottom of the web UI is green when they do. The web UI login is in
+  qBittorrent's own config.
+- *Options → BitTorrent → Do not count slow torrents in these limits* is
+  on, so a stalled torrent doesn't hold one of the 3 download slots.
 - `stop_grace_period: 60s` gives it time to save resume data when it stops.
 
 ## Portainer
