@@ -19,6 +19,7 @@
 #   - The wake word sensitivity select has two more options, below Nabu
 #     Casa's "Very sensitive" (cutoff 0.56). On 2026-12-15, 15 detections
 #     of "Okay Nabu" from 1-4 m averaged 0.56-0.73, so 0.56 missed some.
+#   - The wake word's mic gain is 8, not 4.
 #
 # To update, change the two 26.9.0 refs below to a newer release tag, then
 # run scripts/flash-esphome.sh voice-livingroom.
