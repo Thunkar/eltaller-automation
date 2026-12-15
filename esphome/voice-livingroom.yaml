@@ -16,10 +16,15 @@
 #     moving dev branch. Their config still lists the dev branch, and each
 #     build downloads it, but the entry below comes later, and ESPHome loads
 #     a component from the last source that provides it.
-#   - The wake word sensitivity select has two more options, below Nabu
-#     Casa's "Very sensitive" (cutoff 0.56). On 2026-12-15, 15 detections
-#     of "Okay Nabu" from 1-4 m averaged 0.56-0.73, so 0.56 missed some.
+#   - The "Okay Nabu" model is OHF's okay_nabu_v17, trained on about 60
+#     languages including Spanish, not Nabu Casa's 20241226.3. OHF ships it
+#     only in its experimental firmware (OHF-Voice/voice-pe-alt-firmware).
+#     The stock model often missed "Okay Nabu" from 4 m.
 #   - The wake word's mic gain is 8, not 4.
+#   - The wake word sensitivity select has two more options, below OHF's
+#     "Very sensitive" (cutoff 0.82 for v17). On 2026-12-15, five real
+#     wake-ups with v17 scored 0.66-0.71, and 7 minutes of TV woke it
+#     never, so "Maximum sensitivity" (0.65) is in use.
 #
 # To update, change the two 26.9.0 refs below to a newer release tag, then
 # run scripts/flash-esphome.sh voice-livingroom.
@@ -48,9 +53,13 @@ external_components:
     refresh: never
 
 # Merges into the package's micro_wake_word. Nabu Casa's gain_factor is 4.
+# The model URL is pinned to the commit that added v17.
 micro_wake_word:
   microphone:
     gain_factor: 8
+  models:
+    - id: !extend okay_nabu
+      model: https://github.com/OHF-Voice/voice-pe-alt-firmware/raw/eef12fa46e84102da74dd233101b457de3bf1c1e/wake-words/okay_nabu_v17.json
 
 # Extends the package's select (!extend). ESPHome appends the two options
 # to the package's three, and this on_value replaces its lambda. Keep
@@ -62,26 +71,27 @@ select:
       - Maximum sensitivity
     on_value:
       lambda: |-
-        // Nabu Casa's values for its three options (26.9.0), then ours.
-        // A cutoff is the uint8 value / 255.
+        // A cutoff is the uint8 value / 255. Okay Nabu (v17): OHF's values
+        // for the first three options, then ours. Hey Jarvis and Hey
+        // Mycroft: Nabu Casa's values (26.9.0).
         if (x == "Slightly sensitive") {
-          id(okay_nabu).set_probability_cutoff(217);    // 0.85
+          id(okay_nabu).set_probability_cutoff(240);    // 0.94
           id(hey_jarvis).set_probability_cutoff(247);   // 0.97
           id(hey_mycroft).set_probability_cutoff(253);  // 0.99
         } else if (x == "Moderately sensitive") {
-          id(okay_nabu).set_probability_cutoff(176);    // 0.69
+          id(okay_nabu).set_probability_cutoff(219);    // 0.86
           id(hey_jarvis).set_probability_cutoff(235);   // 0.92
           id(hey_mycroft).set_probability_cutoff(242);  // 0.95
         } else if (x == "Very sensitive") {
-          id(okay_nabu).set_probability_cutoff(143);    // 0.56
+          id(okay_nabu).set_probability_cutoff(209);    // 0.82
           id(hey_jarvis).set_probability_cutoff(212);   // 0.83
           id(hey_mycroft).set_probability_cutoff(237);  // 0.93
         } else if (x == "Extra sensitive") {
-          id(okay_nabu).set_probability_cutoff(115);    // 0.45
+          id(okay_nabu).set_probability_cutoff(191);    // 0.75, a guess
           id(hey_jarvis).set_probability_cutoff(212);
           id(hey_mycroft).set_probability_cutoff(237);
         } else if (x == "Maximum sensitivity") {
-          id(okay_nabu).set_probability_cutoff(102);    // 0.40
+          id(okay_nabu).set_probability_cutoff(166);    // 0.65
           id(hey_jarvis).set_probability_cutoff(212);
           id(hey_mycroft).set_probability_cutoff(237);
         }

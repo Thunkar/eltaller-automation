@@ -108,12 +108,15 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
 it uses the pipeline *Español*. Claude still answers English questions in
 English.
 
-- The wake word sensitivity select has two settings below Nabu Casa's
-  "Very sensitive" (cutoff 0.56): "Extra sensitive" (0.45), in use since
-  2026-12-15, and "Maximum sensitivity" (0.40). The wake word's mic gain
-  is 8, double Nabu Casa's. At 0.56 and gain 4, "Okay Nabu" from 4 m
-  scored 0.45-0.73 and missed often. If it wakes up on its own, go back
-  one setting.
+- The wake word model is OHF's okay_nabu_v17 (since 2026-12-15), which
+  OHF trained on about 60 languages, Spanish included. Nabu Casa's stock
+  model often missed "Okay Nabu" from 4 m. The wake word's mic gain is 8,
+  double Nabu Casa's.
+- The wake word sensitivity select has two settings below OHF's "Very
+  sensitive" (cutoff 0.82 for v17): "Extra sensitive" (0.75) and
+  "Maximum sensitivity" (0.65), in use. Real wake-ups scored 0.66-0.71,
+  so the higher settings miss them. If it wakes up on its own, try
+  "Extra sensitive".
 - ESPHome allows one active wake word on a device. HA offers a second wake
   word with its own pipeline, but the device ignores it.
 - The firmware is Nabu Casa's config, built with this repo's ESPHome. The
