@@ -35,7 +35,14 @@ through the core **Tesla Fleet** integration (cloud API, accepted for the car).
 - Config entry made 2026-12-04. The car is "Model 3", so its entities are
   `model_3_*`.
 - The car sets the maximum charging current. It reported 16 A, then 13 A.
-  The balancer reads it from `number.model_3_charge_current`.
+  The balancer reads it from `number.model_3_charge_current`, through
+  `sensor.ev_current_setpoint`.
+- The balancer controls the car only at home. It lowers the current when
+  the grid is above 5,300 W and raises it only up to 5,100 W.
+- When the house leaves less than 5 A, the balancer pauses the charge. It
+  resumes after 2 minutes of room, and wakes the car if needed. A failed
+  resume is retried every 10 minutes. It never restarts a charge that
+  someone else stopped.
 
 Setup (one time):
 
@@ -65,8 +72,8 @@ Setup (one time):
 
 The Fleet API bills per use (about $1 per 1,000 commands, with a monthly
 free credit). The balancer only sends a command when the current it wants
-changes. It raises the current at most once a minute; it lowers it
-immediately.
+changes. It raises the current at most once a minute, and it lowers it
+immediately. After each command it waits 10 s for the car to follow.
 
 Local fallback if the API ever goes away: an ESP32 next to the car running
 [esphome-tesla-ble](https://github.com/PedroKTFC/esphome-tesla-ble). It
