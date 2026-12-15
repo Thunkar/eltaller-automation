@@ -113,6 +113,55 @@ views:
         action: toggle
       features:
       - type: media-player-volume-slider
+- title: Calendar
+  path: calendar
+  icon: mdi:calendar-month-outline
+  type: panel
+  cards:
+  - type: custom:week-planner-card
+    days: 7
+    startingDay: today
+    showNavigation: true
+    combineSimilarEvents: true
+    showLegend: true
+    legendToggle: true
+    calendars:
+    - entity: calendar.gregojquiros_gmail_com
+      name: Grego
+      color: '#1e88e5'
+    - entity: calendar.gregorio_aztec
+      name: Grego work
+      color: '#5c6bc0'
+    - entity: calendar.cris
+      name: Cris
+      color: '#e53935'
+    - entity: calendar.calendar
+      name: Cris work
+      color: '#8e24aa'
+    - entity: calendar.amelia
+      name: Amelia
+      color: '#f06292'
+    - entity: calendar.lucas
+      name: Lucas
+      color: '#43a047'
+    - entity: calendar.cole_y_extraescolares
+      name: Cole y extraescolares
+      color: '#fb8c00'
+    - entity: calendar.familia_2
+      name: Familia
+      color: '#00897b'
+    - entity: calendar.veterinario
+      name: Veterinario
+      color: '#795548'
+    - entity: calendar.birthdays
+      name: Birthdays (Grego)
+      color: '#fdd835'
+    - entity: calendar.birthdays_3
+      name: Birthdays (Cris)
+      color: '#fdd835'
+    - entity: calendar.festivos_en_espana
+      name: Festivos
+      color: '#757575'
 - title: Lights and blinds
   path: lights
   icon: mdi:lightbulb-group

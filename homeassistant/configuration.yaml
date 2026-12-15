@@ -83,6 +83,14 @@ scene: !include scenes.yaml
 # The main dashboard ("Overview") is edited in the UI and stored in .storage;
 # scripts/dashboard.sh keeps a copy in dashboards/home.yaml.
 lovelace:
+  # Custom cards are vendored in www/ and declared here, not in the UI.
+  # Bump ?v= with the file, so browsers don't keep the old copy.
+  resource_mode: yaml
+  resources:
+    # Week Planner Card v1.14.1, MIT:
+    # https://github.com/FamousWolf/week-planner-card/releases/tag/v1.14.1
+    - url: /local/week-planner-card/week-planner-card.js?v=1.14.1
+      type: module
   dashboards:
     esphome-dashboard:
       mode: yaml

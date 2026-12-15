@@ -131,6 +131,11 @@ ones that Claude must not see (*Settings → Entities*), and expose the rest
 to Assist, with Spanish aliases. HA's MCP server gives Claude a tool that
 reads the events of the exposed calendars, for today or the coming week.
 
+The Overview's Calendar tab shows the same calendars with the Week Planner
+Card, which merges an event that appears in two calendars. The card can't
+read entity names, so it lists them again. Rename a calendar in HA and in the
+card together: Claude uses the HA name.
+
 HA's MCP server can't read further ahead or add events, so `house.py` has
 two more tools, which use the assistant's own token. `find_events` reads the
 exposed calendars over any range up to a year, and can search by words.

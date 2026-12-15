@@ -51,6 +51,8 @@ homeassistant/          HA config dir (/config)
   custom_sentences/       Assist sentences that replace HA's own
   command_line/           scripts that command_line sensors run, inside HA
   www/floorplan/          floor plans for the Heating, WiFi, and Lights and blinds tabs
+  www/week-planner-card/  vendored custom card for the Calendar tab, pinned to
+                          a release (configuration.yaml, lovelace resources)
 assistant/              the house assistant's container: Claude behind HA's
                         Assist (docs/assistant.md)
 esphome/                one <device>.yaml per device
