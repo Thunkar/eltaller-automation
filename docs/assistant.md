@@ -160,8 +160,13 @@ The family's lists are Local To-do lists in HA. The first one is *Shopping
 list* (`todo.shopping_list`), with the aliases "Lista de la compra", "La
 compra" and "Compra". HA's To-do lists panel shows it.
 
-- HA's own sentences handle simple requests, such as "añade leche a la
-  lista de la compra", without Claude.
+- HA's own sentences remove items, mark them done and read the list,
+  without Claude.
+- Claude adds items, each one on its own. HA's own Spanish sentence for
+  this adds "leche, huevos y pan" as one item. A custom sentence
+  (`homeassistant/custom_sentences/es/shopping_list.yaml`) catches it and
+  fails on purpose, so the pipeline hands the text to Claude. Its comment
+  explains how.
 - Claude uses HA's list tools: it reads a list, adds items, marks items
   done and removes them. HA's MCP server offers these tools only while a
   list is exposed to Assist.

@@ -1,0 +1,23 @@
+# Sends "añade leche, huevos y pan a la lista de la compra" to Claude,
+# which adds each item on its own. HA's own sentence adds them as one item,
+# and cuts it badly: "chuches y palitos salados a l". HA also drops the
+# commas before it fills a slot, so no local handler can split the items.
+#
+# This sentence wins over HA's own (custom sentences come first). Its fixed
+# list name matches no list, so the intent fails with "no valid targets",
+# and with "prefer handling commands locally" the pipeline then hands the
+# original text to Claude. Removing, completing and reading items stay local.
+language: es
+intents:
+  HassListAddItem:
+    data:
+      - sentences:
+          - "<añadir> {item} (a|en) <compra>"
+        slots:
+          name: "lista para Claude"
+lists:
+  item:
+    wildcard: true
+expansion_rules:
+  añadir: "(añade|añádeme|añademe|añadir|agrega|agrégame|apunta|apúntame|apuntame|apuntar|pon|ponme|poner|mete|méteme|meter)"
+  compra: "(la lista de la compra|mi lista de la compra|la lista de compras|lista de la compra|la compra|la lista)"
