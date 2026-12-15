@@ -46,6 +46,11 @@ external_components:
     components: [voice_kit]
     refresh: never
 
+# Merges into the package's micro_wake_word. Nabu Casa's gain_factor is 4.
+micro_wake_word:
+  microphone:
+    gain_factor: 8
+
 # Extends the package's select (!extend). ESPHome appends the two options
 # to the package's three, and this on_value replaces its lambda. Keep
 # on_value a mapping, not a list, or ESPHome adds a second action.
