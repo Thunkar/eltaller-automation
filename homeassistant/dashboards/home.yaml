@@ -88,8 +88,8 @@ views:
       entity: number.model_3_charge_limit
       name: Charge limit
     - type: tile
-      entity: input_number.ev_commanded_current
-      name: Current set by balancer
+      entity: sensor.ev_current_setpoint
+      name: Charging current
     - type: tile
       entity: input_boolean.ev_paused_by_balancer
       name: Paused by balancer
