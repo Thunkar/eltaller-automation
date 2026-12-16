@@ -10,8 +10,9 @@ loaded.
 
 A placeholder is ${NAME}. The rules depend on the output file:
 
-- *.yaml: a value that is exactly one placeholder is written as a
-  JSON-quoted string, so any character is safe. Placeholders inside longer
+- *.yaml: a value that is exactly one placeholder, or one word and a
+  placeholder (such as `Bearer ${TOKEN}`), is written as a JSON-quoted
+  string, so any character is safe. Placeholders inside longer
   text are allowed only for variables (config/variables.env), whose values
   are plain.
 - .env: each line is NAME=${OTHER}, written single-quoted so that compose
@@ -55,11 +56,11 @@ def value(name, where, multiline=False):
 def render_yaml(text, where):
     out = []
     for line in text.splitlines():
-        whole = re.fullmatch(r"(\s*[\w-]+:\s*)\$\{([A-Z][A-Z0-9_]*)\}\s*", line)
+        whole = re.fullmatch(r"(\s*[\w-]+:\s*)([A-Za-z]+ )?\$\{([A-Z][A-Z0-9_]*)\}\s*", line)
         if line.lstrip().startswith("#"):
             out.append(line)
         elif whole:
-            out.append(whole[1] + json.dumps(value(whole[2], where)))
+            out.append(whole[1] + json.dumps((whole[2] or "") + value(whole[3], where)))
         else:
             for name in PLACEHOLDER.findall(line):
                 if name not in VARIABLES:
