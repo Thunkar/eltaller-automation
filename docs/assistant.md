@@ -375,9 +375,17 @@ text-to-speech. The account is a US test project. Its key is the 1Password
 item "soniox test api key (US)", until the EU region is approved.
 
 - **Speech-to-text:** Voice Incubator's *Listening* setting is
-  `stt.soniox_united_states_speech_to_text`, *when needed*. Voice
-  Incubator still matches commands on the NAS. It asks Soniox only when
-  there is no match, a doubtful match, or free text.
+  `stt.soniox_united_states_speech_to_text`, run *always, as you speak*.
+  Soniox hears every request while it is said, so its text is ready when
+  the speaker stops. Asked only after the speaker stopped, it took
+  2.3–3.8 s. Voice Incubator still matches commands in the audio. A
+  doubtful match runs only when Soniox's text agrees, and with no match,
+  it matches Soniox's text.
+- **App commands:** 72 of the 108 are on. Off, and so left to Claude:
+  playing music (song names are free text), "play similar", the queue,
+  moving music, repeat and shuffle, a blind position by area, scripts,
+  light colour and thermostat mode. With HA Cloud's text, the music and
+  blind-position commands acted wrongly. "Pausa" pauses and "para" stops.
 - **Text-to-speech:** voice `Marta`. Voice Incubator's home-wide voice
   (the Voice PE) and the HA pipeline (the Echo and the phones) both use
   `tts.soniox_united_states_text_to_speech`.
