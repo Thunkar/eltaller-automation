@@ -440,6 +440,21 @@ services:
     # app's, such as the Echo Dot. It listens on 127.0.0.1:10800, where only
     # HA reaches it: without --wyoming-host the image listens on every address.
     command: ["--language", "es", "--http-host", "${NAS_HOST:?}", "--wyoming-host", "127.0.0.1"]
+    # The image's entrypoint, after one fix. The app hears a sentence with a
+    # pronoun again with the device it last used in the pronoun's place. Its
+    # Spanish pronouns include "la", "los" and "las", which are mostly
+    # articles: "enciende la luz del estudio" became "enciende <the fan> luz
+    # del estudio" and turned on the fan. This keeps "lo" and "eso". If an
+    # image no longer has that line, the container stops: check the fix.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        f=/usr/src/voice_incubator/voice_incubator/languages/es/reading.py
+        sed -i 's/^PRONOUNS = {"lo", "la", "los", "las", "eso"}$$/PRONOUNS = {"lo", "eso"}/' "$$f"
+        grep -qx 'PRONOUNS = {"lo", "eso"}' "$$f" || { echo "es/reading.py: PRONOUNS not patched" >&2; exit 1; }
+        exec python3 -m voice_incubator --data-dir /data --http-host 0.0.0.0 --wyoming-host 0.0.0.0 "$$@"
+      - voice-incubator
     volumes:
       # Commands, names, satellites, saved calls and the speech models
       # (downloaded again if lost).
