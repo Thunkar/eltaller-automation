@@ -85,7 +85,8 @@ camera is in `docs/devices.md` (*Garage camera*).
 - **HA:** the Frigate integration (vendored in
   `homeassistant/custom_components/frigate` from
   [frigate-hass-integration](https://github.com/blakeblackshear/frigate-hass-integration)
-  v5.16.0) connects to `http://127.0.0.1:5000`, Frigate's API without login.
+  v5.16.0) connects to `http://127.0.0.1:5005`, Frigate's API without login
+  (port 5000 in the container: DSM's web UI holds 5000 on the NAS).
   It also needs the MQTT integration, connected to the `mqtt` broker on
   `127.0.0.1:1883`. To update the integration, copy a newer release's
   `custom_components/frigate` over it.
@@ -118,7 +119,7 @@ camera is in `docs/devices.md` (*Garage camera*).
 
 5. In HA, add the MQTT integration with the broker `127.0.0.1`, port 1883,
    and no login. Then add the Frigate integration with the URL
-   `http://127.0.0.1:5000`.
+   `http://127.0.0.1:5005`.
 
 ## Matter server
 

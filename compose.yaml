@@ -87,7 +87,7 @@ services:
 
   # Frigate: records the garage camera continuously for 3 days and detects
   # people. Its config is frigate/config.yml. HA's Frigate integration
-  # connects to http://127.0.0.1:5000 and to the MQTT broker below.
+  # connects to http://127.0.0.1:5005 and to the MQTT broker below.
   frigate:
     image: ghcr.io/blakeblackshear/frigate:0.18.4@sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b
     container_name: frigate
@@ -109,7 +109,8 @@ services:
       - 8971:8971 # web UI, with login
       # HA (host networking) reaches these. They have no login, so they stay
       # off the LAN.
-      - 127.0.0.1:5000:5000 # API, for HA's Frigate integration
+      # API, for HA's Frigate integration. DSM's web UI holds port 5000.
+      - 127.0.0.1:5005:5000
       - 127.0.0.1:8554:8554 # RTSP restream, for HA's live view
     networks:
       - frigate
