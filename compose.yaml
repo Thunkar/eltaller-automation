@@ -373,6 +373,40 @@ services:
       timeout: 5s
       retries: 3
 
+  # Voice Incubator (OHF-Voice/voice-incubator): the living room Voice PE's
+  # server. The satellite detects the wake word generously; this checks each
+  # detection again, recognizes the command in Spanish, and hands questions to
+  # Claude (conversation.claude). docs/assistant.md explains it.
+  voice-incubator:
+    image: ghcr.io/ohf-voice/voice-incubator:0.3.10@sha256:3314c390adca6247dc68a688f7078ae7bd7fe9aeb0dbb8d3c0e1a8a0f9b1611f
+    container_name: voice-incubator
+    # Host networking: it finds the satellites by mDNS and opens the
+    # connection to them.
+    network_mode: host
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    # It runs as root, with only DAC_OVERRIDE: it copies read-only folders
+    # from its image (dr-xr-xr-x) into /data and then writes inside them,
+    # which fails as any other user or without that capability.
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+    environment:
+      TZ: ${TZ:?}
+      HASS_URL: http://127.0.0.1:8123
+      # The admin user "Voice Incubator": its integration's commands need admin.
+      HASS_TOKEN: ${VOICE_INCUBATOR_HA_TOKEN:?}
+    # Appended to the image's arguments, so these win. The web UI has no
+    # login and can run actions in HA, so it listens on the LAN address only
+    # (port 8099). No Wyoming service: no HA pipeline uses it.
+    command: ["--language", "es", "--http-host", "${NAS_HOST:?}", "--wyoming-port", "0"]
+    volumes:
+      # Commands, names, satellites, saved calls and the speech models
+      # (downloaded again if lost).
+      - ${NAS_DOCKER_DIR:?}/voice-incubator:/data
+
   # Speech-to-text for Assist's voice pipelines, over the Wyoming protocol.
   # The image is named after Whisper, but these settings run streaming Kroko
   # models (sherpa-onnx): Spanish by default, English when the English

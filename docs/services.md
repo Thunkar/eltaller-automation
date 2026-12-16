@@ -22,6 +22,7 @@ which `scripts/deploy.sh` never touches.
 | Assistant | none: `127.0.0.1:8095`, used by HA only | none: stateless | git (`assistant/`) + HA UI (agent, pipeline, exposed entities). See `docs/assistant.md` |
 | Speech-to-text (`stt`) | none: `127.0.0.1:10300`, used by HA only | `/volume2/docker/stt` (models, downloaded again if lost) | git (`compose.yaml`). See `docs/assistant.md` |
 | Text-to-speech (`tts`) | none: used by HA only, through the assistant's router on `127.0.0.1:10201` | `/volume2/docker/tts` (voices, downloaded again if lost) | git (`compose.yaml`) + HA UI (each pipeline's voice) |
+| Voice Incubator | http://192.168.1.181:8099, on the LAN only, with no login | `/volume2/docker/voice-incubator` (commands, names, sessions, models downloaded again if lost) | Voice Incubator UI + git (`compose.yaml`, `esphome/voice-livingroom.yaml`). See `docs/assistant.md` |
 | WebDAV | http://192.168.1.181:8080 | none: serves `/volume1/archive/documents` | git (`compose.yaml`) |
 | Portainer | http://192.168.1.181:9000 | `/volume2/docker/portainer` | Portainer UI |
 | Backup | none: reports to HA | `/volume2/docker/restic` (cache, state) | git (`backup/`, `terraform/`) |
