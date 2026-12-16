@@ -1,0 +1,35 @@
+# The garage camera (docs/devices.md, "Garage camera"). Frigate detects
+# people in its stream and reports each one on MQTT (frigate/events). HA's
+# Frigate integration (custom_components/frigate) adds the camera and the
+# sensors.
+
+# Alert Grego's phone with a snapshot when Frigate sees a new person in the
+# garage. At most one alert every 2 minutes. The snapshot comes through the
+# Frigate integration's public notification API, so the phone needs no access
+# to Frigate itself.
+automation:
+  - id: garage_person_alert
+    alias: Alert when a person is in the garage
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: mqtt
+        topic: frigate/events
+        payload: new
+        value_template: "{{ value_json.type }}"
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.payload_json.after.camera == 'garage'
+             and trigger.payload_json.after.label == 'person' }}
+    actions:
+      - action: notify.mobile_app_pixel_8
+        data:
+          title: Garage
+          message: Person in the garage
+          data:
+            image: /api/frigate/notifications/{{ trigger.payload_json.after.id }}/snapshot.jpg
+            tag: garage-person
+            group: garage
+      - delay:
+          minutes: 2

@@ -513,6 +513,26 @@ floor) and "buhardilla" (attic).
   Check first that it supports the S8 (`a51`). It needs the robot opened,
   and the Roborock app stops working.
 
+## Garage camera: IMOU (Frigate) 🔧
+
+An IMOU WiFi camera that looks at the garage, at 192.168.1.228 (MAC
+`a8:31:62:25:ef:2f`). IMOU is Dahua's consumer brand. The camera also
+answers on 192.168.1.108, Dahua's factory address, with the same MAC.
+
+- Frigate reads its RTSP streams and detects people (`docs/services.md`,
+  *Frigate*). The camera's own person detection is not used: its local
+  HTTP API (`/cgi-bin/`) accepts connections but never answers.
+- Login: user `admin`, with the password in the `garage-camera` item in
+  1Password. Each failed login counts: after a few, the camera blocks the
+  sender's address for about 30 minutes.
+- Streams: `rtsp://<camera>:554/cam/realmonitor?channel=1&subtype=0` (main)
+  and `subtype=1` (low resolution, for detection). ONVIF answers on port 80.
+- `automation.garage_person_alert` (`packages/garage_camera.yaml`) sends
+  Grego's phone a snapshot when Frigate sees a new person in the garage.
+- 🔧 Plan: block its internet access (`lan` in
+  `config/dhcp-reservations.txt`) once Frigate records. The IMOU app then
+  stops working.
+
 ## Heat pump: Kosner Aquaris MD 12 Integra ✅🔧
 
 A Midea M-Thermal heat pump with a **KJRH-120F** wired controller (model code

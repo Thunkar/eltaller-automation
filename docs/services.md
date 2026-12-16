@@ -9,6 +9,8 @@ which `scripts/deploy.sh` never touches.
 |---|---|---|---|
 | Home Assistant | http://192.168.1.181:8123 | `/volume2/docker/eltaller/homeassistant` | git (`homeassistant/`) + HA UI (`.storage`) |
 | ESPHome | http://192.168.1.181:6052 | `/volume2/docker/eltaller/esphome` | git (`esphome/`) |
+| Frigate | http://192.168.1.181:8971, with login | `/volume2/docker/frigate` (database), recordings in `/volume3/surveillance` | git (`frigate/config.yml`) + Frigate UI (zones, masks: written to that file) |
+| MQTT (`mqtt`) | none: `127.0.0.1:1883`, used by HA and Frigate only | none | git (`compose.yaml`) |
 | Matter server | none: localhost only, used by HA | `/volume2/docker/matter-server` | HA (*Settings → Devices*) |
 | Jellyfin | http://192.168.1.181:8096 | `/volume2/docker/jellyfin/{config,cache}`, media in `/volume3/media` | Jellyfin UI |
 | qBittorrent | http://192.168.1.181:9865 | `/volume2/docker/qbittorrent/config`, downloads in `/volume3/media/downloads` | qBittorrent UI |
@@ -31,14 +33,15 @@ which `scripts/deploy.sh` never touches.
 
 ## Shared folders
 
-Besides `docker` (service data, on `/volume2`), the NAS has two shared
-folders. Their paths are `NAS_ARCHIVE_DIR` and `NAS_MEDIA_DIR` in
-`config/variables.env`.
+Besides `docker` (service data, on `/volume2`), the NAS has three shared
+folders. Their paths are `NAS_ARCHIVE_DIR`, `NAS_MEDIA_DIR` and
+`NAS_SURVEILLANCE_DIR` in `config/variables.env`.
 
 | Shared folder | Holds | Backed up |
 |---|---|---|
 | `/volume1/archive` | the family's own files | yes, as a whole |
 | `/volume3/media` | Jellyfin's library and qBittorrent's downloads | no: it can be downloaded again |
+| `/volume3/surveillance` | Frigate's recordings, clips and snapshots | no: Frigate deletes them after a few days |
 
 `media` holds three folders. They must stay in one shared folder: Sonarr
 and Radarr hardlink each finished download into the library, and a hardlink
@@ -64,6 +67,58 @@ DSM (*Control Panel → Shared Folder → Edit*), never with `mv`.
 Add a new kind of file as a new folder inside `archive`, not as a new
 shared folder. The backup keeps covering it, and its list of sources stays
 the same (see *Changing it* under Backup).
+
+## Frigate
+
+Frigate records the garage camera and detects people in its video. The
+camera is in `docs/devices.md` (*Garage camera*).
+
+- **Recording:** every second of the main stream, kept for 3 days, in
+  `/volume3/surveillance`. Clips of alerts and detections stay longer, with
+  Frigate's default retention. To keep a clip, export it in Frigate's UI.
+- **Detection:** the camera's low-resolution stream, with the bundled
+  OpenVINO model on the iGPU. Frigate tracks only `person`.
+- **Camera connection:** go2rtc, inside Frigate, opens one connection per
+  camera stream. Frigate and HA's live view read its restream on
+  `127.0.0.1:8554`. The camera's password reaches Frigate as an environment
+  variable (`GARAGE_CAMERA_PASSWORD`), never in `frigate/config.yml`.
+- **HA:** the Frigate integration (vendored in
+  `homeassistant/custom_components/frigate` from
+  [frigate-hass-integration](https://github.com/blakeblackshear/frigate-hass-integration)
+  v5.16.0) connects to `http://127.0.0.1:5000`, Frigate's API without login.
+  It also needs the MQTT integration, connected to the `mqtt` broker on
+  `127.0.0.1:1883`. To update the integration, copy a newer release's
+  `custom_components/frigate` over it.
+- **Config:** `frigate/config.yml`, checked by `scripts/check-frigate.sh`
+  on each deploy and in CI. Frigate's UI writes zones and masks to the same
+  file on the NAS: run `scripts/pull-from-nas.sh` and commit before the next
+  deploy.
+- **Backup:** the database in `/volume2/docker/frigate` is backed up with
+  the docker folder. The recordings are not.
+
+### Setting it up
+
+1. In DSM, create the shared folder `surveillance` on volume 3. Turn off
+   its recycle bin: Frigate deletes old recordings all the time.
+2. Create Frigate's data folder. Synology's Docker doesn't create
+   bind-mount folders:
+
+   ```sh
+   mkdir -p /volume2/docker/frigate
+   ```
+
+3. Add the camera's password to the `garage-camera` item in the `eltaller`
+   vault, as the field `password`. Deploy.
+4. Read the admin password that Frigate makes on its first start, and save
+   it in 1Password:
+
+   ```sh
+   docker logs frigate 2>&1 | grep -A2 -i password
+   ```
+
+5. In HA, add the MQTT integration with the broker `127.0.0.1`, port 1883,
+   and no login. Then add the Frigate integration with the URL
+   `http://127.0.0.1:5000`.
 
 ## Matter server
 

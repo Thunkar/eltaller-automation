@@ -55,6 +55,8 @@ assistant/              the house assistant's container: Claude behind HA's
                         Assist (docs/assistant.md)
 esphome/                one <device>.yaml per device
   common/base.yaml        shared: encrypted API and OTA, WiFi, fallback AP
+frigate/config.yml      Frigate: the garage camera's recordings and person
+                        detection (docs/services.md)
 backup/                 offsite backup: restic profiles, ssh settings, HA report
 terraform/              Hetzner resources: the backup's Storage Box
 config/                 variables.env, secret references, templates (see Secrets),

@@ -1,0 +1,70 @@
+# Frigate: the garage camera's recordings and person detection
+# (docs/services.md, "Frigate"). The container reads this file when it starts
+# (CONFIG_FILE in compose.yaml). Settings saved in Frigate's UI, such as zones
+# and masks, are written here on the NAS: pull them with
+# scripts/pull-from-nas.sh before the next deploy.
+#
+# {FRIGATE_*} values come from the container's environment (compose.yaml).
+# Check this file with scripts/check-frigate.sh.
+
+mqtt:
+  enabled: true
+  host: mqtt
+  port: 1883
+
+# The bundled SSDLite MobileNet v2 model, on the NAS's Intel iGPU.
+detectors:
+  ov:
+    type: openvino
+    device: GPU
+
+model:
+  width: 300
+  height: 300
+  input_tensor: nhwc
+  input_pixel_format: bgr
+  path: /openvino-model/ssdlite_mobilenet_v2.xml
+  labelmap_path: /openvino-model/coco_91cl_bkgr.txt
+
+# Decode the video on the iGPU (VAAPI).
+ffmpeg:
+  hwaccel_args: preset-vaapi
+
+# One connection to the camera per stream. Frigate and HA's live view read
+# the restream at rtsp://127.0.0.1:8554/<name>.
+go2rtc:
+  streams:
+    garage:
+      - rtsp://admin:{FRIGATE_GARAGE_CAMERA_PASSWORD}@{FRIGATE_GARAGE_CAMERA_HOST}:554/cam/realmonitor?channel=1&subtype=0
+    garage_sub:
+      - rtsp://admin:{FRIGATE_GARAGE_CAMERA_PASSWORD}@{FRIGATE_GARAGE_CAMERA_HOST}:554/cam/realmonitor?channel=1&subtype=1
+
+# Every second of video for 3 days. Alerts and detections keep Frigate's
+# default retention on top.
+record:
+  enabled: true
+  continuous:
+    days: 3
+
+objects:
+  track:
+    - person
+
+# Birdseye combines several cameras. With one camera it only costs CPU.
+birdseye:
+  enabled: false
+
+cameras:
+  garage:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/garage
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/garage_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+
+version: 0.18-0

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Copy files that were edited on the NAS (e.g. scripts made in the HA UI)
+# Copy files that were edited on the NAS (e.g. scripts made in the HA UI, or
+# zones drawn in Frigate's UI)
 # back into this repo, so they can be reviewed and committed. The deploy
 # refuses to run while such edits exist.
 #
@@ -16,7 +17,7 @@ STACK_DIR="$NAS_STACK_DIR"
 
 scripts/dashboard.sh pull
 
-report="$(ssh "$NAS" "cd $STACK_DIR && for d in homeassistant esphome; do diff -rq -x secrets.yaml .deployed/\$d \$d; done" 2>/dev/null | grep -v '^Only in [he]' || true)"
+report="$(ssh "$NAS" "cd $STACK_DIR && for d in homeassistant esphome frigate; do diff -rq -x secrets.yaml .deployed/\$d \$d; done" 2>/dev/null | grep -vE '^Only in (homeassistant|esphome|frigate)' || true)"
 if [[ -z "$report" ]]; then
   echo "No file changes on the NAS. Check 'git diff' for dashboard changes."
   exit 0

@@ -85,6 +85,75 @@ services:
     volumes:
       - ${NAS_DOCKER_DIR:?}/matter-server:/data
 
+  # Frigate: records the garage camera continuously for 3 days and detects
+  # people. Its config is frigate/config.yml. HA's Frigate integration
+  # connects to http://127.0.0.1:5000 and to the MQTT broker below.
+  frigate:
+    image: ghcr.io/blakeblackshear/frigate:0.18.4@sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b
+    container_name: frigate
+    restart: unless-stopped
+    # Time to close the recording that is in progress.
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    # Decoded frames for detection, plus Frigate's logs.
+    shm_size: 128mb
+    devices:
+      - /dev/dri:/dev/dri # Intel iGPU: video decoding and the detector
+    environment:
+      TZ: ${TZ:?}
+      CONFIG_FILE: /config/eltaller/config.yml
+      FRIGATE_GARAGE_CAMERA_HOST: ${GARAGE_CAMERA_HOST:?}
+      FRIGATE_GARAGE_CAMERA_PASSWORD: ${GARAGE_CAMERA_PASSWORD:?}
+    ports:
+      - 8971:8971 # web UI, with login
+      # HA (host networking) reaches these. They have no login, so they stay
+      # off the LAN.
+      - 127.0.0.1:5000:5000 # API, for HA's Frigate integration
+      - 127.0.0.1:8554:8554 # RTSP restream, for HA's live view
+    networks:
+      - frigate
+    volumes:
+      # Frigate's database and model cache.
+      - ${NAS_DOCKER_DIR:?}/frigate:/config
+      - ./frigate:/config/eltaller
+      # Recordings, clips and snapshots. Not backed up.
+      - type: bind
+        source: ${NAS_SURVEILLANCE_DIR:?}
+        target: /media/frigate
+        bind:
+          create_host_path: false
+      # Each new 10 s segment waits here until Frigate moves it to the disk.
+      - type: tmpfs
+        target: /tmp/cache
+        tmpfs:
+          size: 512000000
+      - /etc/localtime:/etc/localtime:ro
+
+  # MQTT broker between Frigate and HA. It has no login: only Frigate (on the
+  # frigate network) and HA (on 127.0.0.1) reach it.
+  mqtt:
+    image: eclipse-mosquitto:2.1.4-alpine@sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4
+    container_name: mqtt
+    user: "1883:1883" # the image's mosquitto user
+    read_only: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
+    # Without a config file, Mosquitto listens only inside its container.
+    entrypoint:
+      - sh
+      - -c
+      - printf 'listener 1883\nallow_anonymous true\n' >/tmp/mosquitto.conf && exec mosquitto -c /tmp/mosquitto.conf
+    ports:
+      - 127.0.0.1:1883:1883
+    networks:
+      - frigate
+
   # --- Media -----------------------------------------------------------------
   # The media, config and cache folders predate this stack: they're bind
   # mounts by absolute path, so the data stays where it was.
@@ -600,3 +669,5 @@ networks:
   # with no internet access.
   immich:
     internal: true
+  # Frigate and its MQTT broker, apart from the other services.
+  frigate:

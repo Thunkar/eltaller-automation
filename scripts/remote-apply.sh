@@ -12,7 +12,7 @@ set -euo pipefail
 NEW="$1"
 STACK="$2"
 DEPLOYED="$STACK/.deployed"
-MANAGED_DIRS=(homeassistant esphome backup immich assistant)
+MANAGED_DIRS=(homeassistant esphome backup immich assistant frigate)
 # Files that only the NAS writes, never git: the deploy neither replaces nor
 # removes them. It seeds each one with an empty list if it is missing.
 NAS_OWNED=(homeassistant/automations.yaml)
@@ -50,6 +50,10 @@ immich_changed=1
 if [[ -d "$DEPLOYED/immich" ]] && diff -rq "$DEPLOYED/immich" "$NEW/immich" >/dev/null; then
   immich_changed=0
 fi
+frigate_changed=1
+if [[ -d "$DEPLOYED/frigate" ]] && diff -rq "$DEPLOYED/frigate" "$NEW/frigate" >/dev/null; then
+  frigate_changed=0
+fi
 
 # Files deployed before but deleted from git.
 if [[ -d "$DEPLOYED" ]]; then
@@ -85,6 +89,9 @@ for root in "$STACK" "$DEPLOYED"; do
   # Immich runs as the NAS user.
   chmod 755 "$root/immich"
   chmod 644 "$root/immich/config.yaml"
+  # Frigate runs as root. pull-from-nas.sh reads its UI edits as the NAS user.
+  chmod 755 "$root/frigate"
+  chmod 644 "$root/frigate/config.yml"
 done
 chown "${OWNER:?}" "$STACK/.env"
 
@@ -92,3 +99,4 @@ echo "applied"
 echo "HA_CHANGED=$ha_changed"
 echo "BACKUP_CHANGED=$backup_changed"
 echo "IMMICH_CHANGED=$immich_changed"
+echo "FRIGATE_CHANGED=$frigate_changed"
