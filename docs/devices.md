@@ -525,8 +525,13 @@ answers on 192.168.1.108, Dahua's factory address, with the same MAC.
 - Login: user `admin`, with the password in the `garage-camera` item in
   1Password. Each failed login counts: after a few, the camera blocks the
   sender's address for about 30 minutes.
-- Streams: `rtsp://<camera>:554/cam/realmonitor?channel=1&subtype=0` (main)
-  and `subtype=1` (low resolution, for detection). ONVIF answers on port 80.
+- Streams: `rtsp://<camera>:554/cam/realmonitor?channel=1&subtype=0` (main:
+  HEVC 1920x1080, 25 fps, about 0.3 Mbit/s on a still scene) and `subtype=1`
+  (H.264 640x480, for detection). Both carry AAC audio. ONVIF answers on
+  port 80. Browsers other than Chrome, Edge and Safari can't play the HEVC
+  recordings.
+- Keep the camera's TLS setting off. With it on, port 554 speaks only
+  RTSP over TLS, with a self-signed certificate, and plain RTSP is reset.
 - `automation.garage_person_alert` (`packages/garage_camera.yaml`) sends
   Grego's phone a snapshot when Frigate sees a new person in the garage.
 - 🔧 Plan: block its internet access (`lan` in

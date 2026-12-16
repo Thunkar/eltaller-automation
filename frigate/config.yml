@@ -66,5 +66,11 @@ cameras:
           input_args: preset-rtsp-restream
           roles:
             - detect
+    # The low-resolution stream's size (H.264, 25 fps). Detecting 5 frames
+    # a second is enough for people. The main stream is HEVC 1920x1080.
+    detect:
+      width: 640
+      height: 480
+      fps: 5
 
 version: 0.18-0
