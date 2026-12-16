@@ -28,8 +28,9 @@ done
 if [[ -z "$dir" ]]; then
   tmp="$(mktemp -d)"
   dir="$tmp/esphome"
-  # The container writes root-owned build files; remove them from inside it.
-  trap 'docker run --rm -v "$dir:/config" --entrypoint rm "$image" -rf /config/.esphome; rm -rf "$tmp"' EXIT
+  # The container writes root-owned build files (.esphome, and __pycache__ in
+  # the local components); remove them from inside it.
+  trap 'docker run --rm -v "$dir:/config" --entrypoint sh "$image" -c "rm -rf /config/* /config/.[!.]*"; rm -rf "$tmp"' EXIT
   mkdir "$dir"
   cp -r esphome/. "$dir/"
   scripts/render.py "$tmp" esphome
