@@ -104,10 +104,14 @@ a media player.
 
 - Runs as the NAS user, with host networking. Players fetch the music from
   its stream server on port 8097.
-- **Players:** the Echo Dot 5 is a Sendspin player. Music Assistant pairs
-  with it by itself, because the Echo has its encryption key from HA. If
-  Music Assistant doesn't find the Echo, add `192.168.1.229:28928` under
-  the Sendspin provider's manual IP addresses.
+- **Players:** the Echo Dot 5 is a Sendspin player at
+  `192.168.1.229:28928`, which is set under the Sendspin provider's manual
+  IP addresses. Music Assistant must be paired with it before it can play
+  there. Pair it with the Echo's token: in HA, the diagnostic entity
+  *Sendspin pairing token* of the Echo. Leave the Echo's setting *Music
+  Assistant without pairing* off: with it on, anything on the network can
+  play on the Echo.
+- **Login:** the Login item `music-assistant` in 1Password.
 - **YouTube Music** needs a Premium account, a login cookie and a PO
   token. `bgutil-pot` makes the PO tokens, at the source's default URL.
   The cookie expires. When the source reports `401: Unauthorized` or a PO

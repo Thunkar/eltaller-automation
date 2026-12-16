@@ -256,6 +256,9 @@ services:
       - no-new-privileges:true
     environment:
       TZ: ${TZ:?}
+      # The NAS user has no home in the image. yt-dlp, which the YouTube
+      # Music source uses, keeps its cache under $HOME/.cache.
+      HOME: /data
     volumes:
       - ${NAS_DOCKER_DIR:?}/music-assistant:/data
 
