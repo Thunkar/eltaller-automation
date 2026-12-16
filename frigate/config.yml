@@ -75,13 +75,15 @@ cameras:
           input_args: preset-rtsp-restream
           roles:
             - detect
-    # The low-resolution stream's size (H.264, 25 fps). Detecting 5 frames
-    # a second is enough for people. The main stream is HEVC 1920x1080.
-    # Frigate turns detection off unless it is enabled here.
+    # The low-resolution stream is H.264 640x480: a 16:9 picture squeezed
+    # into 4:3. Frigate scales it back to 16:9, so its stills, snapshots and
+    # HA's alert images aren't squashed. The main stream is HEVC 1920x1080.
+    # Detecting 5 frames a second is enough for people. Frigate turns
+    # detection off unless it is enabled here.
     detect:
       enabled: true
       width: 640
-      height: 480
+      height: 360
       fps: 5
 
 version: 0.18-0
