@@ -1979,10 +1979,10 @@ views:
       entity: sensor.soniox_cost_this_month
       name: Cost this month
     - type: tile
-      entity: sensor.soniox_stt_cost_this_month
+      entity: sensor.soniox_speech_to_text_cost_this_month
       name: Speech-to-text this month
     - type: tile
-      entity: sensor.soniox_tts_cost_this_month
+      entity: sensor.soniox_text_to_speech_cost_this_month
       name: Text-to-speech this month
     - type: tile
       entity: sensor.soniox_requests_this_month
