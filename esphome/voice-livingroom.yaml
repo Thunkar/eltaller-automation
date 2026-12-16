@@ -15,6 +15,7 @@
 #     WiFi sensors, like every other device here. HA's ESPHome integration
 #     still connects, for the Mute switch and the LED Ring light.
 #   - The hostname voice-livingroom, so HA keeps its config entry.
+#   - A 60 s call timeout (below).
 substitutions:
   name: voice-livingroom
   friendly_name: Living room voice
@@ -23,3 +24,9 @@ substitutions:
 packages:
   device: !include voice-incubator/voice-pe.yaml
   base: !include common/base.yaml
+
+# The device ends a call this long after the wake word unless the app hangs
+# up first. OHF's 30 s cut off Claude's longer answers: a 6 s question, the
+# cloud transcript, and Claude's turn used 20 s before the reply began.
+voice_incubator:
+  call_timeout: 60s
