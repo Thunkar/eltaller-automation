@@ -1970,7 +1970,7 @@ views:
       grid_options:
         columns: 12
     - type: heading
-      heading: Speech-to-text (Soniox)
+      heading: Speech (Soniox)
       icon: mdi:microphone-message
     - type: tile
       entity: sensor.soniox_cost_today
@@ -1978,6 +1978,12 @@ views:
     - type: tile
       entity: sensor.soniox_cost_this_month
       name: Cost this month
+    - type: tile
+      entity: sensor.soniox_stt_cost_this_month
+      name: Speech-to-text this month
+    - type: tile
+      entity: sensor.soniox_tts_cost_this_month
+      name: Text-to-speech this month
     - type: tile
       entity: sensor.soniox_requests_this_month
       name: Requests this month

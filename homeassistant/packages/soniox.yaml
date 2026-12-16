@@ -1,6 +1,7 @@
-# Soniox speech-to-text use, for the dashboard's Assistant tab
-# (docs/assistant.md). The usage API sums the whole Soniox project by UTC
-# day: this month's days, up to today's. Its costs are decimal strings.
+# Soniox use, speech-to-text and text-to-speech, for the dashboard's
+# Assistant tab (docs/assistant.md). The usage API sums the whole Soniox
+# project by UTC day: this month's days, up to today's, in total and per
+# model (stt-*, tts-*). Its costs are decimal strings.
 rest:
   - resource_template: >-
       https://api.soniox.com/v1/usage/summary?start_time={{
@@ -15,6 +16,22 @@ rest:
         unique_id: soniox_cost_this_month
         icon: mdi:cash
         value_template: "{{ value_json.total.total_cost_usd | float }}"
+        unit_of_measurement: USD
+        state_class: total_increasing
+      - name: Soniox speech-to-text cost this month
+        unique_id: soniox_stt_cost_this_month
+        icon: mdi:microphone
+        value_template: >-
+          {{ value_json.models | selectattr('model', 'match', 'stt-')
+             | map(attribute='total_cost_usd') | map('float') | sum | round(4) }}
+        unit_of_measurement: USD
+        state_class: total_increasing
+      - name: Soniox text-to-speech cost this month
+        unique_id: soniox_tts_cost_this_month
+        icon: mdi:account-voice
+        value_template: >-
+          {{ value_json.models | selectattr('model', 'match', 'tts-')
+             | map(attribute='total_cost_usd') | map('float') | sum | round(4) }}
         unit_of_measurement: USD
         state_class: total_increasing
       - name: Soniox cost today
