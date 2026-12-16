@@ -1401,6 +1401,85 @@ views:
     - type: tile
       entity: time.living_room_jeffrey_do_not_disturb_end
       name: Quiet until
+- title: Camera
+  path: camera
+  icon: mdi:cctv
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Garage
+      icon: mdi:garage
+    - type: picture-entity
+      entity: camera.garage
+      camera_view: live
+      show_name: false
+      show_state: false
+      grid_options:
+        columns: full
+    - type: button
+      name: Open Frigate
+      icon: mdi:cctv
+      show_state: false
+      tap_action:
+        action: url
+        url_path: http://192.168.1.181:8971
+      grid_options:
+        columns: full
+        rows: 1
+  - type: grid
+    cards:
+    - type: heading
+      heading: Detection
+      icon: mdi:account-search
+    - type: tile
+      entity: binary_sensor.garage_person_occupancy
+      name: Person
+    - type: tile
+      entity: binary_sensor.garage_motion
+      name: Motion
+    - type: tile
+      entity: sensor.garage_person_count
+      name: People in view
+    - type: tile
+      entity: sensor.garage_review_status
+      name: Review
+    - type: picture-entity
+      entity: image.garage_person
+      name: Last person
+      show_state: false
+      grid_options:
+        columns: 12
+    - type: heading
+      heading: Settings
+      icon: mdi:cog-outline
+    - type: tile
+      entity: switch.garage_detect
+      name: Detection
+    - type: tile
+      entity: switch.garage_recordings
+      name: Recording
+    - type: tile
+      entity: switch.garage_snapshots
+      name: Snapshots
+    - type: tile
+      entity: automation.alert_when_a_person_is_in_the_garage
+      name: Phone alert
+    - type: heading
+      heading: Frigate
+      icon: mdi:server
+    - type: tile
+      entity: sensor.frigate_status
+      name: Status
+    - type: tile
+      entity: sensor.garage_camera_fps
+      name: Camera fps
+    - type: tile
+      entity: sensor.frigate_ov_inference_speed
+      name: Detection time
 - title: WiFi
   path: wifi
   icon: mdi:wifi

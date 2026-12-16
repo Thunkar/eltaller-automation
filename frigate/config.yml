@@ -7,6 +7,11 @@
 # {FRIGATE_*} values come from the container's environment (compose.yaml).
 # Check this file with scripts/check-frigate.sh.
 
+# Plain HTTP on port 8971, like the other services on the LAN. Frigate's
+# default is HTTPS with a self-signed certificate.
+tls:
+  enabled: false
+
 mqtt:
   enabled: true
   host: mqtt
