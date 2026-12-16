@@ -1,0 +1,56 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Soniox",
+        "description": "Enter your Soniox API key and the regional endpoint that matches your project. EU and JP keys only work on their regional domains.",
+        "data": {
+          "api_key": "API key",
+          "region": "Regional endpoint"
+        }
+      },
+      "reconfigure": {
+        "title": "Update Soniox credentials",
+        "data": {
+          "api_key": "API key",
+          "region": "Regional endpoint"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The API key was rejected by Soniox.",
+      "cannot_connect": "Could not reach the Soniox API."
+    },
+    "abort": {
+      "already_configured": "This Soniox account is already configured.",
+      "reconfigure_successful": "Soniox credentials updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Soniox defaults",
+        "description": "Defaults applied when a service call does not specify a value.",
+        "data": {
+          "stt_model": "Realtime STT model",
+          "stt_async_model": "Async STT model",
+          "stt_endpoint_detection": "STT endpoint detection (end the turn when the speaker finishes)",
+          "stt_endpoint_latency_level": "STT endpoint latency level (0=default, 3=fastest)",
+          "stt_endpoint_sensitivity": "STT endpoint sensitivity (-1 wait longer, +1 end sooner)",
+          "stt_max_endpoint_delay_ms": "STT max endpoint delay after speech ends",
+          "stt_context": "STT context",
+          "stt_context_home": "Include rooms, floors, and devices from this Home Assistant house",
+          "tts_model": "TTS model",
+          "tts_voice": "Default TTS voice",
+          "tts_language": "Default TTS language",
+          "tts_audio_format": "TTS audio format",
+          "tts_sample_rate": "TTS sample rate (Hz, used for PCM/WAV)"
+        },
+        "data_description": {
+          "stt_context": "Helps Soniox recognize typical home-assistant commands. Add nicknames that are not already on devices or areas. Paste a JSON object with general, text, and terms to replace the built-in hints.",
+          "stt_context_home": "Automatically adds area, floor, device, and Assist-exposed entity names (and their aliases) to every transcription."
+        }
+      }
+    }
+  }
+}
