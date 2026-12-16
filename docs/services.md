@@ -111,6 +111,17 @@ a media player.
   *Sendspin pairing token* of the Echo. Leave the Echo's setting *Music
   Assistant without pairing* off: with it on, anything on the network can
   play on the Echo.
+- **Echo player settings:** *Volume Control* and *Mute Control* follow
+  the Sendspin player. Without that, HA's Echo player has no volume, and
+  "sube el volumen" goes to the TV. *Don't stop the music* is on for its
+  queue, so similar songs follow a request.
+- **Other players:** the Voice PE is disabled in Music Assistant: its
+  speaker is too poor for music. Only the Echo's Music Assistant player,
+  `media_player.echo_dot_5_1707f7`, is exposed to Assist.
+- **Voice:** HA's own Spanish sentences play music without Claude: "pon
+  Bomba Estéreo", "pon el disco Mapas en el salón", "pausa", "siguiente",
+  "pon el volumen al 25". Claude handles the rest (`assistant/prompt.md`,
+  *Music*).
 - **Login:** the Login item `music-assistant` in 1Password.
 - **YouTube Music** needs a Premium account, a login cookie and a PO
   token. `bgutil-pot` makes the PO tokens, at the source's default URL.
