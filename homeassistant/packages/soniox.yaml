@@ -1,0 +1,36 @@
+# Soniox speech-to-text use, for the dashboard's Assistant tab
+# (docs/assistant.md). The usage API sums the whole Soniox project by UTC
+# day: this month's days, up to today's. Its costs are decimal strings.
+rest:
+  - resource_template: >-
+      https://api.soniox.com/v1/usage/summary?start_time={{
+      utcnow().strftime('%Y-%m-01T00:00:00Z') }}&end_time={{
+      (utcnow() + timedelta(days=1)).strftime('%Y-%m-%dT00:00:00Z') }}
+    headers:
+      Authorization: !secret soniox_authorization
+    scan_interval: 900
+    timeout: 20
+    sensor:
+      - name: Soniox cost this month
+        unique_id: soniox_cost_this_month
+        icon: mdi:cash
+        value_template: "{{ value_json.total.total_cost_usd | float }}"
+        unit_of_measurement: USD
+        state_class: total_increasing
+      - name: Soniox cost today
+        unique_id: soniox_cost_today
+        icon: mdi:cash-clock
+        value_template: "{{ value_json.total.cost_usd[-1] | float }}"
+        unit_of_measurement: USD
+      - name: Soniox requests this month
+        unique_id: soniox_requests_this_month
+        icon: mdi:microphone-message
+        value_template: "{{ value_json.total.total_num_requests }}"
+        state_class: total_increasing
+      - name: Soniox audio this month
+        unique_id: soniox_audio_this_month
+        icon: mdi:waveform
+        value_template: "{{ (value_json.total.total_input_audio_duration_ms / 60000) | round(1) }}"
+        unit_of_measurement: min
+        device_class: duration
+        state_class: total_increasing

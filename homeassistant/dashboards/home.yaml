@@ -1969,6 +1969,33 @@ views:
       - change
       grid_options:
         columns: 12
+    - type: heading
+      heading: Speech-to-text (Soniox)
+      icon: mdi:microphone-message
+    - type: tile
+      entity: sensor.soniox_cost_today
+      name: Cost today (UTC)
+    - type: tile
+      entity: sensor.soniox_cost_this_month
+      name: Cost this month
+    - type: tile
+      entity: sensor.soniox_requests_this_month
+      name: Requests this month
+    - type: tile
+      entity: sensor.soniox_audio_this_month
+      name: Audio this month
+    - type: statistics-graph
+      title: Soniox cost per day, last 30 days
+      entities:
+      - entity: sensor.soniox_cost_this_month
+        name: Cost
+      days_to_show: 30
+      period: day
+      chart_type: bar
+      stat_types:
+      - change
+      grid_options:
+        columns: 12
   - type: grid
     cards:
     - type: heading
