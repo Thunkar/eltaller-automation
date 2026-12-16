@@ -1,97 +1,25 @@
-# Home Assistant Voice Preview Edition in the living room: the Assist
-# speaker with the wake word "Okay Nabu".
+# Home Assistant Voice Preview Edition in the living room, on the Voice
+# Incubator firmware: a satellite of the voice-incubator container
+# (compose.yaml, docs/assistant.md), not of Home Assistant's Assist.
 #
-# The firmware is Nabu Casa's own config, pinned to release 26.9.0, built with
-# the ESPHome image this repo pins. Nabu Casa's builds of 26.9.0 use ESPHome
-# 2026.6. With a slow agent such as Claude, those builds report the reply as
-# finished before it starts playing. When the reply ends in a question, the
-# device then opens its mic and transcribes its own voice. ESPHome 2026.11.1
-# fixes this (esphome/esphome#19408, #22848).
+# The device detects "Okay Nabu" generously, with a model the app pushes, and
+# the app checks every detection again before it answers. This replaced Nabu
+# Casa's firmware on 2026-12-16: with one stage on the device, every cutoff
+# either missed real wake words from 4 m or woke up on the TV and children.
 #
-# This file changes Nabu Casa's config in these ways:
-#   - common/base.yaml gives the encrypted API and OTA, the house WiFi and the
-#     WiFi sensors, like every other device here.
-#   - The hostname has no MAC suffix.
-#   - The voice_kit component comes from the 26.9.0 tag, not from Nabu Casa's
-#     moving dev branch. Their config still lists the dev branch, and each
-#     build downloads it, but the entry below comes later, and ESPHome loads
-#     a component from the last source that provides it.
-#   - The "Okay Nabu" model is OHF's okay_nabu_v17, trained on about 60
-#     languages including Spanish, not Nabu Casa's 20241226.3. OHF ships it
-#     only in its experimental firmware (OHF-Voice/voice-pe-alt-firmware).
-#     The stock model often missed "Okay Nabu" from 4 m.
-#   - The wake word's mic gain is 8, not 4.
-#   - The wake word sensitivity select has two more options, below OHF's
-#     "Very sensitive" (cutoff 0.82 for v17). On 2026-12-15, five real
-#     wake-ups with v17 scored 0.66-0.71, and 7 minutes of TV woke it
-#     never, so "Maximum sensitivity" (0.65) is in use.
-#
-# To update, change the two 26.9.0 refs below to a newer release tag, then
-# run scripts/flash-esphome.sh voice-livingroom.
+# voice-incubator/voice-pe.yaml is OHF's device config, vendored unchanged
+# from OHF-Voice/firmware-voice-incubator (see voice-incubator/README.md).
+# Its components are in components/, where its `path: components` finds
+# them. This file adds:
+#   - common/base.yaml: the encrypted API and OTA, the house WiFi and the
+#     WiFi sensors, like every other device here. HA's ESPHome integration
+#     still connects, for the Mute switch and the LED Ring light.
+#   - The hostname voice-livingroom, so HA keeps its config entry.
 substitutions:
   name: voice-livingroom
   friendly_name: Living room voice
   api_key: !secret api_key_voice_livingroom
 
 packages:
-  voice_pe:
-    url: https://github.com/esphome/home-assistant-voice-pe
-    ref: 26.9.0
-    files: [home-assistant-voice.yaml]
-    refresh: never
+  device: !include voice-incubator/voice-pe.yaml
   base: !include common/base.yaml
-
-esphome:
-  name_add_mac_suffix: false
-
-external_components:
-  - source:
-      type: git
-      url: https://github.com/esphome/home-assistant-voice-pe
-      ref: 26.9.0
-    components: [voice_kit]
-    refresh: never
-
-# Merges into the package's micro_wake_word. Nabu Casa's gain_factor is 4.
-# The model URL is pinned to the commit that added v17.
-micro_wake_word:
-  microphone:
-    gain_factor: 8
-  models:
-    - id: !extend okay_nabu
-      model: https://github.com/OHF-Voice/voice-pe-alt-firmware/raw/eef12fa46e84102da74dd233101b457de3bf1c1e/wake-words/okay_nabu_v17.json
-
-# Extends the package's select (!extend). ESPHome appends the two options
-# to the package's three, and this on_value replaces its lambda. Keep
-# on_value a mapping, not a list, or ESPHome adds a second action.
-select:
-  - id: !extend wake_word_sensitivity
-    options:
-      - Extra sensitive
-      - Maximum sensitivity
-    on_value:
-      lambda: |-
-        // A cutoff is the uint8 value / 255. Okay Nabu (v17): OHF's values
-        // for the first three options, then ours. Hey Jarvis and Hey
-        // Mycroft: Nabu Casa's values (26.9.0).
-        if (x == "Slightly sensitive") {
-          id(okay_nabu).set_probability_cutoff(240);    // 0.94
-          id(hey_jarvis).set_probability_cutoff(247);   // 0.97
-          id(hey_mycroft).set_probability_cutoff(253);  // 0.99
-        } else if (x == "Moderately sensitive") {
-          id(okay_nabu).set_probability_cutoff(219);    // 0.86
-          id(hey_jarvis).set_probability_cutoff(235);   // 0.92
-          id(hey_mycroft).set_probability_cutoff(242);  // 0.95
-        } else if (x == "Very sensitive") {
-          id(okay_nabu).set_probability_cutoff(209);    // 0.82
-          id(hey_jarvis).set_probability_cutoff(212);   // 0.83
-          id(hey_mycroft).set_probability_cutoff(237);  // 0.93
-        } else if (x == "Extra sensitive") {
-          id(okay_nabu).set_probability_cutoff(191);    // 0.75, a guess
-          id(hey_jarvis).set_probability_cutoff(212);
-          id(hey_mycroft).set_probability_cutoff(237);
-        } else if (x == "Maximum sensitivity") {
-          id(okay_nabu).set_probability_cutoff(166);    // 0.65
-          id(hey_jarvis).set_probability_cutoff(212);
-          id(hey_mycroft).set_probability_cutoff(237);
-        }
