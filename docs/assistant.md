@@ -381,6 +381,12 @@ item "soniox test api key (US)", until the EU region is approved.
 - **Text-to-speech:** voice `Marta`. Voice Incubator's home-wide voice
   (the Voice PE) and the HA pipeline (the Echo and the phones) both use
   `tts.soniox_united_states_text_to_speech`.
+- The Voice PE's media player, `media_player.living_room_voice_media_player`,
+  is hidden in HA. Voice Incubator skips hidden entities, so it fetches
+  each sentence from Soniox and plays it over the call, as it does Piper.
+  On the media player, the device reported the end of a 10 s reply after
+  1.7 s. The app then listened for the answer to Claude's question while
+  the reply was still playing, and the 8 s window ran out.
 
 The options of the Soniox entry in HA are:
 
