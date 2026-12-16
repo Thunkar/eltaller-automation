@@ -435,10 +435,11 @@ services:
       HASS_TOKEN: ${VOICE_INCUBATOR_HA_TOKEN:?}
     # Appended to the image's arguments, so these win. The web UI has no
     # login and can run actions in HA, so it listens on the LAN address only
-    # (port 8099). Its Wyoming service (127.0.0.1:10800, the defaults) gives
-    # HA's "Voice Incubator" pipeline the app's speech-to-text and commands,
-    # for satellites that aren't the app's, such as the Echo Dot.
-    command: ["--language", "es", "--http-host", "${NAS_HOST:?}"]
+    # (port 8099). Its Wyoming service gives HA's "Voice Incubator" pipeline
+    # the app's speech-to-text and commands, for satellites that aren't the
+    # app's, such as the Echo Dot. It listens on 127.0.0.1:10800, where only
+    # HA reaches it: without --wyoming-host the image listens on every address.
+    command: ["--language", "es", "--http-host", "${NAS_HOST:?}", "--wyoming-host", "127.0.0.1"]
     volumes:
       # Commands, names, satellites, saved calls and the speech models
       # (downloaded again if lost).
