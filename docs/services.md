@@ -137,6 +137,14 @@ a media player.
   token. `bgutil-pot` makes the PO tokens, at the source's default URL.
   The cookie expires. When the source reports `401: Unauthorized` or a PO
   token error, give it a new cookie.
+- **Cookie alert:** HA reads the source's status every 15 minutes
+  (`packages/music.yaml`). When the status is `auth_required`, it alerts
+  Grego's phone, then every morning at 09:00 until the cookie is
+  replaced. It reads with the long-lived token of the read-only Music
+  Assistant account `ha-monitor`, in 1Password at
+  `music-assistant/ha-token`. The token expires after a year. When it
+  fails, the alert says that the check is failing. To replace it, log in
+  to Music Assistant as the admin and create a token for `ha-monitor`.
 - Streams are AAC at 256 kbps at most. Three streams at most play at once.
 
 ### Setting it up

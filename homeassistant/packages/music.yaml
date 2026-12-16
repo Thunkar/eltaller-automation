@@ -1,0 +1,75 @@
+# YouTube Music's login in Music Assistant (docs/services.md, "Music
+# Assistant"). Its login cookie expires. Music Assistant notices at its next
+# library sync or playback: it unloads the source and sets its status to
+# auth_required. HA reads that status with the long-lived token of the
+# read-only Music Assistant account "ha-monitor". The token expires after a
+# year.
+rest:
+  - resource: http://127.0.0.1:8095/api
+    method: POST
+    headers:
+      Authorization: !secret music_assistant_authorization
+      Content-Type: application/json
+    payload: '{"command": "config/providers", "args": {"provider_type": "music"}}'
+    scan_interval: 900
+    timeout: 20
+    sensor:
+      # loaded, loading, disabled, auth_required or error; missing when the
+      # source isn't configured at all.
+      - name: YouTube Music status
+        unique_id: youtube_music_status
+        icon: mdi:music-circle
+        value_template: >-
+          {% set yt = value_json | selectattr('domain', 'eq', 'ytmusic') | list %}
+          {{ yt[0].status if yt else 'missing' }}
+      - name: YouTube Music error
+        unique_id: youtube_music_error
+        icon: mdi:music-circle-outline
+        value_template: >-
+          {% set yt = value_json | selectattr('domain', 'eq', 'ytmusic') | list %}
+          {% set err = yt[0].last_error if yt else none %}
+          {{ (err.message if err else 'none')[:250] }}
+
+# Alert Grego's phone when the cookie stops working, then every morning while
+# it lasts. Also alert when the check itself fails for an hour, for example
+# when the token expires. Coming back from unknown at startup doesn't count,
+# so restarts don't re-alert.
+automation:
+  - id: youtube_music_cookie_alert
+    alias: Alert when YouTube Music needs a new cookie
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.youtube_music_status
+        to: auth_required
+        not_from: [unknown, unavailable]
+      - trigger: state
+        entity_id: sensor.youtube_music_status
+        to: unavailable
+        for:
+          hours: 1
+      - trigger: time
+        at: "09:00:00"
+    conditions:
+      - condition: state
+        entity_id: sensor.youtube_music_status
+        state: [auth_required, unavailable]
+    actions:
+      - action: notify.send_message
+        target:
+          entity_id: notify.pixel_8
+        data:
+          title: >-
+            {{ 'YouTube Music needs a new cookie'
+               if is_state('sensor.youtube_music_status', 'auth_required')
+               else 'YouTube Music cookie check is failing' }}
+          message: >-
+            {% if is_state('sensor.youtube_music_status', 'auth_required') -%}
+            Music Assistant: {{ states('sensor.youtube_music_error') }}
+            Paste a new cookie in Music Assistant, Settings → Providers →
+            YouTube Music.
+            {%- else -%}
+            HA can't read YouTube Music's status from Music Assistant. Check
+            that Music Assistant runs and that the token
+            music-assistant/ha-token is still valid.
+            {%- endif %}
