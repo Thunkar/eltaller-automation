@@ -247,10 +247,13 @@ Each blind gets these settings in HA:
 - Device name "<Room> blind <n>", in the room's area. Entity IDs follow the
   name, for example `cover.living_room_blind_1`.
 - Show as *Shutter* (the entity's device class). Matter reports *Shade*.
-- A numbered Spanish alias, such as "persiana 1 del salón". No alias
-  without a number: Assist reaches all the blinds of a room through its
-  area ("cierra las persianas del salón"). Keep the entity's own name in
-  the list.
+- Two numbered Spanish aliases, such as "persiana 1 del salón" and
+  "persiana 1". Voice Incubator removes a room name only from the front of
+  a name, so it hears "persiana 1 del salón" only with the room said. The
+  short alias is heard in the speaker's own room. No alias without a
+  number: Assist reaches all the blinds of a room through its area
+  ("cierra las persianas del salón"). Keep the entity's own name in the
+  list.
 - Exposed to Assist and Alexa.
 - Its firmware entity disabled, as for the relays.
 - On the Lights and blinds tab: a window mark in the wall of its window on
