@@ -50,6 +50,10 @@ objects:
   track:
     - person
 
+# A still image of each detected person. HA's alert shows it.
+snapshots:
+  enabled: true
+
 # Birdseye combines several cameras. With one camera it only costs CPU.
 birdseye:
   enabled: false
@@ -68,7 +72,9 @@ cameras:
             - detect
     # The low-resolution stream's size (H.264, 25 fps). Detecting 5 frames
     # a second is enough for people. The main stream is HEVC 1920x1080.
+    # Frigate turns detection off unless it is enabled here.
     detect:
+      enabled: true
       width: 640
       height: 480
       fps: 5

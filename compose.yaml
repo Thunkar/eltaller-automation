@@ -96,8 +96,9 @@ services:
     stop_grace_period: 30s
     security_opt:
       - no-new-privileges:true
-    # Decoded frames for detection, plus Frigate's logs.
-    shm_size: 128mb
+    # Decoded frames for detection, plus Frigate's logs. Frigate warned that
+    # 128 MB was too small.
+    shm_size: 256mb
     devices:
       - /dev/dri:/dev/dri # Intel iGPU: video decoding and the detector
     environment:
