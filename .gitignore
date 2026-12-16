@@ -33,3 +33,4 @@ backup/secrets/
 terraform/.terraform/
 
 .vscode/local-reviews
+homeassistant/assist_recordings/
