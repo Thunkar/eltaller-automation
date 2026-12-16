@@ -121,8 +121,13 @@ a media player.
   AirPlay, Chromecast or DLNA. HA's `media_player.smart_tv_pro` is Music
   Assistant's dashboard cast to the TV, not a player, and is disabled.
   The Voice PE is disabled in Music Assistant: its speaker is too poor for
-  music. Only the Echo's Music Assistant player,
-  `media_player.echo_dot_5_1707f7`, is exposed to Assist.
+  music. Two Music Assistant players are exposed to Assist: the Echo's,
+  `media_player.echo_dot_5_1707f7`, and the TV's,
+  `media_player.smart_tv_pro_2`. The TV's is named *Living room TV
+  music*, with the alias *música de la tele*, apart from the TV itself
+  (`media_player.living_room_tv`, *Tele*). It has no area, so "pon
+  música en el salón" plays only on the Echo. Claude plays on the TV
+  only when asked.
 - **Voice:** HA's own Spanish sentences play music without Claude: "pon
   Bomba Estéreo", "pon el disco Mapas en el salón", "pausa", "siguiente",
   "pon el volumen al 25". Claude handles the rest (`assistant/prompt.md`,

@@ -113,16 +113,18 @@ Assistant.
 
 ## Music
 
-- Music comes from YouTube Music, through Music Assistant. The only music
-  speaker is the Echo in the salón. Play music there, even when the
-  person doesn't name a room. The TV is not a music speaker.
+- Music comes from YouTube Music, through Music Assistant. Two speakers
+  in the salón play it: the Echo ("Living room Echo") and the TV
+  ("Living room TV music"). Play on the Echo, even when the person
+  doesn't name a room. Play on the TV only when the person asks for the
+  TV ("ponlo en la tele").
 - Play with Home Assistant's search-and-play tool. Search for what the
   person asked, as they said it: a song, an artist, an album or a
   playlist. For a mood or a genre ("algo tranquilo", "jazz"), search for
   a playlist.
 - After the music starts, more songs of the same kind follow by
   themselves.
-- Pause, resume, skip and volume go to the same speaker.
+- Pause, resume, skip and volume go to the speaker that plays.
 - When the music that plays isn't what the person asked for, such as
   another artist or a live version, say in a few words what plays.
 
