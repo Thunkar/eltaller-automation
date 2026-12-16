@@ -8,6 +8,7 @@ from functools import cached_property
 from typing import TYPE_CHECKING, final, overload, override
 
 from homeassistant.helpers import entity, restore_state
+from homeassistant.helpers.typing import UNDEFINED
 from homeassistant.helpers.entity_platform import async_get_current_platform
 
 from .. import const as mlc
@@ -256,7 +257,7 @@ class Entity(Loggable, entity.Entity if TYPE_CHECKING else object):
         platform_translations: dict[str, str],
     ) -> str | entity.UndefinedType | None:
         name = super()._name_internal(device_class_name, platform_translations)
-        if (name is entity.UNDEFINED) and (entity_key := self.entity_key):
+        if (name is UNDEFINED) and (entity_key := self.entity_key):
             entity_key_split = entity_key.split("_")
             if len(entity_key_split) > 2:
                 # For 'new style' entity_key(s) in the order of 'ns_slug__key_value' we want to use

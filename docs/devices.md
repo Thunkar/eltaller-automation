@@ -401,7 +401,11 @@ control.
     `homeassistant/custom_components/meross_lan` from
     [nilvanis/meross_lan](https://github.com/nilvanis/meross_lan) v6.0.2
     (commit 4efee9f). That fork adds the Summer mode switch. To update it,
-    copy a newer release's `custom_components/meross_lan` over it.
+    copy a newer release's `custom_components/meross_lan` over it, and keep
+    the local change unless the release has its own: `helpers/entity.py`
+    imports `UNDEFINED` from `homeassistant.helpers.typing`, because HA
+    2026.12 no longer exports it from `helpers.entity` (every entity failed
+    to load).
   - In HA since 2026-12-06 as device "Thermostat attic" (Attic area):
     `climate.thermostat_attic` (off, auto and the season the switch
     selects, with the relay as its action), `switch.thermostat_attic_summer_mode`
