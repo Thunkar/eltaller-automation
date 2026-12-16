@@ -401,10 +401,7 @@ services:
     # Appended to the image's arguments, so these win. The web UI has no
     # login and can run actions in HA, so it listens on the LAN address only
     # (port 8099). No Wyoming service: no HA pipeline uses it.
-    # --wake-capture agc: check the wake word on the AGC capture. On the
-    # living room Voice PE from 4 m, speech is about 25 dB above the noise
-    # there and only about 10 dB on the AEC capture (2026-12-16).
-    command: ["--language", "es", "--http-host", "${NAS_HOST:?}", "--wyoming-port", "0", "--wake-capture", "agc"]
+    command: ["--language", "es", "--http-host", "${NAS_HOST:?}", "--wyoming-port", "0"]
     volumes:
       # Commands, names, satellites, saved calls and the speech models
       # (downloaded again if lost).
