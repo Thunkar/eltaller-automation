@@ -178,7 +178,7 @@ that the TV shows. HA found it by zeroconf, so it needs no reserved address.
   - The two lamps switch together, like a 3-way switch: either wall switch
     turns both lamps on or off (`packages/living_room.yaml`).
 - Each relay's switch is shown as a light (a `switch_as_x` helper), since
-  2026-12-15. The light has the aliases, the icon and the Assist and Alexa
+  2026-12-15. The light has the aliases, the icon and the Assist
   exposure. The switch entity (`switch.living_room_light_1` and so on) is
   hidden, and only the automation above uses it.
   - Assist turns on "la luz del salón" only for `light` entities. Before
@@ -254,7 +254,7 @@ Each blind gets these settings in HA:
   number: Assist reaches all the blinds of a room through its area
   ("cierra las persianas del salón"). Keep the entity's own name in the
   list.
-- Exposed to Assist and Alexa.
+- Exposed to Assist.
 - Its firmware entity disabled, as for the relays.
 - On the Lights and blinds tab: a window mark in the wall of its window on
   the floor plan, and a tile under *Blinds*. The mark is an `image` element
@@ -500,7 +500,7 @@ floor) and "buhardilla" (attic).
 - Assist and Claude reach the robot, and its battery, status and error
   sensors, with Spanish aliases ("la aspiradora", "el robot"). They can
   start it, send it to its dock, clean a room ("limpia la cocina"), and
-  answer questions about it. Alexa can start it and send it to its dock.
+  answer questions about it.
 - `area_mapping`, in the vacuum's entity options, maps each HA area to a
   robot room. The attic has no rooms yet. HA cleans only the rooms on the
   robot's current map (`select.living_room_jeffrey_selected_map`). A
