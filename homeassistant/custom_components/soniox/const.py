@@ -119,7 +119,7 @@ TTS_VOICES: Final = [
     "Maya", "Daniel", "Noah", "Nina", "Emma", "Jack", "Adrian", "Claire",
     "Grace", "Owen", "Mina", "Kenji", "Rafael", "Mateo", "Lucia", "Sofia",
     "Oliver", "Arthur", "Isla", "Victoria", "Cooper", "Mason", "Ruby",
-    "Elise", "Arjun", "Rohan", "Priya", "Meera",
+    "Elise", "Arjun", "Rohan", "Priya", "Meera", "Marta",
 ]
 
 # Curated subset of the 60+ languages Soniox advertises. Used as the

@@ -368,6 +368,64 @@ Vendored in `homeassistant/custom_components/webhook_conversation` from
 To update the integration, copy a newer release over it, and keep both
 changes.
 
+## Soniox speech
+
+Soniox, a cloud service, does the assistant's speech-to-text and
+text-to-speech. The account is a US test project. Its key is the 1Password
+item "soniox test api key (US)", until the EU region is approved.
+
+- **Speech-to-text:** Voice Incubator's *Listening* setting is
+  `stt.soniox_united_states_speech_to_text`, *when needed*. Voice
+  Incubator still matches commands on the NAS. It asks Soniox only when
+  there is no match, a doubtful match, or free text.
+- **Text-to-speech:** voice `Marta`. Voice Incubator's home-wide voice
+  (the Voice PE) and the HA pipeline (the Echo and the phones) both use
+  `tts.soniox_united_states_text_to_speech`.
+
+The options of the Soniox entry in HA are:
+
+- Model `stt-rt-v6`.
+- *Endpoint detection* off: Voice Incubator decides when the speaker
+  stops.
+- *Include house names* off. On, it sends the home's name, the areas, and
+  every entity name and alias, people included, with each request.
+- A Spanish context: a JSON object with `general`, `text` and `terms`. The
+  terms are fixed home words only, such as rooms and "persiana". It holds
+  no song or band names, because those could be anything. Soniox bills
+  the context's tokens with each request, at about 17 times the cost of a
+  short clip's audio.
+
+On 2026-12-16, 17 saved requests compared the engines. Soniox v6 with the
+context heard "Okay Nabu", "modo cine", "buhardilla" and "Pendulum", which
+HA Cloud missed. It missed "Enciende la Navidad" and, once, "¿Qué hora es?".
+Voice Incubator recognizes short commands like that one on the NAS.
+
+The *Speech (Soniox)* section of the Assistant tab shows the cost: today,
+this month, per service, and per day. `homeassistant/packages/soniox.yaml`
+reads Soniox's usage API every 15 minutes, with the key in `secrets.yaml`.
+
+To change the key, such as for the EU project:
+
+1. Put the new key in 1Password, and point `SONIOX_API_KEY` in
+   `config/secrets.env` at it.
+2. In HA, reconfigure the Soniox entry with the key and the region.
+3. For the EU region, change the usage URL in
+   `homeassistant/packages/soniox.yaml` to `api.eu.soniox.com`.
+4. Run `scripts/deploy.sh`.
+
+### The soniox integration
+
+Vendored in `homeassistant/custom_components/soniox` from
+[FrancescoMasaia/ha-soniox](https://github.com/FrancescoMasaia/ha-soniox)
+0.4.0 (commit cea2617). It uses only HA's own HTTP client and Soniox's
+hosts. It has two local changes in `const.py`:
+
+- The speech-to-text models include `stt-rt-v6`.
+- The voices include `Marta`, so HA's pipeline editor shows her.
+
+To update the integration, copy a newer release over it, and keep both
+changes.
+
 ## Setting it up
 
 1. In HA, create the assistant's user: *Settings → People → Add person*,
