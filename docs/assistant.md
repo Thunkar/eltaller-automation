@@ -13,7 +13,7 @@ everything else. Speech is turned into text and back on the NAS.
    "Apaga las luces del salón" never leaves the NAS.
 3. Anything else goes to the conversation agent *Claude*, from the
    `webhook_conversation` integration. It POSTs the turn to the `assistant`
-   container on `127.0.0.1:8095`. The turn holds the message, the
+   container on `127.0.0.1:8094`. The turn holds the message, the
    conversation so far, the person's name, and the exposed entities with
    their states.
 4. The container asks Claude, with the Claude subscription. Claude answers
@@ -392,7 +392,7 @@ changes.
    Protocol → Enable*. Keep its defaults.
 8. Add the integration: *Settings → Devices & services → Add integration →
    Webhook Conversation*. Add a conversation agent named `Claude`:
-   - Webhook URL: `http://127.0.0.1:8095/conversation`
+   - Webhook URL: `http://127.0.0.1:8094/conversation`
    - Timeout: 120 s
    - Authentication: basic, username `homeassistant`, the
      `webhook-password` from 1Password
@@ -441,5 +441,5 @@ changes.
   ```sh
   curl -u homeassistant:<webhook-password> -H 'Content-Type: application/json' \
     -d '{"query": "¿Qué temperatura hace en el estudio?", "messages": [], "stream": false}' \
-    http://127.0.0.1:8095/conversation
+    http://127.0.0.1:8094/conversation
   ```

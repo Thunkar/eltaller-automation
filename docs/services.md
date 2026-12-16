@@ -18,8 +18,10 @@ which `scripts/deploy.sh` never touches.
 | Jackett | http://192.168.1.181:9117 | `/volume2/docker/jackett/config` | Jackett UI |
 | FlareSolverr | none: used by Prowlarr and Jackett only | none | nothing to set |
 | Seerr | http://192.168.1.181:5055 | `/volume2/docker/seerr/config` | Seerr UI |
+| Music Assistant | http://192.168.1.181:8095 | `/volume2/docker/music-assistant` | Music Assistant UI |
+| PO token provider (`bgutil-pot`) | none: `127.0.0.1:4416`, used by Music Assistant only | none | nothing to set |
 | Immich | http://192.168.1.181:2283 | originals in `/volume1/archive/memories/photoLibrary`, the rest in `/volume2/docker/immich` | git (`immich/config.yaml`) + Immich UI (accounts, albums) |
-| Assistant | none: `127.0.0.1:8095`, used by HA only | none: stateless | git (`assistant/`) + HA UI (agent, pipeline, exposed entities). See `docs/assistant.md` |
+| Assistant | none: `127.0.0.1:8094`, used by HA only | none: stateless | git (`assistant/`) + HA UI (agent, pipeline, exposed entities). See `docs/assistant.md` |
 | Speech-to-text (`stt`) | none: `127.0.0.1:10300`, used by HA only | `/volume2/docker/stt` (models, downloaded again if lost) | git (`compose.yaml`). See `docs/assistant.md` |
 | Text-to-speech (`tts`) | none: used by HA only, through the assistant's router on `127.0.0.1:10201` | `/volume2/docker/tts` (voices, downloaded again if lost) | git (`compose.yaml`) + HA UI (each pipeline's voice) |
 | Voice Incubator | http://192.168.1.181:8099, on the LAN only, with no login | `/volume2/docker/voice-incubator` (commands, names, sessions, models downloaded again if lost) | Voice Incubator UI + git (`compose.yaml`, `esphome/voice-livingroom.yaml`). See `docs/assistant.md` |
@@ -93,6 +95,40 @@ the same (see *Changing it* under Backup).
   there too.
 - Before a major upgrade, read the release notes. Database migrations can't
   be undone except by restoring a backup of `config/`.
+
+## Music Assistant
+
+Plays YouTube Music on the speakers. HA's `music_assistant` integration
+connects to it at `http://127.0.0.1:8095` and shows each of its players as
+a media player.
+
+- Runs as the NAS user, with host networking. Players fetch the music from
+  its stream server on port 8097.
+- **Players:** the Echo Dot 5 is a Sendspin player. Music Assistant pairs
+  with it by itself, because the Echo has its encryption key from HA. If
+  Music Assistant doesn't find the Echo, add `192.168.1.229:28928` under
+  the Sendspin provider's manual IP addresses.
+- **YouTube Music** needs a Premium account, a login cookie and a PO
+  token. `bgutil-pot` makes the PO tokens, at the source's default URL.
+  The cookie expires. When the source reports `401: Unauthorized` or a PO
+  token error, give it a new cookie.
+- Streams are AAC at 256 kbps at most. Three streams at most play at once.
+
+### Setting it up
+
+1. Create the data folder as the NAS user. Synology's Docker doesn't
+   create bind-mount folders:
+
+   ```sh
+   mkdir /volume2/docker/music-assistant
+   ```
+
+2. Deploy. Open http://192.168.1.181:8095 and finish the first setup.
+3. Add the YouTube Music source. Export the cookie from a private browser
+   window logged in to YouTube Music, then close the window without
+   logging out. Logging out ends the cookie.
+4. In HA, add the *Music Assistant* integration with
+   `http://127.0.0.1:8095`.
 
 ## Immich
 
