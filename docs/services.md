@@ -115,8 +115,13 @@ a media player.
   the Sendspin player. Without that, HA's Echo player has no volume, and
   "sube el volumen" goes to the TV. *Don't stop the music* is on for its
   queue, so similar songs follow a request.
-- **Other players:** the Voice PE is disabled in Music Assistant: its
-  speaker is too poor for music. Only the Echo's Music Assistant player,
+- **Names:** the Echo is *Living room Echo* in Music Assistant and HA. Its
+  HA player has the Spanish alias *Echo salón*.
+- **Other players:** the TV is the only other player. It plays over
+  AirPlay, Chromecast or DLNA. HA's `media_player.smart_tv_pro` is Music
+  Assistant's dashboard cast to the TV, not a player, and is disabled.
+  The Voice PE is disabled in Music Assistant: its speaker is too poor for
+  music. Only the Echo's Music Assistant player,
   `media_player.echo_dot_5_1707f7`, is exposed to Assist.
 - **Voice:** HA's own Spanish sentences play music without Claude: "pon
   Bomba Estéreo", "pon el disco Mapas en el salón", "pausa", "siguiente",
