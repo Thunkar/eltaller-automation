@@ -527,7 +527,8 @@ answers on 192.168.1.108, Dahua's factory address, with the same MAC.
   sender's address for about 30 minutes.
 - Streams: `rtsp://<camera>:554/cam/realmonitor?channel=1&subtype=0` (main:
   HEVC 1920x1080, 25 fps, about 0.3 Mbit/s on a still scene) and `subtype=1`
-  (H.264 640x480, for detection). Both carry AAC audio. ONVIF answers on
+  (H.264 640x480, for detection: a 16:9 picture squeezed into 4:3, which
+  Frigate scales to 640x360). Both carry AAC audio. ONVIF answers on
   port 80. Browsers other than Chrome, Edge and Safari can't play the HEVC
   recordings.
 - Keep the camera's TLS setting off. With it on, port 554 speaks only
@@ -536,11 +537,11 @@ answers on 192.168.1.108, Dahua's factory address, with the same MAC.
   Grego's phone a snapshot when Frigate sees a new person in the garage.
 - The Overview's Camera tab shows the live view, the detection sensors,
   the last person seen, and a button that opens Frigate.
-- 🔧 Its internet access is blocked since 2026-12-17 (`lan` in
-  `config/dhcp-reservations.txt`). The IMOU app no longer works. Not yet
-  tested: that it keeps streaming after a power cycle with the block on. If
-  it doesn't, set it back to `internet` and run
-  `scripts/router-sync.sh --apply --prune`.
+- 🔧 It keeps its internet access. Without it, the camera resets its RTSP
+  connections every minute or two, which leaves gaps in the recording. On
+  2026-12-17, with the router's block on, it dropped 12 times in 5
+  minutes. With the block off, it dropped 0 times in 30 minutes. The
+  router can only block a device completely, so there is no partial block.
 
 ## Heat pump: Kosner Aquaris MD 12 Integra ✅🔧
 
