@@ -428,9 +428,10 @@ The options of the Soniox entry in HA are:
   no song or band names, because those could be anything. The text names
   the living room's lights, and the terms hold "los leds": without them,
   Soniox heard "enciende los leds del salón" as "las luces", and all the
-  lights came on. Soniox bills
-  the context's tokens with each request, at about 17 times the cost of a
-  short clip's audio.
+  lights came on. The terms also hold "Jeffrey", the vacuum's name, which
+  Claude handles. Soniox bills the context's tokens with each request, at
+  about 17 times the cost of a short clip's audio. The options form wants
+  *TTS sample rate* as text: through the API, send it as a string.
 
 On 2026-12-16, 17 saved requests compared the engines. Soniox v6 with the
 context heard "Okay Nabu", "modo cine", "buhardilla" and "Pendulum", which
