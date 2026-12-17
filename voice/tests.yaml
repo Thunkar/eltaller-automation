@@ -52,6 +52,13 @@ tests:
   - {say: "pausa la música del ordenador", expect: pause_music_device, entity: media_player.pc}
   - {say: "para la música", expect: stop_music_here}
   - {say: "para", expect: stop_music_here}
+  # The Echo sends its wake word too ("Wake word in request"), so its
+  # commands start with "Alexa".
+  - {say: "Alexa para", expect: stop_music_here}
+  - {say: "Alexa, para la música", expect: stop_music_here}
+  - {say: "Alexa, pon música de Estopa", expect: play_music_here}
+  - {say: "Alexa, enciende la luz del salón", expect: turn_on_place}
+  - {say: "Alexa, baja las persianas del salón", expect: close_covers_place}
   - {say: "continúa", expect: resume_music_here}
   - {say: "siguiente canción", expect: next_track_here}
   - {say: "pasa a la siguiente", expect: next_track_here}

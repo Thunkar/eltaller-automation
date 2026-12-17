@@ -35,6 +35,14 @@ The Echo's *Finished speaking detection* is *relaxed*. HA then waits about
 1.25 s of silence before it ends a turn. On *default* (0.7 s), HA cut off a
 3-year-old's sentences after the first word.
 
+The Echo's *Wake word in request* (its settings page, Voice → Requests) is
+on. The Echo then sends "Alexa" to HA with the command. Without it, the Echo
+cut the audio where it guessed the wake word ended. When the person spoke
+straight on, it often cut off the start of the command, and Soniox heard
+nothing. Commands from the Echo now start with "Alexa". Keyword commands
+match with it in front. A command matched by its whole example sentence,
+such as "para", needs an example with "alexa" in front.
+
 ## Run the sync
 
 ```sh

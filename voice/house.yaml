@@ -860,6 +860,12 @@ voice_incubator:
         - apágala
         - silencio
         - cállate
+        - alexa para
+        - alexa para ya
+        - alexa stop
+        - alexa basta
+        - alexa detente
+        - alexa apaga la música
     stop_music_place: {}
     thermostat: {}
     thermostat_mode:
