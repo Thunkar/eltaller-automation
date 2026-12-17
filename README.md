@@ -202,8 +202,10 @@ pushes), so it listens directly on the NAS's port 8123. Point the proxy at
 - The sidebar ESPHome panel is an iframe, and browsers block an `http://`
   iframe on an HTTPS page. Proxy ESPHome (`http://127.0.0.1:6052`) on its
   own hostname, with WebSocket upgrades, and put that `https://` URL in
-  the `dashboard-url` field of the `esphome` item in 1Password. Limit that proxy
-  entry to the LAN and Tailscale: the ESPHome login has no IP bans.
+  the `dashboard-url` field of the `esphome` item in 1Password. The ESPHome
+  login has no IP bans: give it a long password.
+- On the LAN, each service also has a `<name>.local` address through DSM's
+  proxy. `docs/services.md` (*Local names*) explains it.
 
 ## Adding an ESPHome device
 

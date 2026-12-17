@@ -7,28 +7,29 @@ which `scripts/deploy.sh` never touches.
 
 | Service | URL on the LAN | Data on the NAS | Settings managed in |
 |---|---|---|---|
-| Home Assistant | http://192.168.1.181:8123 | `/volume2/docker/eltaller/homeassistant` | git (`homeassistant/`) + HA UI (`.storage`) |
-| ESPHome | http://192.168.1.181:6052 | `/volume2/docker/eltaller/esphome` | git (`esphome/`) |
-| Frigate | http://192.168.1.181:8971, with login | `/volume2/docker/frigate` (database), recordings in `/volume3/surveillance` | git (`frigate/config.yml`) + Frigate UI (zones, masks: written to that file) |
+| Home Assistant | http://ha.local (port 8123) | `/volume2/docker/eltaller/homeassistant` | git (`homeassistant/`) + HA UI (`.storage`) |
+| ESPHome | http://esphome.local (port 6052) | `/volume2/docker/eltaller/esphome` | git (`esphome/`) |
+| Frigate | http://frigate.local (port 8971), with login | `/volume2/docker/frigate` (database), recordings in `/volume3/surveillance` | git (`frigate/config.yml`) + Frigate UI (zones, masks: written to that file) |
 | MQTT (`mqtt`) | none: `127.0.0.1:1883`, used by HA and Frigate only | none | git (`compose.yaml`) |
 | Matter server | none: localhost only, used by HA | `/volume2/docker/matter-server` | HA (*Settings → Devices*) |
-| Jellyfin | http://192.168.1.181:8096 | `/volume2/docker/jellyfin/{config,cache}`, media in `/volume3/media` | Jellyfin UI |
-| qBittorrent | http://192.168.1.181:9865 | `/volume2/docker/qbittorrent/config`, downloads in `/volume3/media/downloads` | qBittorrent UI |
-| Sonarr | http://192.168.1.181:8989 | `/volume2/docker/sonarr/config`, shows in `/volume3/media/tv` | Sonarr UI |
-| Radarr | http://192.168.1.181:7878 | `/volume2/docker/radarr/config`, films in `/volume3/media/movies` | Radarr UI |
-| Prowlarr | http://192.168.1.181:9696 | `/volume2/docker/prowlarr/config` | Prowlarr UI |
-| Jackett | http://192.168.1.181:9117 | `/volume2/docker/jackett/config` | Jackett UI |
+| Jellyfin | http://jellyfin.local (port 8096) | `/volume2/docker/jellyfin/{config,cache}`, media in `/volume3/media` | Jellyfin UI |
+| qBittorrent | http://qbittorrent.local (port 9865) | `/volume2/docker/qbittorrent/config`, downloads in `/volume3/media/downloads` | qBittorrent UI |
+| Sonarr | http://sonarr.local (port 8989) | `/volume2/docker/sonarr/config`, shows in `/volume3/media/tv` | Sonarr UI |
+| Radarr | http://radarr.local (port 7878) | `/volume2/docker/radarr/config`, films in `/volume3/media/movies` | Radarr UI |
+| Prowlarr | http://prowlarr.local (port 9696) | `/volume2/docker/prowlarr/config` | Prowlarr UI |
+| Jackett | http://jackett.local (port 9117) | `/volume2/docker/jackett/config` | Jackett UI |
 | FlareSolverr | none: used by Prowlarr and Jackett only | none | nothing to set |
-| Seerr | http://192.168.1.181:5055 | `/volume2/docker/seerr/config` | Seerr UI |
-| Music Assistant | http://192.168.1.181:8095 | `/volume2/docker/music-assistant` | Music Assistant UI |
+| Seerr | http://seerr.local (port 5055) | `/volume2/docker/seerr/config` | Seerr UI |
+| Music Assistant | http://music.local (port 8095) | `/volume2/docker/music-assistant` | Music Assistant UI |
 | PO token provider (`bgutil-pot`) | none: `127.0.0.1:4416`, used by Music Assistant only | none | nothing to set |
-| Immich | http://192.168.1.181:2283 | originals in `/volume1/archive/memories/photoLibrary`, the rest in `/volume2/docker/immich` | git (`immich/config.yaml`) + Immich UI (accounts, albums) |
+| Immich | http://immich.local (port 2283) | originals in `/volume1/archive/memories/photoLibrary`, the rest in `/volume2/docker/immich` | git (`immich/config.yaml`) + Immich UI (accounts, albums) |
 | Assistant | none: `127.0.0.1:8094`, used by HA only | none: stateless | git (`assistant/`) + HA UI (agent, pipeline, exposed entities). See `docs/assistant.md` |
 | Speech-to-text (`stt`) | none: `127.0.0.1:10300`, used by HA only | `/volume2/docker/stt` (models, downloaded again if lost) | git (`compose.yaml`). See `docs/assistant.md` |
 | Text-to-speech (`tts`) | none: used by HA only, through the assistant's router on `127.0.0.1:10201` | `/volume2/docker/tts` (voices, downloaded again if lost) | git (`compose.yaml`) + HA UI (each pipeline's voice) |
-| Voice Incubator | http://192.168.1.181:8099, on the LAN only, with no login | `/volume2/docker/voice-incubator` (commands, names, sessions, models downloaded again if lost) | Voice Incubator UI + git (`compose.yaml`, `esphome/voice-livingroom.yaml`). See `docs/assistant.md` |
-| WebDAV | http://192.168.1.181:8080 | none: serves `/volume1/archive/documents` | git (`compose.yaml`) |
-| Portainer | http://192.168.1.181:9000 | `/volume2/docker/portainer` | Portainer UI |
+| Voice Incubator | http://voiceincubator.local (port 8099), on the LAN only, with no login | `/volume2/docker/voice-incubator` (commands, names, sessions, models downloaded again if lost) | Voice Incubator UI + git (`compose.yaml`, `esphome/voice-livingroom.yaml`). See `docs/assistant.md` |
+| WebDAV | http://webdav.local (port 8080) | none: serves `/volume1/archive/documents` | git (`compose.yaml`) |
+| Portainer | http://portainer.local (port 9000) | `/volume2/docker/portainer` | Portainer UI |
+| mDNS names (`mdns`) | none: announces the `.local` names | none | git (`mdns/`, `scripts/nas-proxy.py`). See "Local names" below |
 | Backup | none: reports to HA | `/volume2/docker/restic` (cache, state) | git (`backup/`, `terraform/`) |
 
 ## Shared folders
@@ -67,6 +68,43 @@ DSM (*Control Panel → Shared Folder → Edit*), never with `mv`.
 Add a new kind of file as a new folder inside `archive`, not as a new
 shared folder. The backup keeps covering it, and its list of sources stays
 the same (see *Changing it* under Backup).
+
+## Local names
+
+On the LAN, each service with a web page has a `<name>.local` address, such
+as `http://sonarr.local`. Three parts make this work:
+
+- **DSM's reverse proxy** has an entry on port 80 for each name. It sends
+  the request to the service's port. Every entry has the LAN-only access
+  control profile `home`. Any client can send any name, so the profile,
+  not the name, keeps the internet out.
+- **The `mdns` service** reads DSM's proxy entries. It asks DSM's avahi-daemon
+  to announce each name that ends in `.local` with the NAS's address. Devices
+  resolve the names over mDNS, so the LAN needs no DNS server.
+- **A default-deny file** makes nginx close the connection for any name
+  that no proxy entry serves. So the DDNS wildcard reaches nothing.
+
+`scripts/nas-proxy.py` creates the `.local` entries and the default-deny
+file. The proxy entries for access from outside are set up in DSM by hand
+and stay out of this public repo. The script never changes them.
+
+To add a name:
+
+1. Add it to `LOCAL` in `scripts/nas-proxy.py`. If the service doesn't
+   listen on localhost, also add it to `BACKEND_HOST`.
+2. Copy the script to the NAS. DSM has no SFTP:
+   `ssh <nas> 'cat > nas-proxy.py' < scripts/nas-proxy.py`.
+3. On the NAS, run `sudo python3 nas-proxy.py` and read the plan.
+4. Run `sudo python3 nas-proxy.py --apply`. The `mdns` service announces
+   the new name within 30 seconds.
+
+The access control profile `home` allows the LAN (IPv4 and the IPv6
+prefix), link-local IPv6, localhost, Tailscale and the house's public
+address, then denies all. Update the IPv6 prefix and the public address in
+DSM if Digi changes them.
+
+`http://vault.local` and `http://192.168.1.181` no longer redirect to DSM.
+Use `https://vault.local:5001`.
 
 ## Frigate
 
@@ -428,7 +466,7 @@ successor of Jellyseerr and Overseerr.
   which is root access. Keep its reverse proxy entry LAN-only.
 - It shows this stack as created outside Portainer. Don't edit the stack in
   Portainer: the next deploy reverts it.
-- `TRUSTED_ORIGINS` (its proxy origin, `https://host`) comes from the
+- `TRUSTED_ORIGINS` (its proxy origin, `http://portainer.local`) comes from the
   `portainer` item in 1Password.
 - Port 8000 is the Edge agent tunnel. It's only used if you add Edge agents.
 

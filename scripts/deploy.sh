@@ -65,7 +65,7 @@ mkdir -p "$tree"
 log "staging $(git rev-parse --short HEAD)$([[ $dirty == 1 ]] && echo ' + local changes')"
 # dashboards/home.yaml is only an export of the UI-edited main dashboard (see
 # scripts/dashboard.sh). HA doesn't read it, so it would only cause restarts.
-git ls-files -co --exclude-standard homeassistant esphome backup immich assistant frigate compose.yaml \
+git ls-files -co --exclude-standard homeassistant esphome backup immich assistant mdns frigate compose.yaml \
   ':!homeassistant/dashboards/home.yaml' | tar -cT - | tar -x -C "$tree"
 # The secrets.yaml files, the compose .env and backup/secrets/.
 scripts/render.py "$tree"

@@ -31,6 +31,13 @@ updates:
       interval: weekly
     labels: [dependencies]
 
+  # The mdns service's base image (mdns/Dockerfile)
+  - package-ecosystem: docker
+    directory: /mdns
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+
   # Terraform itself (terraform/Dockerfile) and its providers (the lock file)
   - package-ecosystem: docker
     directory: /terraform

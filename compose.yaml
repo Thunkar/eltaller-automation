@@ -646,6 +646,31 @@ services:
           create_host_path: false
 
   # --- Admin -----------------------------------------------------------------
+  # Announces each DSM reverse proxy name that ends in .local (sonarr.local,
+  # ...) over mDNS. DSM's own avahi-daemon publishes them: the container asks
+  # it over D-Bus and needs no network. scripts/nas-proxy.py creates the
+  # proxy entries. Built on the NAS from mdns/.
+  mdns:
+    build: ./mdns
+    container_name: mdns
+    restart: unless-stopped
+    network_mode: none
+    # DSM's D-Bus refuses users the NAS doesn't know. This user can read the
+    # proxy list, but not the certificates next to it.
+    user: "${NAS_UID:?}:${NAS_GID:?}"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      NAS_HOST: ${NAS_HOST:?}
+    volumes:
+      - /var/run/dbus:/var/run/dbus:ro
+      # The folder, not ReverseProxy.json: a file mount goes stale if DSM
+      # replaces the file.
+      - /usr/syno/etc/www:/proxy:ro
+
   # Portainer can control every container through the docker socket, which is
   # root on the NAS. Keep its proxy entry LAN-only.
   portainer:
