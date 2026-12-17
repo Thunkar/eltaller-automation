@@ -215,7 +215,9 @@ a media player.
 - **Names:** the Echo is *Living room Echo* in Music Assistant and HA. Its
   HA player has the Spanish alias *Echo salón*.
 - **PC:** the web player of Firefox on the PC is exposed to HA as
-  `media_player.pc`, named *PC*, with the alias *ordenador*. It exists
+  `media_player.pc`, with the alias *ordenador*. Its HA device is renamed
+  *PC*, and the entity has no name of its own: with one, HA puts the
+  device's name in front, and Claude's media tool can't find "PC". It exists
   only while Music Assistant is open in that browser. A web player is
   hidden and not exposed to HA by default. Turn on *Expose this player to
   Home Assistant* in its settings. Each browser origin is a separate web
