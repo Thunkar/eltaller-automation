@@ -213,7 +213,8 @@ a media player.
   "sube el volumen" goes to the TV. *Don't stop the music* is on for its
   queue, so similar songs follow a request.
 - **Names:** the Echo is *Living room Echo* in Music Assistant and HA. Its
-  HA player has the Spanish alias *Echo salón*.
+  HA player has the aliases *Echo salón* and *Echo*. Voice Incubator pairs
+  *Echo* with "del salón".
 - **PC:** the web player of Firefox on the PC is exposed to HA as
   `media_player.pc`, with the alias *ordenador*. Its HA device is renamed
   *PC*, and the entity has no name of its own: with one, HA puts the

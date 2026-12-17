@@ -27,6 +27,37 @@ script:
         data:
           value: "{{ [[percent | int, 50] | max, 100] | min }}"
 
+  move_music:
+    alias: Move the music
+    description: >-
+      Moves what one music player plays to another, with its queue and the
+      position in the song or podcast. The first player stops. Use it to
+      move music, not a new search.
+    mode: single
+    fields:
+      source:
+        name: From
+        description: The entity ID of the music player that plays now.
+        required: true
+        selector:
+          entity:
+            domain: media_player
+            integration: music_assistant
+      target:
+        name: To
+        description: The entity ID of the music player to move it to.
+        required: true
+        selector:
+          entity:
+            domain: media_player
+            integration: music_assistant
+    sequence:
+      - action: music_assistant.transfer_queue
+        target: { entity_id: "{{ target }}" }
+        data:
+          source_player: "{{ source }}"
+          auto_play: true
+
 # The assistant (assistant/app.py) posts each turn to this webhook, from the
 # NAS (local_only), for the dashboard's Assistant tab. JSON fields: person,
 # question, answer, seconds, error (only when the query failed), tokens and

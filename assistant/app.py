@@ -85,10 +85,24 @@ WEEKDAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "do
 log = logging.getLogger("assistant")
 
 
-def build_prompt(payload: dict, now: datetime, memories: list[dict]) -> str:
+def exposed(payload: dict) -> list[dict]:
+    return json.loads(payload.get("exposed_entities") or "[]")
+
+
+def media_line(attributes: dict) -> str:
+    """What a media player plays, as Claude reads it in the entity list."""
+    title = attributes.get("media_title")
+    by = attributes.get("media_artist") or attributes.get("media_series_title")
+    return " — ".join(x for x in (title, by) if x)
+
+
+def build_prompt(
+    payload: dict, now: datetime, memories: list[dict], media: dict[str, str] | None = None
+) -> str:
     """The turn as Claude reads it: time, speaker, the family's notes,
-    entities, history, message."""
-    entities = json.loads(payload.get("exposed_entities") or "[]")
+    entities, history, message. `media` maps a media player to what it plays."""
+    entities = exposed(payload)
+    media = media or {}
     lines = [
         f"Fecha y hora: {WEEKDAYS[now.weekday()]} {now:%Y-%m-%d %H:%M}",
         f"Habla: {payload.get('user_name') or 'desconocido'}",
@@ -102,8 +116,11 @@ def build_prompt(payload: dict, now: datetime, memories: list[dict]) -> str:
     ]
     for e in entities:
         aliases = ", ".join(a for a in e.get("aliases", []) if a != e["name"]) or "-"
+        state = e["state"]
+        if playing := media.get(e["entity_id"]):
+            state += f" ({playing})"
         lines.append(
-            f"{e['entity_id']} | {e['name']} | {aliases} | {e.get('area_name') or '-'} | {e['state']}"
+            f"{e['entity_id']} | {e['name']} | {aliases} | {e.get('area_name') or '-'} | {state}"
         )
     history = [
         m for m in payload.get("messages", []) if m["role"] in ("user", "assistant") and m["content"]
@@ -181,6 +198,7 @@ class Assistant:
         self.webhook = f"{os.environ['HA_URL']}/api/webhook/{os.environ['HA_WEBHOOK_ID']}"
         self.reports: set[asyncio.Task] = set()
         ha = house.HA()
+        self.ha = ha
         self.memories = house.Memories(ha, self.webhook)
         self.options = ClaudeAgentOptions(
             model=MODEL,
@@ -225,6 +243,25 @@ class Assistant:
             }
         }
 
+    async def media(self, payload: dict) -> dict[str, str]:
+        """What each exposed media player that plays or is paused plays. The
+        entity list has only the state, so Claude couldn't tell what to move."""
+        ids = [
+            e["entity_id"]
+            for e in exposed(payload)
+            if e["entity_id"].startswith("media_player.") and e["state"] in ("playing", "paused")
+        ]
+        found = {}
+        for entity_id in ids:
+            try:
+                state = await self.ha.call("GET", f"/api/states/{entity_id}")
+            except Exception as e:  # answer without it, rather than not at all
+                log.warning("could not read %s: %s", entity_id, e)
+                continue
+            if line := media_line(state.get("attributes") or {}):
+                found[entity_id] = line
+        return found
+
     def authorized(self, request: web.Request) -> bool:
         token = base64.b64encode(f"homeassistant:{self.password}".encode()).decode()
         given = request.headers.get("Authorization", "")
@@ -240,7 +277,7 @@ class Assistant:
         except Exception as e:  # answer without the notes, rather than not at all
             log.warning("could not read the notes: %s", e)
             memories = []
-        prompt = build_prompt(payload, datetime.now(self.tz), memories)
+        prompt = build_prompt(payload, datetime.now(self.tz), memories, await self.media(payload))
         texts, before = [], []
         async with self.slots, asyncio.timeout(TIMEOUT_S):
             client = await self.spare.take()

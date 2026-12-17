@@ -353,11 +353,25 @@ Soniox entry is *Soniox (European Union)*.
   2.3–3.8 s. Voice Incubator still matches commands in the audio. A
   doubtful match runs only when Soniox's text agrees, and with no match,
   it matches Soniox's text.
-- **App commands:** 78 of the 108 are on. Off, and so left to Claude:
-  the queue, moving music, repeat and shuffle, a blind position by area,
+- **App commands:** 80 of the 108 are on. Off, and so left to Claude:
+  the queue, repeat and shuffle, a blind position by area,
   scripts, light colour and thermostat mode. With HA Cloud's text, the
   music and blind-position commands acted wrongly. "Pausa" pauses and
   "para" stops.
+- **Moving music:** "mueve la música al ordenador", "pasa el podcast al
+  Echo del salón" and "lleva esto al salón" move the queue and the position
+  (`move_music_device`, `move_music_place`). Besides "música" and
+  "canción", they take "reproducción", "podcast", "episodio", "esto" and
+  "lo que suena". "Siguiente", "anterior" and "otra" are excluded, so "pasa
+  a la siguiente" skips. The device command also takes a room ("al Echo del
+  salón"): from another room, the app accepts a salón device only with its
+  room. The other music device commands don't, so "pausa el Echo del salón"
+  from the studio goes to Claude. "Pon el podcast en el ordenador" plays a
+  search for "el podcast", not a move.
+- **Claude and music:** the entity list gives each playing or paused music
+  player's title and artist (`assistant/app.py`), so Claude knows what plays
+  where. The script `script.move_music` (`packages/assistant.yaml`) lets it
+  move the music with Music Assistant's `transfer_queue`.
 - **Music in the app:** "pon …" and "algo parecido" play without Claude,
   on the Echo, in the salón and in the studio (each area's *music
   player*). The app searches Music Assistant, scores the results against

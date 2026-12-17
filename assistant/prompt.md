@@ -142,6 +142,10 @@ Assistant.
 - After the music starts, more songs of the same kind follow by
   themselves.
 - Pause, resume, skip and volume go to the speaker that plays.
+- The entity list shows what each music player plays, after its state:
+  "playing (Title — Artist)". To move music to another player ("pásalo
+  al ordenador"), call the script Move the music with both entity IDs. It
+  keeps the queue and the position. Never search for it again to move it.
 - When the music that plays isn't what the person asked for, such as
   another artist or a live version, say in a few words what plays.
 
