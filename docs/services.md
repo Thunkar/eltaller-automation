@@ -222,10 +222,12 @@ a media player.
   (`media_player.living_room_tv`, *Tele*). It has no area, so "pon
   música en el salón" plays only on the Echo. Claude plays on the TV
   only when asked.
-- **Voice:** HA's own Spanish sentences play music without Claude: "pon
+- **Voice:** Voice Incubator's commands play music without Claude: "pon
   Bomba Estéreo", "pon el disco Mapas en el salón", "pausa", "siguiente",
-  "pon el volumen al 25". Claude handles the rest (`assistant/prompt.md`,
-  *Music*).
+  "pon el volumen al 25" (`docs/assistant.md`). Claude handles the rest
+  with HA's media search tool (`assistant/prompt.md`, *Music*). Each
+  music player keeps its own name as an alias (`null`): without it, the
+  tool can't find "Living room Echo".
 - **Login:** the Login item `music-assistant` in 1Password.
 - **YouTube Music** needs a Premium account, a login cookie and a PO
   token. `bgutil-pot` makes the PO tokens, at the source's default URL.

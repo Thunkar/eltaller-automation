@@ -352,11 +352,18 @@ item "soniox test api key (US)", until the EU region is approved.
   2.3–3.8 s. Voice Incubator still matches commands in the audio. A
   doubtful match runs only when Soniox's text agrees, and with no match,
   it matches Soniox's text.
-- **App commands:** 72 of the 108 are on. Off, and so left to Claude:
-  playing music (song names are free text), "play similar", the queue,
-  moving music, repeat and shuffle, a blind position by area, scripts,
-  light colour and thermostat mode. With HA Cloud's text, the music and
-  blind-position commands acted wrongly. "Pausa" pauses and "para" stops.
+- **App commands:** 78 of the 108 are on. Off, and so left to Claude:
+  the queue, moving music, repeat and shuffle, a blind position by area,
+  scripts, light colour and thermostat mode. With HA Cloud's text, the
+  music and blind-position commands acted wrongly. "Pausa" pauses and
+  "para" stops.
+- **Music in the app:** "pon …" and "algo parecido" play without Claude,
+  on the Echo, in the salón and in the studio (each area's *music
+  player*). The app searches Music Assistant, scores the results against
+  what was heard, and plays the closest, or says it found nothing. Device
+  words in the sentence ("modo", "tele", "ventilador", "aspiradora",
+  "coche"…) are excluded from the play commands, so "pon el modo cine"
+  doesn't play a song called "Modo Cine". Those sentences go to Claude.
 - **"Lámpara" is a name, not "the lights":** the 12 area light commands
   (on, off, brighter, dimmer, brightness, "any light on") accept "luz" and
   "luces" only. With "lámpara" in them, "apaga la lámpara del salón"
