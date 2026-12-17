@@ -38,6 +38,13 @@ updates:
       interval: weekly
     labels: [dependencies]
 
+  # The camera-cloud service's base image (camera-cloud/Dockerfile)
+  - package-ecosystem: docker
+    directory: /camera-cloud
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+
   # Terraform itself (terraform/Dockerfile) and its providers (the lock file)
   - package-ecosystem: docker
     directory: /terraform

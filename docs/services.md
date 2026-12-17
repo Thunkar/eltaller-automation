@@ -11,6 +11,7 @@ which `scripts/deploy.sh` never touches.
 | ESPHome | http://esphome.local (port 6052) | `/volume2/docker/eltaller/esphome` | git (`esphome/`) |
 | Frigate | http://frigate.local (port 8971), with login | `/volume2/docker/frigate` (database), recordings in `/volume3/surveillance` | git (`frigate/config.yml`) + Frigate UI (zones, masks: written to that file) |
 | MQTT (`mqtt`) | none: `127.0.0.1:1883`, used by HA and Frigate only | none | git (`compose.yaml`) |
+| Camera cloud (`camera-cloud`) | none: the garage camera's gateway, at `192.168.1.250` on the LAN | none | git (`camera-cloud/`). See `docs/devices.md`, *Garage camera* |
 | Matter server | none: localhost only, used by HA | `/volume2/docker/matter-server` | HA (*Settings → Devices*) |
 | Jellyfin | http://jellyfin.local (port 8096) | `/volume2/docker/jellyfin/{config,cache}`, media in `/volume3/media` | Jellyfin UI |
 | qBittorrent | http://qbittorrent.local (port 9865) | `/volume2/docker/qbittorrent/config`, downloads in `/volume3/media/downloads` | qBittorrent UI |

@@ -21,4 +21,5 @@ living-room-christmas-lights  18:DE:50:51:96:28  192.168.1.68   lan        tuya_
 printer                       4C:82:A9:E9:1B:73  192.168.1.93   internet   the Brother DCP-L3560CDW: the computers print and scan to this address
 vacuum                        B0:4A:39:69:20:62  192.168.1.116  internet   the Roborock S8: HA cached this address and only finds a new one through the cloud
 heat-pump                     54:92:6A:B3:95:76  192.168.1.140  lan        the KJRH-120F controller: HA's midea integration connects to this address
-garage-camera                 A8:31:62:25:EF:2F  192.168.1.228  internet   GARAGE_CAMERA_HOST: Frigate reads the IMOU camera's RTSP streams. Blocked, it resets them (docs/devices.md)
+garage-camera                 A8:31:62:25:EF:2F  192.168.1.228  internet   GARAGE_CAMERA_HOST: Frigate reads its RTSP streams. Static on the camera, with camera-cloud as its gateway. Never "lan" (docs/devices.md)
+camera-gateway                02:42:C0:A8:01:FA  192.168.1.250  lan        CAMERA_GATEWAY_HOST: camera-cloud, the garage camera's gateway. The address is in the DHCP pool

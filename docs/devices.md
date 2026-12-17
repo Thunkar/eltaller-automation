@@ -513,7 +513,7 @@ floor) and "buhardilla" (attic).
   Check first that it supports the S8 (`a51`). It needs the robot opened,
   and the Roborock app stops working.
 
-## Garage camera: IMOU (Frigate) 🔧
+## Garage camera: IMOU (Frigate) ✅
 
 An IMOU WiFi camera that looks at the garage, at 192.168.1.228 (MAC
 `a8:31:62:25:ef:2f`). IMOU is Dahua's consumer brand. The camera also
@@ -537,18 +537,29 @@ answers on 192.168.1.108, Dahua's factory address, with the same MAC.
   Grego's phone a snapshot when Frigate sees a new person in the garage.
 - The Overview's Camera tab shows the live view, the detection sensors,
   the last person seen, and a button that opens Frigate.
-- 🔧 It keeps its internet access. Without it, the camera resets its RTSP
-  connections every minute or two, which leaves gaps in the recording. On
-  2026-12-17, with the router's block on, it dropped 12 times in 5
-  minutes. With the block off, it dropped 0 times in 30 minutes. The
-  router can only block a device completely, so there is no partial block.
-- 🔧 A gateway of our own can't fool it either (tested 2026-12-17, with the
-  camera's gateway set to a container through ONVIF). The camera dropped
-  every 2 minutes when the gateway forwarded nothing. It also dropped when
-  the gateway answered its plain UDP heartbeats (`NFGET` on ports
-  8800-8815) with fake replies. It stopped dropping only when its TCP
-  connection to the IMOU relay (port 15301) went through. That connection
-  is encrypted, so we can't fake it.
+- It has no internet access. Its gateway is `camera-cloud` (`compose.yaml`,
+  `camera-cloud/`), a container at 192.168.1.250 that stands in for IMOU's
+  cloud and forwards nothing. The IMOU app shows the camera offline.
+- Without its cloud, the camera drops off the WiFi every 2 minutes, for 8 to
+  60 seconds each time. It does this with the router's internet block, and
+  with a gateway that drops its traffic. So it must reach a cloud: the real
+  one or `camera-cloud`. On 2026-12-17, with `camera-cloud`, it dropped 0
+  times in 30 minutes.
+- The camera keeps a static address with `camera-cloud` as its gateway,
+  set over ONVIF. After a reset of the camera, run
+  `scripts/garage-camera-network.sh --apply`. To use the IMOU app again, run
+  it with `--online`. The camera then takes its address from DHCP and the
+  router becomes its gateway, until the next `--apply`. Keep the camera
+  `internet` in `config/dhcp-reservations.txt`: it can't reach the internet
+  through `camera-cloud` anyway.
+- How `camera-cloud` works: the camera sends its DNS queries to fixed
+  servers (8.8.8.8), and `camera-cloud` answers them all with its own
+  address. Its cloud services speak HTTP with JSON over TLS on ports 10000,
+  12337, 15301 and 42045. The camera accepts any certificate. On UDP ports
+  8800-8815, it sends plain-text `NFGET` messages. `camera-cloud/cloud.py`
+  answers each request the way IMOU's servers did, in a recording made on
+  2026-12-17. If a firmware update changes the protocol, the camera starts
+  to drop again. The camera can't update its firmware without the cloud.
 
 ## Heat pump: Kosner Aquaris MD 12 Integra ✅🔧
 

@@ -156,6 +156,37 @@ services:
     networks:
       - frigate
 
+  # Stands in for IMOU's cloud, so the garage camera stays connected with no
+  # internet access (docs/devices.md, "Garage camera"). The camera uses this
+  # container's address as its gateway; the container forwards nothing.
+  # Built on the NAS from camera-cloud/.
+  camera-cloud:
+    build: ./camera-cloud
+    container_name: camera-cloud
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN # iptables: the camera's internet traffic goes to this container
+      - NET_BIND_SERVICE # DNS (53) and NTP (123)
+    sysctls:
+      net.ipv4.ip_forward: "0"
+    tmpfs:
+      - /tmp # the TLS certificate
+      - /run # iptables' lock file
+    environment:
+      OWN_IP: ${CAMERA_GATEWAY_HOST:?}
+      CAMERA_HOST: ${GARAGE_CAMERA_HOST:?}
+      LAN_SUBNET: 192.168.1.0/24
+    # The router reserves the container's address for this MAC address.
+    mac_address: "02:42:c0:a8:01:fa"
+    networks:
+      lan:
+        ipv4_address: ${CAMERA_GATEWAY_HOST:?}
+
   # --- Media -----------------------------------------------------------------
   # The media, config and cache folders predate this stack: they're bind
   # mounts by absolute path, so the data stays where it was.
@@ -696,5 +727,15 @@ networks:
   # with no internet access.
   immich:
     internal: true
+  # The home LAN itself (macvlan on the NAS's port), for camera-cloud's own
+  # address. The NAS can't reach that address; the rest of the LAN can.
+  lan:
+    driver: macvlan
+    driver_opts:
+      parent: eth0
+    ipam:
+      config:
+        - subnet: 192.168.1.0/24
+          gateway: 192.168.1.1
   # Frigate and its MQTT broker, apart from the other services.
   frigate:

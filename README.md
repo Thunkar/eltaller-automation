@@ -57,6 +57,8 @@ esphome/                one <device>.yaml per device
   common/base.yaml        shared: encrypted API and OTA, WiFi, fallback AP
 frigate/config.yml      Frigate: the garage camera's recordings and person
                         detection (docs/services.md)
+camera-cloud/           a stand-in for IMOU's cloud: the garage camera's
+                        gateway, so it needs no internet (docs/devices.md)
 backup/                 offsite backup: restic profiles, ssh settings, HA report
 terraform/              Hetzner resources: the backup's Storage Box
 config/                 variables.env, secret references, templates (see Secrets),
