@@ -542,6 +542,13 @@ answers on 192.168.1.108, Dahua's factory address, with the same MAC.
   2026-12-17, with the router's block on, it dropped 12 times in 5
   minutes. With the block off, it dropped 0 times in 30 minutes. The
   router can only block a device completely, so there is no partial block.
+- 🔧 A gateway of our own can't fool it either (tested 2026-12-17, with the
+  camera's gateway set to a container through ONVIF). The camera dropped
+  every 2 minutes when the gateway forwarded nothing. It also dropped when
+  the gateway answered its plain UDP heartbeats (`NFGET` on ports
+  8800-8815) with fake replies. It stopped dropping only when its TCP
+  connection to the IMOU relay (port 15301) went through. That connection
+  is encrypted, so we can't fake it.
 
 ## Heat pump: Kosner Aquaris MD 12 Integra ✅🔧
 
