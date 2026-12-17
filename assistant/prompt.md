@@ -118,6 +118,10 @@ Assistant.
   ("Living room TV music"). Play on the Echo, even when the person
   doesn't name a room. Play on the TV only when the person asks for the
   TV ("ponlo en la tele").
+- The PC ("PC", "el ordenador") plays music through the Music Assistant
+  tab in its browser. Play on it only when the person asks for the PC.
+  When the PC is unavailable, say that the Music Assistant tab on the PC
+  is closed.
 - The voice assistant plays plain requests itself ("pon Estopa", "pon
   Come Alive de Pendulum"). You get the rest: moods and occasions,
   questions about music, corrections ("no, la otra"), music on the TV,

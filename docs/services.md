@@ -214,12 +214,21 @@ a media player.
   queue, so similar songs follow a request.
 - **Names:** the Echo is *Living room Echo* in Music Assistant and HA. Its
   HA player has the Spanish alias *Echo salón*.
-- **Other players:** the TV is the only other player. It plays over
+- **PC:** the web player of Firefox on the PC is exposed to HA as
+  `media_player.pc`, named *PC*, with the alias *ordenador*. It exists
+  only while Music Assistant is open in that browser. A web player is
+  hidden and not exposed to HA by default. Turn on *Expose this player to
+  Home Assistant* in its settings. Each browser origin is a separate web
+  player: open Music Assistant at the same address each time. If Firefox
+  loses the site's data, the player gets a new ID and a new HA entity.
+  Don't add the alias *el ordenador*: Voice Incubator then keeps "en el
+  ordenador" in the music search.
+- **Other players:** the TV is the only other speaker. It plays over
   AirPlay, Chromecast or DLNA. HA's `media_player.smart_tv_pro` is Music
   Assistant's dashboard cast to the TV, not a player, and is disabled.
   The Voice PE is disabled in Music Assistant: its speaker is too poor for
-  music. Two Music Assistant players are exposed to Assist: the Echo's,
-  `media_player.echo_dot_5_1707f7`, and the TV's,
+  music. Besides the PC, two Music Assistant players are exposed to
+  Assist: the Echo's, `media_player.echo_dot_5_1707f7`, and the TV's,
   `media_player.smart_tv_pro_2`. The TV's is named *Living room TV
   music*, with the alias *música de la tele*, apart from the TV itself
   (`media_player.living_room_tv`, *Tele*). It has no area, so "pon
