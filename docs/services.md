@@ -79,8 +79,9 @@ as `http://sonarr.local`. Three parts make this work:
   control profile `home`. Any client can send any name, so the profile,
   not the name, keeps the internet out.
 - **The `mdns` service** reads DSM's proxy entries. It asks DSM's avahi-daemon
-  to announce each name that ends in `.local` with the NAS's address. Devices
-  resolve the names over mDNS, so the LAN needs no DNS server.
+  to announce each name that ends in `.local` with the NAS's IPv4 and IPv6
+  addresses. Devices resolve the names over mDNS, so the LAN needs no DNS
+  server. Without the IPv6 address, each lookup waits ~7 s.
 - **A default-deny file** makes nginx close the connection for any name
   that no proxy entry serves. So the DDNS wildcard reaches nothing.
 
