@@ -5,20 +5,25 @@
 #
 # Each name gets the NAS's IPv6 address too, the one avahi announces for the
 # NAS itself. Without it, clients wait ~7 s for their IPv6 query to time out.
+# The NAS's own name (vault.local) is skipped: avahi announces it already.
 #
 # The script exits when the names or the IPv6 address change, or when a
 # publisher stops (avahi-daemon restarted). Docker then starts it again.
 set -eu
 FILE=/proxy/ReverseProxy.json
 
+# The NAS's own mDNS name, such as vault.local.
+self=$(avahi-resolve -a "$NAS_HOST" | cut -f2 | tr 'A-Z' 'a-z')
+[ -n "$self" ] || { echo "avahi has no name for $NAS_HOST"; exit 1; }
+
 names() {
-  jq -r '.[] | objects | .frontend.fqdn // empty | ascii_downcase | select(endswith(".local"))' "$FILE" | sort -u
+  jq -r --arg self "$self" '.[] | objects | .frontend.fqdn // empty | ascii_downcase
+    | select(endswith(".local") and . != $self)' "$FILE" | sort -u
 }
 
-# The NAS's own mDNS name (Vault.local), then its IPv6 address. Empty if none.
+# The NAS's IPv6 address, or nothing.
 ipv6() {
-  host=$(avahi-resolve -a "$NAS_HOST" 2>/dev/null | cut -f2)
-  [ -n "$host" ] && avahi-resolve -6 -n "$host" 2>/dev/null | cut -f2 || true
+  avahi-resolve -6 -n "$self" 2>/dev/null | cut -f2 || true
 }
 
 current=$(names)

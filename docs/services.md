@@ -92,8 +92,8 @@ and stay out of this public repo. The script never changes them.
 
 To add a name:
 
-1. Add it to `LOCAL` in `scripts/nas-proxy.py`. If the service doesn't
-   listen on localhost, also add it to `BACKEND_HOST`.
+1. Add it to `LOCAL` in `scripts/nas-proxy.py`, with the URL the proxy
+   sends it to. Use `localhost` where the service listens there.
 2. Copy the script to the NAS. DSM has no SFTP:
    `ssh <nas> 'cat > nas-proxy.py' < scripts/nas-proxy.py`.
 3. On the NAS, run `sudo python3 nas-proxy.py` and read the plan.
@@ -105,8 +105,9 @@ prefix), link-local IPv6, localhost, Tailscale and the house's public
 address, then denies all. Update the IPv6 prefix and the public address in
 DSM if Digi changes them.
 
-`http://vault.local` and `http://192.168.1.181` no longer redirect to DSM.
-Use `https://vault.local:5001`.
+`http://vault.local` opens DSM through the same proxy. DSM's avahi
+announces that name itself, so `mdns` skips it. `http://192.168.1.181` no
+longer redirects to DSM.
 
 ## Frigate
 

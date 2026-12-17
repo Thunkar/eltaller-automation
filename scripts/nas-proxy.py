@@ -15,7 +15,7 @@
 The other proxy entries are set up in DSM by hand and stay out of this public
 repo. The script never changes them.
 
-The script creates missing .local entries and fixes the port, the profile and
+The script creates missing .local entries and fixes the backend, the profile and
 the WebSocket headers of existing ones. It keeps their other settings and
 never deletes an entry.
 It uses DSM's own API (synowebapi), the same calls as the Login Portal page.
@@ -24,36 +24,41 @@ Python 3.8, stdlib only: that is what DSM has.
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
-LOCAL = {  # name -> port on the NAS
-    "ha": 8123,
-    "esphome": 6052,
-    "frigate": 8971,
-    "jellyfin": 8096,
-    "qbittorrent": 9865,
-    "sonarr": 8989,
-    "radarr": 7878,
-    "prowlarr": 9696,
-    "jackett": 9117,
-    "seerr": 5055,
-    "music": 8095,
-    "immich": 2283,
-    # It listens only on the NAS's LAN address (BACKEND_HOST).
-    "voiceincubator": 8099,
-    "webdav": 8080,
-    "portainer": 9000,
+# name -> where the proxy sends <name>.local. Use localhost where the service
+# listens there: HA accepts proxied requests only from localhost and the
+# docker networks.
+LOCAL = {
+    "ha": "http://localhost:8123",
+    "esphome": "http://localhost:6052",
+    "frigate": "http://localhost:8971",
+    "jellyfin": "http://localhost:8096",
+    "qbittorrent": "http://localhost:9865",
+    "sonarr": "http://localhost:8989",
+    "radarr": "http://localhost:7878",
+    "prowlarr": "http://localhost:9696",
+    "jackett": "http://localhost:9117",
+    "seerr": "http://localhost:5055",
+    "music": "http://localhost:8095",
+    "immich": "http://localhost:2283",
+    # It listens only on the NAS's LAN address (NAS_HOST).
+    "voiceincubator": "http://192.168.1.181:8099",
+    "webdav": "http://localhost:8080",
+    "portainer": "http://localhost:9000",
+    # DSM itself, which announces vault.local. Its port 5000 only redirects
+    # the browser to https://vault.local:5001, where the certificate doesn't
+    # match.
+    "vault": "https://localhost:5001",
 }
-# The proxy connects to localhost, except for these. HA accepts proxied
-# requests only from localhost and the docker networks.
-BACKEND_HOST = {"voiceincubator": "192.168.1.181"}  # NAS_HOST
 
 WEBSOCKET = [
     {"name": "Upgrade", "value": "$http_upgrade"},
     {"name": "Connection", "value": "$connection_upgrade"},
 ]
-HTTP = 0
+HTTP, HTTPS = 0, 1
 
 # nginx.conf includes conf.d/www.*.conf only in its default servers on 80 and
 # 443, so this file affects requests for names no proxy entry serves. 444
@@ -83,10 +88,11 @@ def api(name, method, **params):
     return res.get("data") or {}
 
 
-def fix(entry, host, port, acl):
+def fix(entry, backend, acl):
     """Return a copy of entry with our fields set."""
     e = json.loads(json.dumps(entry))
-    e["backend"] = {"fqdn": host, "port": port, "protocol": HTTP}
+    scheme, host, port = re.fullmatch(r"(https?)://([^:/]+):(\d+)", backend).groups()
+    e["backend"] = {"fqdn": host, "port": int(port), "protocol": HTTPS if scheme == "https" else HTTP}
     e["frontend"]["acl"] = acl
     headers = [{"name": h["name"], "value": h["value"]} for h in e.get("customize_headers", [])]
     names = {h["name"].lower() for h in headers}
@@ -110,9 +116,8 @@ def main():
     entries = api("SYNO.Core.AppPortal.ReverseProxy", "list").get("entries", [])
     by_front = {(e["frontend"].get("fqdn") or "", e["frontend"].get("port")): e for e in entries}
     changes = []
-    for name, port in LOCAL.items():
+    for name, backend in LOCAL.items():
         fqdn = f"{name}.local"
-        host = BACKEND_HOST.get(name, "localhost")
         current = by_front.pop((fqdn, 80), None)
         if current is None:
             entry = fix({
@@ -121,12 +126,12 @@ def main():
                 "customize_headers": [],
                 "proxy_connect_timeout": 60, "proxy_read_timeout": 60, "proxy_send_timeout": 60,
                 "proxy_http_version": 1, "proxy_intercept_errors": False,
-            }, host, port, acl)
-            changes.append(("create", fqdn, f"{host}:{port}", entry))
+            }, backend, acl)
+            changes.append(("create", fqdn, backend, entry))
         else:
-            entry = fix(current, host, port, acl)
+            entry = fix(current, backend, acl)
             if entry != current:
-                changes.append(("update", fqdn, f"{host}:{port}", entry))
+                changes.append(("update", fqdn, backend, entry))
 
     for verb, fqdn, backend, _ in changes:
         print(f"{verb:7} {fqdn} -> {backend}, profile: {a.profile}")
