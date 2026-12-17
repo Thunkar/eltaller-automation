@@ -339,6 +339,14 @@ Vendored in `homeassistant/custom_components/webhook_conversation` from
 To update the integration, copy a newer release over it, and keep both
 changes.
 
+## Voice settings
+
+`voice/house.yaml` holds the voice settings of HA, Voice Incubator, Soniox
+and Music Assistant: aliases, exposure, the app's commands and areas, and
+Soniox's context. `docs/voice.md` explains the file, the sync and the tests.
+The sections below explain why the settings are what they are. Change them
+in the file.
+
 ## Soniox speech
 
 Soniox, a cloud service, does the assistant's speech-to-text and

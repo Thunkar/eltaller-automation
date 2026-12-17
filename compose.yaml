@@ -505,6 +505,10 @@ services:
       # "ha-monitor"'s token, the one HA's YouTube Music check uses.
       MUSIC_ASSISTANT_URL: http://${NAS_HOST:?}:8095
       MUSIC_ASSISTANT_TOKEN: ${MUSIC_ASSISTANT_HA_TOKEN:?}
+    volumes:
+      # voice/house.yaml: the entities' notes for Claude. The folder, not the
+      # file: a deploy replaces the file, and a file mount would keep the old one.
+      - ./voice:/config:ro
     ports:
       # HA (host networking) reaches it here. Not on the LAN. 8095 on the
       # host is Music Assistant's.

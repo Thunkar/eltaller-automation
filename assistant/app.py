@@ -12,6 +12,10 @@ built-in tool is WebSearch. Search results come from strangers, so after a
 search the turn may only read (after_search). WebFetch stays off: a fetched
 URL could carry the house's data out. Each turn's prompt lists the notes.
 
+Some entities carry a note for Claude in voice/house.yaml, such as which
+speaker plays music by default. compose.yaml mounts voice/ read-only at
+/config, and each turn lists the notes of the exposed entities.
+
 Each turn runs in its own Claude Code process. One process always waits,
 started in advance (Spare), so a turn doesn't wait the 0.7 s that a start
 takes on the NAS.
@@ -40,6 +44,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import aiohttp
+import yaml
 from aiohttp import web
 from claude_agent_sdk import (
     AssistantMessage,
@@ -58,6 +63,7 @@ import voice
 
 # Haiku answered read-only questions in a median 2.9 s, Sonnet 5.5 in 3.9 s,
 # with answers as good (2026-12-14). Sonnet is the fallback if Haiku errs.
+HOUSE_FILE = Path("/config/house.yaml")  # voice/house.yaml
 MODEL = "claude-haiku-5-5"
 EFFORT = "low"  # house commands need little reasoning; low keeps replies fast
 MAX_TURNS = 10
@@ -97,11 +103,30 @@ def media_line(attributes: dict) -> str:
     return " — ".join(x for x in (title, by) if x)
 
 
+def entity_notes(path: Path = HOUSE_FILE) -> dict[str, str]:
+    """The note for Claude of each entity in voice/house.yaml that has one."""
+    try:
+        data = yaml.safe_load(path.read_text("utf-8")) or {}
+    except (OSError, yaml.YAMLError) as e:  # answer without them, rather than not at all
+        log.warning("could not read %s: %s", path, e)
+        return {}
+    return {
+        entity_id: str(e["note"])
+        for entity_id, e in (data.get("entities") or {}).items()
+        if isinstance(e, dict) and e.get("note")
+    }
+
+
 def build_prompt(
-    payload: dict, now: datetime, memories: list[dict], media: dict[str, str] | None = None
+    payload: dict,
+    now: datetime,
+    memories: list[dict],
+    media: dict[str, str] | None = None,
+    notes: dict[str, str] | None = None,
 ) -> str:
     """The turn as Claude reads it: time, speaker, the family's notes,
-    entities, history, message. `media` maps a media player to what it plays."""
+    entities and their notes, history, message. `media` maps a media player
+    to what it plays."""
     entities = exposed(payload)
     media = media or {}
     lines = [
@@ -123,6 +148,10 @@ def build_prompt(
         lines.append(
             f"{e['entity_id']} | {e['name']} | {aliases} | {e.get('area_name') or '-'} | {state}"
         )
+    listed = {e["entity_id"] for e in entities}
+    if noted := [(k, v) for k, v in (notes or {}).items() if k in listed]:
+        lines += ["", "Notas sobre entidades (entity_id: nota):"]
+        lines += [f"{k}: {v}" for k, v in noted]
     history = [
         m for m in payload.get("messages", []) if m["role"] in ("user", "assistant") and m["content"]
     ]
@@ -278,7 +307,9 @@ class Assistant:
         except Exception as e:  # answer without the notes, rather than not at all
             log.warning("could not read the notes: %s", e)
             memories = []
-        prompt = build_prompt(payload, datetime.now(self.tz), memories, await self.media(payload))
+        prompt = build_prompt(
+            payload, datetime.now(self.tz), memories, await self.media(payload), entity_notes()
+        )
         texts, before = [], []
         async with self.slots, asyncio.timeout(TIMEOUT_S):
             client = await self.spare.take()

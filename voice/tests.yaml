@@ -1,0 +1,88 @@
+# Sentences for Voice Incubator, with the command each must match. "claude"
+# means no command matches, so the sentence goes to Claude. "entity" is the
+# device the command must target. scripts/voice-sync.sh runs them after each
+# apply, and --test runs them alone. They are test runs (/api/try): nothing
+# acts, but play commands search Music Assistant.
+#
+# The test runs come from the studio's Voice PE. A salón device needs "del
+# salón" there. The Echo can't run tests: its calls carry no area in a test.
+# Add a sentence whenever a fix or a new device changes what a sentence does.
+default_satellite: studio
+satellites:
+  studio: 20f83b0b07ff
+tests:
+  # Lights
+  - {say: "enciende la luz", expect: turn_on_here}
+  - {say: "apaga la luz", expect: turn_off_here}
+  - {say: "enciende las luces del salón", expect: turn_on_place}
+  - {say: "apaga las luces del salón", expect: turn_off_place}
+  - {say: "enciende los leds del salón", expect: turn_on_device, entity: light.living_room_light_2}
+  - {say: "apaga los leds", expect: claude}
+  - {say: "enciende la lámpara del salón", expect: turn_on_device, entity: light.living_room_light_1}
+  - {say: "apaga la lámpara del salón", expect: turn_off_device, entity: light.living_room_light_1}
+  - {say: "apaga la lámpara 1 del salón", expect: turn_off_device, entity: light.living_room_light_1}
+  - {say: "enciende la lámpara 2 del salón", expect: turn_on_device, entity: light.living_room_light_3}
+  - {say: "enciende la segunda lámpara", expect: claude}
+  - {say: "sube la luz", expect: brighter_here}
+  - {say: "baja la luz", expect: dimmer_here}
+  - {say: "pon la luz al 50 por ciento", expect: set_brightness_here}
+  - {say: "¿hay alguna luz encendida?", expect: any_lights_on_here}
+  - {say: "enciende las luces de Navidad", expect: claude}
+  - {say: "enciende la luz del estudio", expect: turn_on_place}
+  # Blinds
+  - {say: "sube la persiana", expect: open_covers_here}
+  - {say: "baja las persianas del salón", expect: close_covers_place}
+  - {say: "pon la persiana al 30 por ciento", expect: cover_position_here}
+  - {say: "¿están abiertas las persianas?", expect: are_covers_open_here}
+  # Thermostats. Another room's thermostat goes to Claude: the app can't pair the bare word with a room.
+  - {say: "pon la calefacción a 21", expect: set_temperature_here}
+  - {say: "pon el termostato a 19", expect: set_temperature_here}
+  - {say: "sube la calefacción", expect: heat_up}
+  - {say: "baja la calefacción", expect: heat_down}
+  - {say: "¿a qué temperatura está el termostato?", expect: thermostat}
+  - {say: "pon el termostato del salón a 20", expect: claude}
+  # Music
+  - {say: "pon Estopa", expect: play_music_here}
+  - {say: "pon Come Alive de Pendulum", expect: play_music_here}
+  - {say: "pon el álbum Nevermind", expect: play_music_here}
+  - {say: "pon música de Estopa en el ordenador", expect: play_music_device, entity: media_player.pc}
+  - {say: "pon Estopa en el PC", expect: play_music_device, entity: media_player.pc}
+  - {say: "pon Estopa en el Echo del salón", expect: play_music_place}
+  - {say: "pausa", expect: pause_music_here}
+  - {say: "pausa la música del ordenador", expect: pause_music_device, entity: media_player.pc}
+  - {say: "para la música", expect: stop_music_here}
+  - {say: "para", expect: stop_music_here}
+  - {say: "continúa", expect: resume_music_here}
+  - {say: "siguiente canción", expect: next_track_here}
+  - {say: "pasa a la siguiente", expect: next_track_here}
+  - {say: "sube el volumen", expect: volume_up_here}
+  - {say: "pon el volumen al 25", expect: set_volume_here}
+  - {say: "¿qué está sonando?", expect: whats_playing_here}
+  - {say: "pon algo parecido", expect: play_similar_here}
+  - {say: "mueve la música al ordenador", expect: move_music_device, entity: media_player.pc}
+  - {say: "pasa el podcast al Echo del salón", expect: move_music_device, entity: media_player.echo_dot_5_1707f7}
+  - {say: "lleva esto al PC", expect: move_music_device, entity: media_player.pc}
+  - {say: "pasa la música al salón", expect: move_music_place}
+  - {say: "pasa la canción", expect: claude}
+  # Podcasts, and sentences with "pon" that aren't music, go to Claude.
+  - {say: "pon el podcast de la WAN Show", expect: claude}
+  - {say: "pon el podcast que estaba escuchando", expect: claude}
+  - {say: "sigue con el podcast que estaba escuchando", expect: claude}
+  - {say: "pon el podcast en el ordenador", expect: claude}
+  - {say: "pon el modo cine", expect: claude}
+  - {say: "pon la tele", expect: claude}
+  - {say: "pon el ventilador", expect: claude}
+  - {say: "pon Netflix", expect: claude}
+  - {say: "pon la aspiradora", expect: claude}
+  - {say: "pon la lavadora", expect: claude}
+  - {say: "pon las noticias", expect: claude}
+  - {say: "manda la música a la tele", expect: claude}
+  - {say: "¿cuánta batería tiene el coche?", expect: claude}
+  - {say: "¿qué tiempo hace mañana?", expect: claude}
+  # Time and dismissal
+  - {say: "¿qué hora es?", expect: what_time}
+  - {say: "¿qué día es hoy?", expect: what_date}
+  - {say: "nada, olvídalo", expect: never_mind}
+  # Fans
+  - {say: "enciende el ventilador del estudio", expect: turn_on_device, entity: fan.studio_ceiling_fan}
+  - {say: "apaga el ventilador de techo", expect: turn_off_device, entity: fan.studio_ceiling_fan}

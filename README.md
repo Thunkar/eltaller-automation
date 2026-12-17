@@ -59,6 +59,8 @@ frigate/config.yml      Frigate: the garage camera's recordings and person
                         detection (docs/services.md)
 camera-cloud/           a stand-in for IMOU's cloud: the garage camera's
                         gateway, so it needs no internet (docs/devices.md)
+voice/                  the voice settings of HA, Voice Incubator, Soniox and
+                        Music Assistant, and the voice tests (docs/voice.md)
 backup/                 offsite backup: restic profiles, ssh settings, HA report,
                         the export of DSM's settings
 terraform/              Hetzner resources: the backup's Storage Box
@@ -69,13 +71,14 @@ scripts/                deploy, checks, rendering, flashing, terraform
 docs/devices.md         devices and their local-control plan
 docs/services.md        services: ports, data folders, notes; backup setup and restore
 docs/assistant.md       the house assistant: how it works, setup, the Claude token
+docs/voice.md           voice settings: voice/house.yaml, the sync, tests, adding a device
 site/                   public web folder (GitHub Pages, car.anothercoffeefor.me): Tesla key
 ```
 
 ## Deploying
 
-From this machine (needs docker, jq, python3, the 1Password CLI, and key-based
-ssh to the NAS):
+From this machine (needs docker, jq, python3, uv, the 1Password CLI, and
+key-based ssh to the NAS):
 
 ```sh
 git commit … && git push

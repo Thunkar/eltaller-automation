@@ -1,0 +1,917 @@
+# The house's voice settings: the single source of truth. scripts/voice-sync.sh
+# makes the live settings match this file, and scripts/deploy.sh runs it.
+# Edit here, not in the UIs. After a UI edit, run voice-sync.sh --pull and
+# commit. docs/voice.md explains each part and how to add a device.
+#
+# areas            HA's areas: name and Spanish aliases.
+# entities         every entity that Assist sees. --apply unexposes the rest.
+#   name           HA's name for the entity, when it overrides the device's.
+#   device_name    the device's name, when renamed in HA.
+#   own_name_alias the entity's own name also counts as an alias. Claude's
+#                  media tools need it to find a player by its name.
+#   aliases        the Spanish names. Give a bare name ("lámpara") so that
+#                  Voice Incubator can pair it with a room ("del salón").
+#   area           the entity's area (its own, or its device's).
+#   note           for Claude only: the assistant adds it to the entity's line.
+# music_assistant  the players whose "Expose to Home Assistant" isn't the default.
+# soniox           the options of HA's Soniox entry. stt_context goes to Soniox
+#                  with each request: fixed home words only, no song names.
+# voice_incubator  its settings, each area's settings (music_player, climate),
+#                  and its commands. Each command lists its differences from
+#                  the built-in library; {} means as built in. "key+" adds to
+#                  the built-in list. A command missing here is removed.
+areas:
+  salon:
+    name: Living room
+    aliases: [salón]
+  cocina:
+    name: Kitchen
+    aliases: [cocina]
+  dormitorio:
+    name: Main bedroom
+    aliases: [dormitorio principal, dormitorio, habitación principal]
+  garage:
+    name: Garage
+    aliases: [garaje]
+  hall:
+    name: Hall
+    aliases: [entrada, recibidor]
+  studio:
+    name: Studio
+    aliases: [estudio]
+  ground_floor_bathroom:
+    name: Ground floor bathroom
+    aliases: [baño de abajo]
+  en_suite:
+    name: En-suite
+    aliases: [baño del dormitorio]
+  bedroom_a:
+    name: Bedroom A
+    aliases: [cuarto de Amelia, habitación de Amelia]
+  bedroom_l:
+    name: Bedroom L
+    aliases: [habitación de Lucas, cuarto de Lucas]
+  first_floor_bathroom:
+    name: First floor bathroom
+    aliases: [baño de arriba]
+  landing:
+    name: Landing
+    aliases: [rellano]
+  terrace:
+    name: Terrace
+    aliases: [terraza]
+  attic:
+    name: Attic
+    aliases: [buhardilla, ático]
+  roof_terrace:
+    name: Roof terrace
+    aliases: [azotea]
+entities:
+  binary_sensor.ev_at_home:
+    own_name_alias: true
+  binary_sensor.garage_motion:
+    own_name_alias: true
+  binary_sensor.living_room_jeffrey_water_shortage:
+    device_name: Jeffrey
+    own_name_alias: true
+    aliases:
+      - falta de agua de Jeffrey
+      - depósito de agua de Jeffrey
+      - agua de Jeffrey
+    area: salon
+  binary_sensor.model_3_user_present:
+    device_name: Model 3
+    own_name_alias: true
+    aliases: [alguien en el coche, presencia en el coche]
+    area: garage
+  binary_sensor.thermostat_attic_window:
+    device_name: Thermostat attic
+    own_name_alias: true
+    aliases: [ventana del ático]
+    area: attic
+  calendar.amelia:
+    name: Amelia
+    own_name_alias: true
+  calendar.birthdays:
+    name: Birthdays (Grego)
+    own_name_alias: true
+    aliases: [cumpleaños, calendario de cumpleaños]
+  calendar.birthdays_3:
+    name: Birthdays (Cris)
+    own_name_alias: true
+  calendar.calendar:
+    name: Cris work
+    own_name_alias: true
+    aliases: [trabajo de Cris, calendario del trabajo de Cris]
+  calendar.cole_y_extraescolares:
+    own_name_alias: true
+  calendar.cris:
+    own_name_alias: true
+  calendar.familia_2:
+    own_name_alias: true
+  calendar.festivos_en_espana:
+    name: Festivos
+    own_name_alias: true
+    aliases: [festivos, calendario de festivos]
+  calendar.grego:
+    own_name_alias: true
+  calendar.gregojquiros_gmail_com:
+    name: Grego
+    own_name_alias: true
+    aliases: [calendario de Grego, calendario personal de Grego]
+  calendar.gregorio_aztec:
+    name: Grego work
+    own_name_alias: true
+    aliases: [calendario del trabajo de Grego, trabajo de Grego]
+  calendar.lucas:
+    own_name_alias: true
+  calendar.veterinario:
+    name: Veterinario
+    own_name_alias: true
+  climate.garage_heat_pump_zone_1_thermostat:
+    own_name_alias: true
+    area: garage
+  climate.model_3_climate:
+    device_name: Model 3
+    own_name_alias: true
+    aliases: [climatización del coche, clima del coche, aire del coche]
+    area: garage
+  climate.thermostat_attic:
+    device_name: Thermostat attic
+    own_name_alias: true
+    aliases: [termostato del ático, calefacción del ático]
+    area: attic
+  climate.thermostat_bedroom_a:
+    own_name_alias: true
+    aliases:
+      - termostato de la habitación de Amelia
+      - calefacción de la habitación de Amelia
+      - termostato del cuarto de Amelia
+    area: bedroom_a
+  climate.thermostat_bedroom_l:
+    own_name_alias: true
+    aliases:
+      - termostato de la habitación de Lucas
+      - calefacción de la habitación de Lucas
+      - termostato del cuarto de Lucas
+    area: bedroom_l
+  climate.thermostat_living_room:
+    own_name_alias: true
+    aliases: [termostato del salón, calefacción del salón]
+    area: salon
+  climate.thermostat_main_bedroom:
+    own_name_alias: true
+    aliases:
+      - termostato del dormitorio
+      - calefacción del dormitorio
+      - termostato de la habitación principal
+    area: dormitorio
+  climate.thermostat_studio:
+    own_name_alias: true
+    aliases: [termostato del estudio, calefacción del estudio]
+    area: studio
+  cover.living_room_blind_1:
+    device_name: Living room blind 1
+    own_name_alias: true
+    aliases: [persiana 1 del salón, persiana 1]
+    area: salon
+  cover.living_room_blind_2:
+    device_name: Living room blind 2
+    own_name_alias: true
+    aliases: [persiana 2 del salón, persiana 2]
+    area: salon
+  cover.living_room_blind_3:
+    device_name: Living room blind 3
+    own_name_alias: true
+    aliases: [persiana 3 del salón, persiana 3]
+    area: salon
+  cover.living_room_blind_4:
+    device_name: Living room blind 4
+    own_name_alias: true
+    aliases: [persiana 4 del salón, persiana 4]
+    area: salon
+  cover.studio_blind_1:
+    device_name: Studio blind 1
+    own_name_alias: true
+    aliases: [persiana 1 del estudio, persiana 1]
+    area: studio
+  fan.studio_ceiling_fan:
+    own_name_alias: true
+    aliases: [ventilador del estudio, ventilador de techo]
+    area: studio
+  light.living_room_ambient_light:
+    own_name_alias: true
+    aliases: [luz ambiente, luz ambiental]
+    area: salon
+  light.living_room_christmas_lights:
+    own_name_alias: true
+    aliases: [luces de Navidad, luces navideñas]
+    area: salon
+  light.living_room_light_1:
+    device_name: Living room lamp
+    aliases:
+      - lámpara
+      - lámpara 1
+      - lámpara del salón
+      - lámpara 1 del salón
+      - Living room lamp
+    area: salon
+  light.living_room_light_2:
+    device_name: Living room LEDs
+    own_name_alias: true
+    aliases: [leds del salón, luces led del salón, paneles del salón]
+    area: salon
+  light.living_room_light_3:
+    device_name: Living room lamp 2
+    aliases:
+      - lámpara 2
+      - segunda lámpara
+      - lámpara 2 del salón
+      - segunda lámpara del salón
+      - Living room lamp 2
+    area: salon
+  light.studio_ceiling_light:
+    own_name_alias: true
+    aliases:
+      - luz del estudio
+      - luz del techo del estudio
+      - lámpara del estudio
+    area: studio
+  media_player.echo_dot_5_1707f7:
+    note: The house's main music speaker. Play music here when the person names no room or player.
+    device_name: Living room Echo
+    own_name_alias: true
+    aliases: [Echo salón, Echo]
+    area: salon
+  media_player.living_room_tv:
+    device_name: Living room TV
+    own_name_alias: true
+    aliases: [Tele, Televisión, Tele del salón]
+    area: salon
+  media_player.model_3_media_player:
+    device_name: Model 3
+    own_name_alias: true
+    aliases: [música del coche, reproductor del coche]
+    area: garage
+  media_player.pc:
+    note: Plays through the Music Assistant tab in the PC's browser. Play here only when the person asks for the PC. When it is unavailable, the tab is closed.
+    device_name: PC
+    own_name_alias: true
+    aliases: [ordenador]
+  media_player.smart_tv_pro_2:
+    note: Music on the TV. Play here only when the person asks for the TV.
+    name: music
+    device_name: Living room TV
+    own_name_alias: true
+    aliases: [música de la tele]
+  number.model_3_charge_limit:
+    device_name: Model 3
+    own_name_alias: true
+    aliases: [límite de carga, límite de carga del coche]
+    area: garage
+  script.car_set_charge_limit:
+    own_name_alias: true
+    aliases: [cambiar el límite de carga del coche]
+  script.move_music:
+    own_name_alias: true
+  sensor.attic_temperature:
+    own_name_alias: true
+    aliases: [temperatura del ático]
+  sensor.bedroom_a_temperature:
+    own_name_alias: true
+    aliases:
+      - temperatura de la habitación de Amelia
+      - temperatura del cuarto de Amelia
+  sensor.bedroom_l_temperature:
+    own_name_alias: true
+    aliases:
+      - temperatura de la habitación de Lucas
+      - temperatura del cuarto de Lucas
+  sensor.heat_pump_buffer_tank_temperature:
+    own_name_alias: true
+  sensor.heat_pump_outdoor_temperature:
+    own_name_alias: true
+  sensor.living_room_jeffrey_battery:
+    device_name: Jeffrey
+    own_name_alias: true
+    aliases: [batería de la aspiradora, batería de Jeffrey]
+    area: salon
+  sensor.living_room_jeffrey_status:
+    device_name: Jeffrey
+    own_name_alias: true
+    aliases: [estado de la aspiradora, estado de Jeffrey]
+    area: salon
+  sensor.living_room_jeffrey_vacuum_error:
+    device_name: Jeffrey
+    own_name_alias: true
+    aliases: [error de la aspiradora, error de Jeffrey]
+    area: salon
+  sensor.living_room_temperature:
+    own_name_alias: true
+    aliases: [temperatura del salón]
+  sensor.main_bedroom_temperature:
+    own_name_alias: true
+    aliases:
+      - temperatura del dormitorio
+      - temperatura de la habitación principal
+  sensor.model_3_battery_level:
+    device_name: Model 3
+    own_name_alias: true
+    aliases: [batería del coche, batería del Tesla]
+    area: garage
+  sensor.model_3_battery_range:
+    device_name: Model 3
+    own_name_alias: true
+    aliases: [autonomía del coche, autonomía del Tesla]
+    area: garage
+  sensor.model_3_charging:
+    device_name: Model 3
+    own_name_alias: true
+    aliases: [carga del coche, estado de carga del coche]
+    area: garage
+  sensor.model_3_inside_temperature:
+    device_name: Model 3
+    own_name_alias: true
+    aliases: [temperatura dentro del coche, temperatura interior del coche]
+    area: garage
+  sensor.model_3_outside_temperature:
+    device_name: Model 3
+    own_name_alias: true
+    aliases: [temperatura exterior del coche]
+    area: garage
+  sensor.studio_temperature:
+    own_name_alias: true
+    aliases: [temperatura del estudio]
+  sensor.thermostat_attic_external_temperature:
+    device_name: Thermostat attic
+    own_name_alias: true
+    aliases: [sonda externa del termostato del ático]
+    area: attic
+  sensor.thermostat_attic_humidity:
+    device_name: Thermostat attic
+    own_name_alias: true
+    aliases: [humedad del ático]
+    area: attic
+  sensor.thermostat_bedroom_a_humidity:
+    own_name_alias: true
+    aliases: [humedad de la habitación de Amelia]
+    area: bedroom_a
+  sensor.thermostat_bedroom_l_humidity:
+    own_name_alias: true
+    aliases: [humedad de la habitación de Lucas]
+    area: bedroom_l
+  sensor.thermostat_living_room_humidity:
+    own_name_alias: true
+    aliases: [humedad del salón]
+    area: salon
+  sensor.thermostat_main_bedroom_humidity:
+    own_name_alias: true
+    aliases: [humedad del dormitorio]
+    area: dormitorio
+  sensor.thermostat_studio_humidity:
+    own_name_alias: true
+    aliases: [humedad del estudio]
+    area: studio
+  switch.echo_dot_5_1707f7_bluetooth_pairing:
+    device_name: Living room Echo
+    own_name_alias: true
+    area: salon
+  switch.echo_dot_5_1707f7_do_not_disturb:
+    device_name: Living room Echo
+    own_name_alias: true
+    area: salon
+  switch.echo_dot_5_1707f7_mute:
+    device_name: Living room Echo
+    own_name_alias: true
+    area: salon
+  switch.model_3_auto_seat_climate_left:
+    device_name: Model 3
+    own_name_alias: true
+    aliases: [climatización automática del asiento del conductor]
+    area: garage
+  switch.model_3_auto_seat_climate_right:
+    device_name: Model 3
+    own_name_alias: true
+    aliases: [climatización automática del asiento del acompañante]
+    area: garage
+  switch.model_3_auto_steering_wheel_heater:
+    device_name: Model 3
+    own_name_alias: true
+    aliases: [calefacción automática del volante]
+    area: garage
+  switch.model_3_charge:
+    device_name: Model 3
+    own_name_alias: true
+    aliases: [carga del coche, cargador del coche]
+    area: garage
+  switch.model_3_defrost:
+    device_name: Model 3
+    own_name_alias: true
+    aliases: [desescarchado del coche, desempañador del coche]
+    area: garage
+  switch.studio_do_not_disturb:
+    own_name_alias: true
+    area: studio
+  switch.studio_night_mode:
+    own_name_alias: true
+    area: studio
+  switch.studio_timer_ringing:
+    own_name_alias: true
+    area: studio
+  todo.shopping_list:
+    own_name_alias: true
+    aliases: [Lista de la compra, La compra, Compra]
+  vacuum.living_room_jeffrey:
+    device_name: Jeffrey
+    own_name_alias: true
+    aliases: [aspiradora, robot aspirador, robot]
+    area: salon
+  water_heater.garage_heat_pump:
+    own_name_alias: true
+    area: garage
+music_assistant:
+  players:
+    kAa1XTHeKpdLtvW1LJHrU4GTUus7mJPyT2AVKA-Q4Ao:
+      name: Web (Firefox on Linux)
+      expose_to_ha: true
+soniox:
+  options:
+    stt_model: stt-rt-v6
+    stt_async_model: stt-async-v5
+    stt_endpoint_detection: false
+    stt_endpoint_latency_level: 2
+    stt_endpoint_sensitivity: 0.3
+    stt_max_endpoint_delay_ms: 1500
+    stt_context:
+      general:
+        - key: domain
+          value: Asistente de voz de casa
+        - key: setting
+          value: Home Assistant
+        - key: language
+          value: español de España
+      text: >-
+        Una persona da órdenes cortas en español al asistente de voz de su casa: luces,
+        persianas, temperatura, música y el coche. Las luces del salón son la lámpara, la
+        lámpara 2, los leds, la luz ambiente y las luces de Navidad. Puede decir nombres de
+        canciones o artistas en inglés.
+      terms:
+        - persiana
+        - persianas
+        - salón
+        - estudio
+        - buhardilla
+        - dormitorio
+        - cocina
+        - leds
+        - los leds
+        - modo cine
+        - luces de Navidad
+        - termostato
+        - aspiradora
+        - Jeffrey
+        - Okay Nabu
+    stt_context_home: false
+    tts_model: tts-rt-v2
+    tts_voice: Maya
+    tts_language: en
+    tts_audio_format: wav
+    tts_sample_rate: '24000'
+voice_incubator:
+  settings:
+    agent: conversation.claude
+    stt: stt.soniox_speech_to_text
+    stt_always: true
+    stt_audio: aec
+    tts: tts.soniox_text_to_speech
+    tts_voice: Marta
+    tts_language: es
+    keep_audio: true
+    max_saved_calls: 200
+    sounds: false
+    home:
+      weather: weather.el_taller
+      shopping_list: todo.shopping_list
+    tdt_model: own
+  areas:
+    studio:
+      music_player: media_player.echo_dot_5_1707f7
+      climate: climate.thermostat_studio
+    salon:
+      music_player: media_player.echo_dot_5_1707f7
+      climate: climate.thermostat_living_room
+    attic:
+      climate: climate.thermostat_attic
+    bedroom_a:
+      climate: climate.thermostat_bedroom_a
+    bedroom_l:
+      climate: climate.thermostat_bedroom_l
+    dormitorio:
+      climate: climate.thermostat_main_bedroom
+  commands:
+    add_to_queue_device:
+      disabled: true
+    add_to_queue_here:
+      disabled: true
+    add_to_queue_place:
+      disabled: true
+    any_lights_on_device: {}
+    any_lights_on_here:
+      require:
+        - [está, están, hay]
+        - [luz, luces]
+        -   - encendida
+            - encendidas
+            - encendido
+            - encendidos
+            - prendida
+            - prendidas
+    any_lights_on_place:
+      require:
+        - [está, están, hay]
+        - [luz, luces]
+        -   - encendida
+            - encendidas
+            - encendido
+            - encendidos
+            - prendida
+            - prendidas
+    are_covers_open_device: {}
+    are_covers_open_here: {}
+    are_covers_open_place: {}
+    binary_sensor_state: {}
+    brighter_device: {}
+    brighter_here:
+      require:
+        - [sube, súbele, aumenta, más]
+        - [luz, luces, brillo]
+    brighter_place:
+      require:
+        - [sube, súbele, aumenta, más]
+        - [luz, luces, brillo]
+    cover_position_here:
+      require+:
+        - [por ciento, porciento]
+      optional:
+        - [todas, todos]
+    cover_position_place:
+      disabled: true
+    dimmer_device: {}
+    dimmer_here:
+      require:
+        - [baja, bájale, atenúa, reduce, disminuye, menos]
+        - [luz, luces, brillo]
+    dimmer_place:
+      require:
+        - [baja, bájale, atenúa, reduce, disminuye, menos]
+        - [luz, luces, brillo]
+    heat_down: {}
+    heat_up: {}
+    light_color_device:
+      disabled: true
+    light_color_here:
+      disabled: true
+    light_color_place:
+      disabled: true
+    light_temperature_device:
+      disabled: true
+    light_temperature_here:
+      disabled: true
+    light_temperature_place:
+      disabled: true
+    move_music_device:
+      require:
+        - [mueve, mover, pasa, lleva, manda, envía]
+        -   - música
+            - canción
+            - lista
+            - audio
+            - reproducción
+            - podcast
+            - episodio
+            - esto
+            - lo que suena
+      names:
+        entity:
+          count: 1
+          domains: [media_player]
+        area:
+          count: 1
+      combinations+:
+        - [entity, area]
+      exclude: [siguiente, anterior, otra]
+    move_music_place:
+      require:
+        - [mueve, mover, pasa, lleva, manda, envía]
+        -   - música
+            - canción
+            - lista
+            - audio
+            - reproducción
+            - podcast
+            - episodio
+            - esto
+            - lo que suena
+      exclude: [siguiente, anterior, otra]
+    mute_music_device: {}
+    mute_music_here: {}
+    mute_music_place: {}
+    never_mind: {}
+    next_track_device: {}
+    next_track_here: {}
+    next_track_place: {}
+    pause_music_device: {}
+    pause_music_here: {}
+    pause_music_place: {}
+    play_music_device:
+      exclude+:
+        - modo
+        - modo cine
+        - cine
+        - escena
+        - tele
+        - televisión
+        - noticias
+        - Netflix
+        - YouTube
+        - película
+        - serie
+        - canal
+        - ventilador
+        - aspiradora
+        - Jeffrey
+        - lavadora
+        - lavavajillas
+        - secadora
+        - horno
+        - coche
+        - Tesla
+        - carga
+        - cargar
+        - cargador
+        - aire
+        - aire acondicionado
+        - bomba de calor
+        - persiana
+        - persianas
+        - humedad
+        - batería
+        - recordatorio
+        - leds
+        - estaba escuchando
+        - estaba oyendo
+        - escuchaba
+        - a medias
+        - donde lo dejé
+        - por donde iba
+        - podcast
+        - episodio
+        - audiolibro
+    play_music_here:
+      exclude+:
+        - modo
+        - modo cine
+        - cine
+        - escena
+        - tele
+        - televisión
+        - noticias
+        - Netflix
+        - YouTube
+        - película
+        - serie
+        - canal
+        - ventilador
+        - aspiradora
+        - Jeffrey
+        - lavadora
+        - lavavajillas
+        - secadora
+        - horno
+        - coche
+        - Tesla
+        - carga
+        - cargar
+        - cargador
+        - aire
+        - aire acondicionado
+        - bomba de calor
+        - persiana
+        - persianas
+        - humedad
+        - batería
+        - recordatorio
+        - leds
+        - estaba escuchando
+        - estaba oyendo
+        - escuchaba
+        - a medias
+        - donde lo dejé
+        - por donde iba
+        - podcast
+        - episodio
+        - audiolibro
+    play_music_place:
+      exclude+:
+        - modo
+        - modo cine
+        - cine
+        - escena
+        - tele
+        - televisión
+        - noticias
+        - Netflix
+        - YouTube
+        - película
+        - serie
+        - canal
+        - ventilador
+        - aspiradora
+        - Jeffrey
+        - lavadora
+        - lavavajillas
+        - secadora
+        - horno
+        - coche
+        - Tesla
+        - carga
+        - cargar
+        - cargador
+        - aire
+        - aire acondicionado
+        - bomba de calor
+        - persiana
+        - persianas
+        - humedad
+        - batería
+        - recordatorio
+        - leds
+        - estaba escuchando
+        - estaba oyendo
+        - escuchaba
+        - a medias
+        - donde lo dejé
+        - por donde iba
+        - podcast
+        - episodio
+        - audiolibro
+    play_similar_device: {}
+    play_similar_here: {}
+    play_similar_place: {}
+    previous_track_device: {}
+    previous_track_here: {}
+    previous_track_place: {}
+    repeat_all_device:
+      disabled: true
+    repeat_all_here:
+      disabled: true
+    repeat_all_place:
+      disabled: true
+    repeat_off_device:
+      disabled: true
+    repeat_off_here:
+      disabled: true
+    repeat_off_place:
+      disabled: true
+    repeat_one_device:
+      disabled: true
+    repeat_one_here:
+      disabled: true
+    repeat_one_place:
+      disabled: true
+    resume_music_device: {}
+    resume_music_here: {}
+    resume_music_place: {}
+    script:
+      disabled: true
+    sensor_value: {}
+    set_brightness_device: {}
+    set_brightness_here:
+      require:
+        - [brillo, por ciento, luz, luces]
+      optional:
+        -   - pon
+            - con
+            - sube
+            - baja
+            - ajusta
+            - cambia
+            - regula
+            - atenúa
+            - enciende
+            - prende
+        - [luz, luces]
+        - [brillo]
+        - [por ciento]
+    set_brightness_place:
+      require:
+        - [brillo, por ciento, luz, luces]
+      optional:
+        -   - pon
+            - con
+            - sube
+            - baja
+            - ajusta
+            - cambia
+            - regula
+            - atenúa
+            - enciende
+            - prende
+        - [luz, luces]
+        - [brillo]
+        - [por ciento]
+    set_temperature_device: {}
+    set_temperature_here: {}
+    set_thermostat_mode:
+      disabled: true
+    set_volume_device: {}
+    set_volume_here: {}
+    set_volume_place: {}
+    shuffle_off_device:
+      disabled: true
+    shuffle_off_here:
+      disabled: true
+    shuffle_off_place:
+      disabled: true
+    shuffle_on_device:
+      disabled: true
+    shuffle_on_here:
+      disabled: true
+    shuffle_on_place:
+      disabled: true
+    stop_music_device: {}
+    stop_music_here:
+      examples:
+        - para
+        - para ya
+        - parar
+        - páralo
+        - párala
+        - stop
+        - detén
+        - detente
+        - deténlo
+        - basta
+        - basta ya
+        - quita la música
+        - quítala
+        - quítalo
+        - apaga la música
+        - apágala
+        - silencio
+        - cállate
+    stop_music_place: {}
+    thermostat: {}
+    thermostat_mode:
+      disabled: true
+    turn_off_device: {}
+    turn_off_here:
+      require:
+        - [luz, luces, iluminación]
+        - [apaga, apague, apagues, apagar, desactiva, desactivar]
+    turn_off_place:
+      require:
+        - [luz, luces, iluminación]
+        - [apaga, apague, apagues, apagar, desactiva, desactivar]
+    turn_on_device:
+      exclude+: [podcast, episodio, audiolibro]
+    turn_on_here:
+      require:
+        - [luz, luces, iluminación]
+        -   - enciende
+            - encienda
+            - enciendas
+            - encender
+            - prende
+            - prender
+            - prendas
+            - activa
+            - activar
+            - pon
+    turn_on_place:
+      require:
+        - [luz, luces, iluminación]
+        -   - enciende
+            - encienda
+            - enciendas
+            - encender
+            - prende
+            - prender
+            - prendas
+            - activa
+            - activar
+            - pon
+    unmute_music_device: {}
+    unmute_music_here: {}
+    unmute_music_place: {}
+    volume_down_device: {}
+    volume_down_here: {}
+    volume_down_place: {}
+    volume_up_device: {}
+    volume_up_here: {}
+    volume_up_place: {}
+    what_date: {}
+    what_time: {}
+    whats_playing_device: {}
+    whats_playing_here: {}
+    whats_playing_place: {}

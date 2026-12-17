@@ -17,8 +17,11 @@
 #              changed
 #   5. health  wait for HA to answer
 #   6. http    apply homeassistant/http.yaml through HA's API
+#   7. voice   apply voice/house.yaml and run voice/tests.yaml
+#              (scripts/voice-sync.sh). --force also overwrites voice settings
+#              changed in the UIs.
 #
-# Needs: docker, jq, python3 and the 1Password CLI locally, and key-based ssh
+# Needs: docker, jq, python3, uv and the 1Password CLI locally, and key-based ssh
 # to the NAS. Values come from config/ and 1Password (scripts/lib/env.sh).
 set -euo pipefail
 source "$(dirname "$0")/lib/env.sh"
@@ -65,7 +68,7 @@ mkdir -p "$tree"
 log "staging $(git rev-parse --short HEAD)$([[ $dirty == 1 ]] && echo ' + local changes')"
 # dashboards/home.yaml is only an export of the UI-edited main dashboard (see
 # scripts/dashboard.sh). HA doesn't read it, so it would only cause restarts.
-git ls-files -co --exclude-standard homeassistant esphome backup immich assistant mdns camera-cloud frigate compose.yaml \
+git ls-files -co --exclude-standard homeassistant esphome backup immich assistant mdns camera-cloud frigate voice compose.yaml \
   ':!homeassistant/dashboards/home.yaml' | tar -cT - | tar -x -C "$tree"
 # The secrets.yaml files, the compose .env and backup/secrets/.
 scripts/render.py "$tree"
@@ -161,6 +164,15 @@ if [[ "$result" == restarting ]]; then
 else
   log "HTTP settings: $result"
 fi
+
+# --- 7. Voice settings (voice/house.yaml) -----------------------------------
+# HA's entity names and aliases, Voice Incubator's commands, Soniox's context:
+# scripts/voice-sync.py. It refuses when they changed in a UI since the last
+# apply, unless --force.
+log "voice settings"
+voice_args=(--deploy)
+[[ $force == 1 ]] && voice_args+=(--force)
+scripts/voice-sync.sh "${voice_args[@]}"
 
 errors="$(nas "$DOCKER logs --since 5m homeassistant 2>&1" | grep -E "ERROR|Invalid config" | tail -20 || true)"
 if [[ -n "$errors" ]]; then
