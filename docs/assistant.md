@@ -342,11 +342,12 @@ changes.
 ## Soniox speech
 
 Soniox, a cloud service, does the assistant's speech-to-text and
-text-to-speech. The account is a US test project. Its key is the 1Password
-item "soniox test api key (US)", until the EU region is approved.
+text-to-speech. It runs in Soniox's EU region, at `api.eu.soniox.com`,
+since 2026-12-17. The project's key is the 1Password item "soniox". HA's
+Soniox entry is *Soniox (European Union)*.
 
 - **Speech-to-text:** Voice Incubator's *Listening* setting is
-  `stt.soniox_united_states_speech_to_text`, run *always, as you speak*.
+  `stt.soniox_speech_to_text`, run *always, as you speak*.
   Soniox hears every request while it is said, so its text is ready when
   the speaker stops. Asked only after the speaker stopped, it took
   2.3–3.8 s. Voice Incubator still matches commands in the audio. A
@@ -381,7 +382,7 @@ item "soniox test api key (US)", until the EU region is approved.
   lamp: the app's matcher hears the plural as "lámpara".
 - **Text-to-speech:** voice `Marta`. Voice Incubator's home-wide voice
   (the Voice PE) and the HA pipeline (the Echo and the phones) both use
-  `tts.soniox_united_states_text_to_speech`.
+  `tts.soniox_text_to_speech`.
 - The Echo's *Wake sound* is off, as are the Voice PE's chimes. The light
   ring shows when a satellite listens.
 - The Voice PE's media player, `media_player.living_room_voice_media_player`,
@@ -416,13 +417,14 @@ The *Speech (Soniox)* section of the Assistant tab shows the cost: today,
 this month, per service, and per day. `homeassistant/packages/soniox.yaml`
 reads Soniox's usage API every 15 minutes, with the key in `secrets.yaml`.
 
-To change the key, such as for the EU project:
+To change the key or the region:
 
 1. Put the new key in 1Password, and point `SONIOX_API_KEY` in
    `config/secrets.env` at it.
-2. In HA, reconfigure the Soniox entry with the key and the region.
-3. For the EU region, change the usage URL in
-   `homeassistant/packages/soniox.yaml` to `api.eu.soniox.com`.
+2. In HA, reconfigure the Soniox entry with the key and the region. The
+   entry keeps its entities and options.
+3. For another region, change the usage URL in
+   `homeassistant/packages/soniox.yaml`.
 4. Run `scripts/deploy.sh`.
 
 ### The soniox integration
