@@ -170,7 +170,10 @@ services:
     cap_drop:
       - ALL
     cap_add:
-      - NET_ADMIN # iptables: the camera's internet traffic goes to this container
+      # iptables: the camera's internet traffic goes to this container. The
+      # legacy iptables talks to the kernel over a raw socket.
+      - NET_ADMIN
+      - NET_RAW
       - NET_BIND_SERVICE # DNS (53) and NTP (123)
     sysctls:
       net.ipv4.ip_forward: "0"
