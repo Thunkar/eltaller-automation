@@ -513,9 +513,12 @@ Storage Box.
   encrypts it). They land in `homeassistant/backups`, which is backed up.
 - **DSM's settings.** DSM's Task Scheduler runs `backup/dsm-config.sh` as
   root every night at 02:45. It exports DSM's configuration backup (a `.dss`
-  file: users, shared folders, network, file services, scheduled tasks) to
-  `/volume2/docker/dsm-config`, which is backed up. It keeps the last 7.
-  Nothing alerts when this task fails: check the folder now and then.
+  file) to `/volume2/docker/dsm-config`, which is backed up. It keeps the
+  last 7. The export holds the users and groups, shared folders and their
+  permissions, network, SSH, firewall, file services, scheduled tasks and
+  all the reverse proxy entries. It doesn't hold the certificates: issue
+  them again. Nothing alerts when this task fails: check the folder now and
+  then.
 - **Synology files.** `@eaDir` (DSM thumbnails) and `#recycle` are excluded.
 
 ### Setting it up
