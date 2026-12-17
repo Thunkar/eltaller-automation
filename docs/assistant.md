@@ -55,6 +55,10 @@ read-only, so exposing one is safe. Expose the ones people ask about often,
 such as the car's battery and range: HA then answers locally, in about 2
 seconds, without Claude.
 
+Keep the voice satellites' light rings unexposed. HA exposes new lights by
+default, and "enciende las luces del salón" turns on every exposed light in
+the room. On 2026-12-17 that command turned on the Echo's ring.
+
 ## Settings
 
 - `assistant/prompt.md`: Claude's instructions. The repo is public, so it
@@ -356,6 +360,8 @@ item "soniox test api key (US)", until the EU region is approved.
 - **Text-to-speech:** voice `Marta`. Voice Incubator's home-wide voice
   (the Voice PE) and the HA pipeline (the Echo and the phones) both use
   `tts.soniox_united_states_text_to_speech`.
+- The Echo's *Wake sound* is off, as are the Voice PE's chimes. The light
+  ring shows when a satellite listens.
 - The Voice PE's media player, `media_player.living_room_voice_media_player`,
   is hidden in HA. Voice Incubator skips hidden entities, so it fetches
   each sentence from Soniox and plays it over the call, as it does Piper.
@@ -372,7 +378,10 @@ The options of the Soniox entry in HA are:
   every entity name and alias, people included, with each request.
 - A Spanish context: a JSON object with `general`, `text` and `terms`. The
   terms are fixed home words only, such as rooms and "persiana". It holds
-  no song or band names, because those could be anything. Soniox bills
+  no song or band names, because those could be anything. The text names
+  the living room's lights, and the terms hold "los leds": without them,
+  Soniox heard "enciende los leds del salón" as "las luces", and all the
+  lights came on. Soniox bills
   the context's tokens with each request, at about 17 times the cost of a
   short clip's audio.
 
