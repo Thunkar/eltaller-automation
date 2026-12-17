@@ -1,9 +1,15 @@
 """Claude's tools for films and shows: search, status and requests, in Seerr.
+Also the podcast episodes that the family left halfway, in Music Assistant.
 
 Seerr knows what the Jellyfin library holds, and sends each request to
 Radarr (films) or Sonarr (shows). The API key acts as Seerr's only user, the
 family account, so every request goes in under it. Seerr calls HA's webhook
 when a request becomes available (homeassistant/packages/assistant.yaml).
+
+Music Assistant keeps how far each episode played, for its one user, the
+family's. Playing an episode again resumes it there. YouTube Music's own
+progress doesn't count: Music Assistant neither reads nor writes it. The
+token is the read-only Music Assistant account "ha-monitor"'s.
 """
 
 import os
@@ -69,11 +75,32 @@ class SeerrError(Exception):
     pass
 
 
+class MusicAssistantError(Exception):
+    pass
+
+
+class MusicAssistant:
+    def __init__(self) -> None:
+        self.url = os.environ["MUSIC_ASSISTANT_URL"] + "/api"
+        self.headers = {"Authorization": f"Bearer {os.environ['MUSIC_ASSISTANT_TOKEN']}"}
+
+    async def call(self, command: str, **args: Any) -> Any:
+        async with (
+            aiohttp.ClientSession(headers=self.headers, timeout=aiohttp.ClientTimeout(total=20)) as s,
+            s.post(self.url, json={"command": command, "args": args}) as r,
+        ):
+            body = await r.json(content_type=None)
+            if r.status >= 400:
+                message = body.get("error") or body.get("details") if isinstance(body, dict) else None
+                raise MusicAssistantError(message or f"HTTP {r.status}")
+            return body
+
+
 def text(s: str, error: bool = False) -> dict:
     return {"content": [{"type": "text", "text": s}], "is_error": error}
 
 
-def build_server(seerr: Seerr):
+def build_server(seerr: Seerr, music: MusicAssistant):
     @tool(
         "search_media",
         "Search films and TV shows by title, in Seerr (TMDB). Returns each match's "
@@ -180,4 +207,22 @@ def build_server(seerr: Seerr):
                 )
         return text(done + " The phones get a notification when it is available.")
 
-    return create_sdk_mcp_server(name="media", tools=[search_media, media_status, request_media])
+    @tool(
+        "podcasts_in_progress",
+        "The podcast episodes and audiobooks that the family left halfway, the "
+        "most recent first. Play one with Home Assistant's play media tool: its "
+        "uri as media_content_id and its type as media_content_type. It resumes "
+        "where it stopped. Episodes heard only in the YouTube Music app aren't listed.",
+        {"type": "object", "properties": {}},
+    )
+    async def podcasts_in_progress(args: dict) -> dict:
+        try:
+            items = await music.call("music/in_progress_items", limit=MAX_RESULTS, all_users=True)
+        except (MusicAssistantError, aiohttp.ClientError, TimeoutError) as e:
+            return text(f"Music Assistant failed: {e}", error=True)
+        lines = [f"{i['media_type']} | {i['name']} | {i['uri']}" for i in items or []]
+        return text("\n".join(lines) or "Nothing is in progress.")
+
+    return create_sdk_mcp_server(
+        name="media", tools=[search_media, media_status, request_media, podcasts_in_progress]
+    )

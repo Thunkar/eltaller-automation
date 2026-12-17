@@ -501,6 +501,10 @@ services:
       # Seerr is on this project's network.
       SEERR_URL: http://seerr:5055
       SEERR_API_KEY: ${ASSISTANT_SEERR_API_KEY:?}
+      # Music Assistant uses host networking. The read-only account
+      # "ha-monitor"'s token, the one HA's YouTube Music check uses.
+      MUSIC_ASSISTANT_URL: http://${NAS_HOST:?}:8095
+      MUSIC_ASSISTANT_TOKEN: ${MUSIC_ASSISTANT_HA_TOKEN:?}
     ports:
       # HA (host networking) reaches it here. Not on the LAN. 8095 on the
       # host is Music Assistant's.

@@ -368,6 +368,16 @@ Soniox entry is *Soniox (European Union)*.
   room. The other music device commands don't, so "pausa el Echo del salón"
   from the studio goes to Claude. "Pon el podcast en el ordenador" plays a
   search for "el podcast", not a move.
+- **Podcasts:** the app's play commands exclude "podcast", "episodio",
+  "audiolibro", "estaba escuchando", "escuchaba", "a medias", "por donde
+  iba" and "donde lo dejé", and "enciende" excludes the first three. The
+  app's search doesn't find podcasts, so these go to Claude. Claude's tool
+  `podcasts_in_progress` (`assistant/media.py`) lists the episodes left
+  halfway in Music Assistant. Played again, an episode resumes where it
+  stopped. Music Assistant has one user, `admin`, for the web players and
+  HA alike, so progress on the PC resumes on the Echo. Progress in the
+  YouTube Music app doesn't count: Music Assistant neither reads nor writes
+  it.
 - **Claude and music:** the entity list gives each playing or paused music
   player's title and artist (`assistant/app.py`), so Claude knows what plays
   where. The script `script.move_music` (`packages/assistant.yaml`) lets it
