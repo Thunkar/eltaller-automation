@@ -357,6 +357,13 @@ item "soniox test api key (US)", until the EU region is approved.
   moving music, repeat and shuffle, a blind position by area, scripts,
   light colour and thermostat mode. With HA Cloud's text, the music and
   blind-position commands acted wrongly. "Pausa" pauses and "para" stops.
+- **"Lámpara" is a name, not "the lights":** the 12 area light commands
+  (on, off, brighter, dimmer, brightness, "any light on") accept "luz" and
+  "luces" only. With "lámpara" in them, "apaga la lámpara del salón"
+  turned off every light in the room. The lamps have the aliases
+  "lámpara", "lámpara 1", "lámpara 2" and "segunda lámpara", so the app
+  pairs them with "del salón". "Las lámparas" still switches only the first
+  lamp: the app's matcher hears the plural as "lámpara".
 - **Text-to-speech:** voice `Marta`. Voice Incubator's home-wide voice
   (the Voice PE) and the HA pipeline (the Echo and the phones) both use
   `tts.soniox_united_states_text_to_speech`.
