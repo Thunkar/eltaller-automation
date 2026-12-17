@@ -82,7 +82,7 @@ chmod 644 "$STACK/compose.yaml"
 for root in "$STACK" "$DEPLOYED"; do
   chmod 600 "$root/.env" "$root/homeassistant/secrets.yaml" "$root/esphome/secrets.yaml"
   # ssh refuses a config or key that others can write or read.
-  chmod 755 "$root/backup" "$root/backup/notify.sh"
+  chmod 755 "$root/backup" "$root/backup/notify.sh" "$root/backup/dsm-config.sh"
   chmod 644 "$root/backup/profiles.yaml" "$root/backup/ssh_config"
   chmod 700 "$root/backup/secrets"
   chmod 600 "$root/backup/secrets/"*

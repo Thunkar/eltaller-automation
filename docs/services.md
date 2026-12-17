@@ -496,8 +496,14 @@ Storage Box.
   failed, and HA notifies the phones then and every morning at 09:00 while it
   lasts.
 - **HA's database** is excluded, since it can't be copied while HA writes to
-  it. Turn on HA's automatic backups (*Settings → System → Backups*, local,
-  daily, keep 3): they land in `homeassistant/backups`, which is backed up.
+  it. HA makes its own backup every night at 02:30, with the database
+  (*Settings → System → Backups*: local, keep 3, not encrypted, since restic
+  encrypts it). They land in `homeassistant/backups`, which is backed up.
+- **DSM's settings.** DSM's Task Scheduler runs `backup/dsm-config.sh` as
+  root every night at 02:45. It exports DSM's configuration backup (a `.dss`
+  file: users, shared folders, network, file services, scheduled tasks) to
+  `/volume2/docker/dsm-config`, which is backed up. It keeps the last 7.
+  Nothing alerts when this task fails: check the folder now and then.
 - **Synology files.** `@eaDir` (DSM thumbnails) and `#recycle` are excluded.
 
 ### Setting it up
@@ -527,6 +533,11 @@ create them in the 1Password app first: two concealed random fields in
    Follow it with `docker logs -f backup`. At 1.2 TB it takes days, so HA
    reports a problem every morning until it finishes. Each night's scheduled
    run waits up to 2 hours for it, then gives up.
+7. In DSM, create the export of DSM's settings: *Control Panel → Task
+   Scheduler → Create → Scheduled Task → User-defined script*. Name it
+   `dsm-config`, with user `root`. Run it daily at 02:45, with the script
+   `sh /volume2/docker/eltaller/backup/dsm-config.sh`. Select it and click
+   *Run*, then check for a new file in `/volume2/docker/dsm-config`.
 
 ### Restoring
 
@@ -555,6 +566,22 @@ If the repository itself is damaged or deleted, restore from one of the
 Storage Box's snapshots. They are read-only folders under
 `.zfs/snapshot/<name>/` on the box, or the Hetzner Console can roll the
 whole box back to one.
+
+### Rebuilding the NAS
+
+1. Install DSM. Create volumes 1, 2 and 3 again: the paths in
+   `config/variables.env` use their numbers.
+2. Restore `/volume2/docker/dsm-config` from the backup, as above. In DSM,
+   restore the newest `.dss` file: *Control Panel → Update & Restore →
+   Configuration Backup → Restore*.
+3. Restore `/volume2/docker` and `/volume1/archive` from the backup.
+4. Install Container Manager. Then deploy the stack as *Deploying* in
+   `README.md` describes, with `scripts/deploy.sh`.
+5. Restore HA's history database: in HA, *Settings → System → Backups*,
+   restore the newest backup from `homeassistant/backups`.
+6. New hardware has a new MAC address. Change the `nas` line in
+   `config/dhcp-reservations.txt`, then run
+   `scripts/router-sync.sh --apply`.
 
 ### Changing it
 

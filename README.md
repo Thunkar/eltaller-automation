@@ -59,7 +59,8 @@ frigate/config.yml      Frigate: the garage camera's recordings and person
                         detection (docs/services.md)
 camera-cloud/           a stand-in for IMOU's cloud: the garage camera's
                         gateway, so it needs no internet (docs/devices.md)
-backup/                 offsite backup: restic profiles, ssh settings, HA report
+backup/                 offsite backup: restic profiles, ssh settings, HA report,
+                        the export of DSM's settings
 terraform/              Hetzner resources: the backup's Storage Box
 config/                 variables.env, secret references, templates (see Secrets),
                         dhcp-reservations.txt (the router's fixed addresses and
