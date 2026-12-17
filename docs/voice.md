@@ -31,6 +31,10 @@ The UIs keep what the file doesn't hold: Voice Incubator's satellites, wake
 words and Piper voices, the HA pipeline, and Music Assistant's other player
 settings.
 
+The Echo's *Finished speaking detection* is *relaxed*. HA then waits about
+1.25 s of silence before it ends a turn. On *default* (0.7 s), HA cut off a
+3-year-old's sentences after the first word.
+
 ## Run the sync
 
 ```sh
