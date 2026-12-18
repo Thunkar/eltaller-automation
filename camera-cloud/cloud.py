@@ -132,6 +132,24 @@ def reply_for(path, peer):
     return replies.get(path), path == "/logserver"
 
 
+def log_wifi(request):
+    """Logs the WiFi report the camera sends at each login, minus secrets."""
+    try:
+        report = json.loads(request)
+    except ValueError:
+        log.info("wifi report: %r", request[:300])
+        return
+
+    def clean(value):
+        if isinstance(value, dict):
+            return {k: clean(v) for k, v in value.items()
+                    if not any(s in k.lower() for s in ("pass", "key", "psk", "pwd"))}
+        if isinstance(value, list):
+            return [clean(v) for v in value]
+        return value
+    log.info("wifi report: %s", json.dumps(clean(report), separators=(",", ":"))[:600])
+
+
 async def http_session(reader, writer):
     peer = writer.get_extra_info("peername")[0]
     port = writer.get_extra_info("sockname")[1]
@@ -141,7 +159,9 @@ async def http_session(reader, writer):
             lines = head.decode("latin1").split("\r\n")
             path = lines[0].split(" ")[1] if " " in lines[0] else "?"
             headers = dict(l.split(": ", 1) for l in lines[1:] if ": " in l)
-            await reader.readexactly(int(headers.get("Content-Length", 0)))
+            request = await reader.readexactly(int(headers.get("Content-Length", 0)))
+            if path == "/event/information/wifi":
+                log_wifi(request)
             body, close = reply_for(path, peer)
             data = json.dumps(body, separators=(",", ":")).encode() if body is not None else b""
             if path in ("/register", "/login"):
