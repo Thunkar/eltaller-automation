@@ -42,6 +42,13 @@ nothing. Commands from the Echo now start with "Alexa". Keyword commands
 match with it in front. A command matched by its whole example sentence,
 such as "para", needs an example with "alexa" in front.
 
+The Echo's wake word is *Alexa (es-ES)*, Amazon's model trained on Spanish
+speakers, since 2026-12-18. The model in the firmware was trained on English
+and missed many wake words. The Echo's settings page (Models → Download from
+Amazon) got the model once, with a sign-in to Amazon. HA's *Wake word* select
+on the Echo picks it. *Wake word events* and *Wake clips* are on, so Amazon's
+near misses are visible.
+
 ## Run the sync
 
 ```sh
