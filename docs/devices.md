@@ -529,7 +529,10 @@ answers on 192.168.1.108, Dahua's factory address, with the same MAC.
   HEVC 1920x1080, 25 fps, about 0.3 Mbit/s on a still scene) and `subtype=1`
   (H.264 640x480, for detection: a 16:9 picture squeezed into 4:3, which
   Frigate scales to 640x360). Both carry AAC audio. ONVIF answers on
-  port 80. Browsers other than Chrome, Edge and Safari can't play the HEVC
+  port 80. The main stream is capped at 1024 kbit/s. On 2026-12-18 the
+  detection stream went from 25 fps and 512 kbit/s to 5 fps and 256
+  kbit/s, set over ONVIF: Frigate detects at 5 fps, and the camera's weak
+  WiFi can't carry more. Browsers other than Chrome, Edge and Safari can't play the HEVC
   recordings.
 - Keep the camera's TLS setting off. With it on, port 554 speaks only
   RTSP over TLS, with a self-signed certificate, and plain RTSP is reset.
