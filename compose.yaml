@@ -559,6 +559,7 @@ services:
     # articles: "enciende la luz del estudio" became "enciende <the fan> luz
     # del estudio" and turned on the fan. This keeps "lo" and "eso". If an
     # image no longer has that line, the container stops: check the fix.
+    # voice/incubator-patch.py then fixes the music search the same way.
     entrypoint:
       - sh
       - -c
@@ -566,12 +567,16 @@ services:
         f=/usr/src/voice_incubator/voice_incubator/languages/es/reading.py
         sed -i 's/^PRONOUNS = {"lo", "la", "los", "las", "eso"}$$/PRONOUNS = {"lo", "eso"}/' "$$f"
         grep -qx 'PRONOUNS = {"lo", "eso"}' "$$f" || { echo "es/reading.py: PRONOUNS not patched" >&2; exit 1; }
+        python3 /eltaller/incubator-patch.py || exit 1
         exec python3 -m voice_incubator --data-dir /data --http-host 0.0.0.0 --wyoming-host 0.0.0.0 "$$@"
       - voice-incubator
     volumes:
       # Commands, names, satellites, saved calls and the speech models
       # (downloaded again if lost).
       - ${NAS_DOCKER_DIR:?}/voice-incubator:/data
+      # voice/incubator-patch.py. The folder, not the file: a deploy
+      # replaces the file, and a file mount would keep the old one.
+      - ./voice:/eltaller:ro
 
   # Speech-to-text for Assist's voice pipelines, over the Wyoming protocol.
   # The image is named after Whisper, but these settings run streaming Kroko
