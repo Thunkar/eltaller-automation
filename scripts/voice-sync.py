@@ -527,6 +527,18 @@ def pulled(doc: Any, live: dict) -> dict:
     return model
 
 
+def keep_offline(live: dict, model: dict) -> dict:
+    """``live`` with the players ``model`` names that Music Assistant doesn't
+    list now, as ``model`` has them. A browser's player exists only while its
+    tab is open, so a closed tab is no change."""
+    have = live["music_assistant"]["players"]
+    for pid, p in ((model.get("music_assistant") or {}).get("players") or {}).items():
+        if pid not in have:
+            have[pid] = copy.deepcopy(p)
+            print(f"Music Assistant player {p['name']} is offline (a closed browser tab?): not checked")
+    return live
+
+
 async def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     g = p.add_mutually_exclusive_group()
@@ -547,6 +559,7 @@ async def main() -> int:
             live = await read_live(ha, app, ma, lib)
             if args.pull:
                 doc = yaml().load(HOUSE.read_text("utf-8")) if HOUSE.exists() else CommentedMap()
+                live = keep_offline(live, plain(doc))
                 doc = merge(doc, pulled(doc, live), sort_new_keys=True)
                 out = io.StringIO()
                 yaml().dump(doc, out)
@@ -555,6 +568,7 @@ async def main() -> int:
                 print(f"wrote {HOUSE.relative_to(ROOT)}")
                 return 0
             _, want = load_file()
+            live = keep_offline(live, want)
             diffs = changes(comparable(want), comparable(live))
             if not (args.apply or args.deploy):
                 if diffs:
@@ -576,7 +590,7 @@ async def main() -> int:
                 await apply_app(app, want["voice_incubator"], live["voice_incubator"], lib)
                 await apply_soniox(ha, want["soniox"], live["soniox"])
                 await apply_ma(ma, want["music_assistant"], live["music_assistant"])
-                live = await read_live(ha, app, ma, lib)
+                live = keep_offline(await read_live(ha, app, ma, lib), want)
                 left = changes(comparable(want), comparable(live))
                 if left:
                     print("Still different after applying:")
