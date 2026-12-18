@@ -358,9 +358,18 @@ Soniox entry is *Soniox (European Union)*.
   `stt.soniox_speech_to_text`, run *always, as you speak*.
   Soniox hears every request while it is said, so its text is ready when
   the speaker stops. Asked only after the speaker stopped, it took
-  2.3–3.8 s. Voice Incubator still matches commands in the audio. A
-  doubtful match runs only when Soniox's text agrees, and with no match,
-  it matches Soniox's text.
+  2.3–3.8 s. For the Voice PE, Voice Incubator still matches commands in
+  the audio. A doubtful match runs only when Soniox's text agrees, and with
+  no match, it matches Soniox's text.
+- **The Echo and the phones** use HA's pipeline *Español: Soniox, Voice
+  Incubator, Claude*. Since 2026-12-18 its speech-to-text is
+  `stt.soniox_speech_to_text` itself, and Voice Incubator is its
+  conversation agent, so the app matches Soniox's text only. Before, the
+  pipeline sent the audio to Voice Incubator (`stt.voice_incubator`). The
+  app ran its own model over the whole recording after the audio ended and
+  matched it twice, which added about 1.3 s to each request. In 28 Echo
+  requests, its model changed the outcome twice, both before the Echo sent
+  its wake word.
 - **App commands:** 80 of the 108 are on. Off, and so left to Claude:
   the queue, repeat and shuffle, a blind position by area,
   scripts, light colour and thermostat mode. With HA Cloud's text, the
@@ -428,7 +437,7 @@ The options of the Soniox entry in HA are:
 
 - Model `stt-rt-v6`.
 - *Endpoint detection* off: Voice Incubator decides when the speaker
-  stops.
+  stops on the Voice PE, and HA does on the Echo.
 - *Include house names* off. On, it sends the home's name, the areas, and
   every entity name and alias, people included, with each request.
 - A Spanish context: a JSON object with `general`, `text` and `terms`. The
