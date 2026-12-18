@@ -170,6 +170,11 @@ fi
 # scripts/voice-sync.py. It refuses when they changed in a UI since the last
 # apply, unless --force.
 log "voice settings"
+# A recreated Voice Incubator loads its models before its API answers.
+for _ in $(seq 1 60); do
+  curl -fs -o /dev/null "http://$NAS_HOST:8099/api/store" && break
+  sleep 5
+done
 voice_args=(--deploy)
 [[ $force == 1 ]] && voice_args+=(--force)
 scripts/voice-sync.sh "${voice_args[@]}"
