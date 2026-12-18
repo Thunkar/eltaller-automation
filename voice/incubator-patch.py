@@ -7,6 +7,10 @@
 2. Search results are scored against their full title. "Interstellar
    (Original Motion Picture Soundtrack)" scored under the threshold for
    "Interstellar". Titles now also count without their bracketed part.
+3. A timer asked on the Echo goes to Home Assistant's own agent, which sets
+   it there. The Echo sends its wake word with each request ("Alexa, pon un
+   temporizador..."), and HA's sentences don't match with it in front. The
+   "Alexa" in front is now left out of what HA gets.
 
 Each change is skipped if the file already has it: a restarted container
 keeps its files. If the image no longer has the text a change replaces,
@@ -36,9 +40,16 @@ BARE = '''def _similarity(query: Query, item: Item) -> float:
 
 '''
 
+HASS_TIMER = "            result = await self.agent.run_trigger(text, satellite.device_id, self.language.code)\n"
+HASS_TIMER_BARE = (
+    '            result = await self.agent.run_trigger(re.sub(r"^\\W*alexa\\W*", "", text, flags=re.IGNORECASE),'
+    " satellite.device_id, self.language.code)\n"
+)
+
 EDITS = {
     "languages/es/reading.py": [(BAND, SOUNDTRACK + BAND)],
     "music.py": [(SIMILARITY, SIMILARITY_FULL), (RATIO, BARE + RATIO)],
+    "server.py": [(HASS_TIMER, HASS_TIMER_BARE)],
 }
 
 

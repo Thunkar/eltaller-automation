@@ -509,6 +509,7 @@ voice_incubator:
     dormitorio:
       climate: climate.thermostat_main_bedroom
   commands:
+    add_time: {}
     add_to_queue_device:
       disabled: true
     add_to_queue_here:
@@ -549,6 +550,8 @@ voice_incubator:
       require:
         - [sube, súbele, aumenta, más]
         - [luz, luces, brillo]
+    cancel_all_timers: {}
+    cancel_timer: {}
     cover_position_here:
       require+:
         - [por ciento, porciento]
@@ -623,6 +626,7 @@ voice_incubator:
     pause_music_device: {}
     pause_music_here: {}
     pause_music_place: {}
+    pause_timer: {}
     play_music_device:
       exclude+:
         - modo
@@ -782,6 +786,7 @@ voice_incubator:
     resume_music_device: {}
     resume_music_here: {}
     resume_music_place: {}
+    resume_timer: {}
     script:
       disabled: true
     sensor_value: {}
@@ -839,6 +844,7 @@ voice_incubator:
       disabled: true
     shuffle_on_place:
       disabled: true
+    start_timer: {}
     stop_music_device: {}
     stop_music_here:
       examples:
@@ -867,9 +873,11 @@ voice_incubator:
         - alexa detente
         - alexa apaga la música
     stop_music_place: {}
+    subtract_time: {}
     thermostat: {}
     thermostat_mode:
       disabled: true
+    timer_status: {}
     turn_off_device: {}
     turn_off_here:
       require:

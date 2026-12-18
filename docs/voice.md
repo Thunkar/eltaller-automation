@@ -49,6 +49,12 @@ Amazon) got the model once, with a sign-in to Amazon. HA's *Wake word* select
 on the Echo picks it. *Wake word events* and *Wake clips* are on, so Amazon's
 near misses are visible.
 
+The Echo's timers are HA's own, on its `timer_list` entity. Voice Incubator's
+timer commands match the request, and Voice Incubator hands the sentence to
+HA's own agent, which sets the timer. HA's sentences don't match with "Alexa"
+in front, so `voice/incubator-patch.py` removes it first. Alarms aren't on:
+Voice Incubator rings them only on its own satellites.
+
 ## Run the sync
 
 ```sh
