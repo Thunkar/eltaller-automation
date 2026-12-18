@@ -54,6 +54,10 @@ frigate_changed=1
 if [[ -d "$DEPLOYED/frigate" ]] && diff -rq "$DEPLOYED/frigate" "$NEW/frigate" >/dev/null; then
   frigate_changed=0
 fi
+incubator_changed=1
+if cmp -s "$DEPLOYED/voice/incubator-patch.py" "$NEW/voice/incubator-patch.py"; then
+  incubator_changed=0
+fi
 
 # Files deployed before but deleted from git.
 if [[ -d "$DEPLOYED" ]]; then
@@ -100,3 +104,4 @@ echo "HA_CHANGED=$ha_changed"
 echo "BACKUP_CHANGED=$backup_changed"
 echo "IMMICH_CHANGED=$immich_changed"
 echo "FRIGATE_CHANGED=$frigate_changed"
+echo "INCUBATOR_CHANGED=$incubator_changed"

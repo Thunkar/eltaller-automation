@@ -89,6 +89,7 @@ ha_before="$(nas "$DOCKER inspect -f '{{.Id}}' homeassistant 2>/dev/null || true
 backup_before="$(nas "$DOCKER inspect -f '{{.Id}}' backup 2>/dev/null || true")"
 immich_before="$(nas "$DOCKER inspect -f '{{.Id}}' immich 2>/dev/null || true")"
 frigate_before="$(nas "$DOCKER inspect -f '{{.Id}}' frigate 2>/dev/null || true")"
+incubator_before="$(nas "$DOCKER inspect -f '{{.Id}}' voice-incubator 2>/dev/null || true")"
 out="$(tar -C "$stage" -cz . | nas "$DOCKER run --rm -i --network none \
   -v $STACK_DIR:/stack -e FORCE=$force -e OWNER=$owner \
   --entrypoint bash $esphome_image -c \
@@ -96,11 +97,12 @@ out="$(tar -C "$stage" -cz . | nas "$DOCKER run --rm -i --network none \
   echo "$out"
   exit 1
 }
-echo "$out" | grep -vE '^(HA|BACKUP|IMMICH|FRIGATE)_CHANGED='
+echo "$out" | grep -vE '^(HA|BACKUP|IMMICH|FRIGATE|INCUBATOR)_CHANGED='
 ha_changed="$(sed -n 's/^HA_CHANGED=//p' <<<"$out")"
 backup_changed="$(sed -n 's/^BACKUP_CHANGED=//p' <<<"$out")"
 immich_changed="$(sed -n 's/^IMMICH_CHANGED=//p' <<<"$out")"
 frigate_changed="$(sed -n 's/^FRIGATE_CHANGED=//p' <<<"$out")"
+incubator_changed="$(sed -n 's/^INCUBATOR_CHANGED=//p' <<<"$out")"
 
 # --- 4. up ------------------------------------------------------------------
 log "docker compose up"
@@ -111,6 +113,7 @@ ha_after="$(nas "$DOCKER inspect -f '{{.Id}}' homeassistant")"
 backup_after="$(nas "$DOCKER inspect -f '{{.Id}}' backup")"
 immich_after="$(nas "$DOCKER inspect -f '{{.Id}}' immich")"
 frigate_after="$(nas "$DOCKER inspect -f '{{.Id}}' frigate")"
+incubator_after="$(nas "$DOCKER inspect -f '{{.Id}}' voice-incubator")"
 if [[ "$ha_changed" == 1 && "$ha_before" == "$ha_after" ]]; then
   log "Home Assistant config changed: restarting it"
   nas "$DOCKER restart homeassistant" >/dev/null
@@ -130,6 +133,12 @@ fi
 if [[ "$frigate_changed" == 1 && "$frigate_before" == "$frigate_after" ]]; then
   log "Frigate config changed: restarting it"
   nas "$DOCKER restart frigate" >/dev/null
+fi
+# Voice Incubator applies voice/incubator-patch.py to its code when it
+# starts. A restart keeps the code it patched before, so recreate it.
+if [[ "$incubator_changed" == 1 && "$incubator_before" == "$incubator_after" ]]; then
+  log "Voice Incubator patch changed: recreating it"
+  nas "cd $STACK_DIR && $DOCKER compose up -d --force-recreate voice-incubator" >/dev/null
 fi
 
 # --- 5. health --------------------------------------------------------------

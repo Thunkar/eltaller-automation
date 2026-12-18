@@ -2,7 +2,8 @@
 
 1. "pon la banda sonora de Interstellar" searched for an artist named
    "sonora de interstellar": the Spanish cue "banda <name>" means a band.
-   "banda sonora de <film>" now searches for the album <film>.
+   "banda sonora de <film>" and "BSO de <film>" now search for the album
+   <film>.
 2. Search results are scored against their full title. "Interstellar
    (Original Motion Picture Soundtrack)" scored under the threshold for
    "Interstellar". Titles now also count without their bracketed part.
@@ -17,7 +18,7 @@ import sys
 APP = "/usr/src/voice_incubator/voice_incubator"
 
 BAND = '    (re.compile(r"^(?:al |a la |el |la )?(?:artista|grupo|cantante|banda) (?P<q>.+)$"), "artist"),\n'
-SOUNDTRACK = '    (re.compile(r"^(?:la )?banda sonora(?: original)? de (?:la película )?(?P<q>.+)$"), "album"),\n'
+SOUNDTRACK = '    (re.compile(r"^(?:la )?(?:banda sonora(?: original)?|bso) de (?:la película )?(?P<q>.+)$"), "album"),\n'
 
 SIMILARITY = "def _similarity(query: Query, item: Item) -> float:\n    name = _norm(item.name)\n"
 SIMILARITY_FULL = SIMILARITY.replace("def _similarity(", "def _similarity_full(")
