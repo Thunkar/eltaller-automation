@@ -3,7 +3,7 @@
 # Frigate integration (custom_components/frigate) adds the camera and the
 # sensors.
 
-# Alert Grego's phone with a snapshot when Frigate sees a new person in the
+# Alert Grego's and Cris's phones with a snapshot when Frigate sees a new person in the
 # garage. At most one alert every 2 minutes. The snapshot comes through the
 # Frigate integration's public notification API, so the phone needs no access
 # to Frigate itself.
@@ -23,13 +23,20 @@ automation:
           {{ trigger.payload_json.after.camera == 'garage'
              and trigger.payload_json.after.label == 'person' }}
     actions:
-      - action: notify.mobile_app_pixel_8
-        data:
-          title: Garage
-          message: Person in the garage
-          data:
-            image: /api/frigate/notifications/{{ trigger.payload_json.after.id }}/snapshot.jpg
-            tag: garage-person
-            group: garage
+      # The legacy notify actions: notify.send_message can't attach the image.
+      - repeat:
+          for_each:
+            - mobile_app_pixel_8
+            - mobile_app_pixel_8_cris
+          sequence:
+            - action: notify.{{ repeat.item }}
+              continue_on_error: true
+              data:
+                title: Garage
+                message: Person in the garage
+                data:
+                  image: /api/frigate/notifications/{{ trigger.payload_json.after.id }}/snapshot.jpg
+                  tag: garage-person
+                  group: garage
       - delay:
           minutes: 2

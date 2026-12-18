@@ -534,7 +534,8 @@ answers on 192.168.1.108, Dahua's factory address, with the same MAC.
 - Keep the camera's TLS setting off. With it on, port 554 speaks only
   RTSP over TLS, with a self-signed certificate, and plain RTSP is reset.
 - `automation.garage_person_alert` (`packages/garage_camera.yaml`) sends
-  Grego's phone a snapshot when Frigate sees a new person in the garage.
+  Grego's and Cris's phones a snapshot when Frigate sees a new person in
+  the garage.
 - The Overview's Camera tab shows the live view, the detection sensors,
   the last person seen, and a button that opens Frigate.
 - It has no internet access. Its gateway is `camera-cloud` (`compose.yaml`,
