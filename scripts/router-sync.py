@@ -11,12 +11,15 @@ ZTE F8748:
     traffic only. The LAN still reaches the device.
   - The DHCP and DHCPv6 servers: off, because dnsmasq on the NAS is the DHCP
     server (Red local > LAN).
+  - The DNS servers in its IPv6 announcements: the NAS instead of Digi's (Red
+    local > DNS, and "DNS Address Specified" in the DHCPv6 server's form).
 
   router-sync.py            show the differences and change nothing
   router-sync.py --apply    make the changes. It also deletes the blocks that
                             are not in the file
-  router-sync.py --dhcp-on  turn the router's DHCP servers on, for when the
-                            NAS is off (docs/services.md, "DNS and DHCP")
+  router-sync.py --dhcp-on  turn the router's DHCP servers on and announce
+                            Digi's DNS servers, for when the NAS is off
+                            (docs/services.md, "DNS and DHCP")
 
 Needs only the Python standard library and the openssl command.
 """
@@ -25,6 +28,7 @@ import base64
 import hashlib
 import html
 import http.cookiejar
+import ipaddress
 import json
 import os
 import random
@@ -165,6 +169,11 @@ class Router:
         return base64.b64encode(out).decode()
 
 
+def having(config, field):
+    """Return the instance of a page's list that has the field."""
+    return next(i for i in config if field in i)
+
+
 class InternetBlocks:
     """Internet > Seguridad > Controles Parentales: no internet, all day."""
     view = "/?_type=menuView&_tag=parentCtrl&Menu3Location=0"
@@ -193,15 +202,18 @@ def ip_parts(name, addr):
 
 class Dhcpv4:
     """Red local > LAN > IPv4 > Servidor DHCP."""
-    title = "DHCP"
+    title = "DHCP server"
     view = "/?_type=menuView&_tag=lanMgrIpv4&Menu3Location=0"
     data = "/?_type=menuData&_tag=Localnet_LanMgrIpv4_DHCPBasicCfg_lua.lua"
-    switch = "ServerEnable"
     encoded = ("IPAddr", "MinAddress", "MaxAddress", "DNSServer1", "DNSServer2")
 
     @staticmethod
+    def wanted(on):
+        return {"ServerEnable": "1" if on else "0"}
+
+    @staticmethod
     def form(config, host):
-        c = next(i for i in config if "ServerEnable" in i)
+        c = having(config, "ServerEnable")
         return ([("IF_URL_HOST", host), ("_InstID", c["_InstID"]), ("IPAddr", c["IPAddr"]),
                  ("SubMask", c["SubMask"]), ("SubnetMask", c["SubnetMask"]),
                  ("MinAddress", c["MinAddress"]), ("MaxAddress", c["MaxAddress"]),
@@ -216,26 +228,59 @@ class Dhcpv4:
 
 
 class Dhcpv6:
-    """Red local > LAN > IPv6 > Servidor DHCPv6."""
-    title = "DHCPv6"
+    """Red local > LAN > IPv6 > Servidor DHCPv6.
+
+    Ipv6DnsOrigin also chooses the DNS servers that the router's IPv6
+    announcements carry, even with the server off: 1 is Digi's ("DNS Address
+    Through"), 0 is those of the Dns page ("DNS Address Specified").
+    """
+    title = "DHCPv6 server"
     view = "/?_type=menuView&_tag=lanMgrIpv6&Menu3Location=0"
     data = "/?_type=menuData&_tag=dhcp6s_dhcpserver_lua.lua"
-    switch = "Enable"
     encoded = ()
 
     @staticmethod
+    def wanted(on):
+        return {"Enable": "1" if on else "0", "ManualDNSEnable": "0",
+                "Ipv6DnsOrigin": "1" if on else "0"}
+
+    @staticmethod
     def form(config, host):
-        c = next(i for i in config if "Enable" in i)
-        dns = next(i for i in config if "Ipv6DnsOrigin" in i)
+        c, dns = having(config, "Enable"), having(config, "Ipv6DnsOrigin")
         manual = [("IANAManualPrefixes", c["IANAManualPrefixes"])] if c["IsPrefixAutoMode"] != "1" else []
         return ([("_InstID", c["_InstID"]), ("_InstID_DNS", dns["_InstID"]), ("_InstID_POOL", ""),
                  ("IANAEnable", c["IANAEnable"]), ("IsPrefixAutoMode", c["IsPrefixAutoMode"])]
                 + manual
                 + [("Enable", c["Enable"]), ("ManualDNSEnable", c["ManualDNSEnable"])]
                 + [(f"DNSAddr{n}", c[f"DNSAddr{n}"]) for n in (1, 2, 3)]
-                + [("DnsRefreshTime", c["DnsRefreshTime"]),
+                + [("Ipv6DnsOrigin", dns["Ipv6DnsOrigin"]), ("DnsRefreshTime", c["DnsRefreshTime"]),
                    ("Btn_cancel_IPv6DHCPServer", ""), ("Btn_apply_IPv6DHCPServer", ""),
                    ("Btn_PrefixUpd_IPv6DHCPServer", ""), ("Btn_SelfUpd_IPv6DHCPServer", "")])
+
+
+class Dns:
+    """Red local > DNS > DNS. Its IPv4 servers stay as they are."""
+    title = "DNS servers"
+    view = "/?_type=menuView&_tag=dns&Menu3Location=0"
+    data = "/?_type=menuData&_tag=dns_localdns_lua.lua"
+    encoded = ()
+
+    @staticmethod
+    def wanted(on):
+        # The NAS's link-local address, which comes from its MAC address.
+        mac = bytes.fromhex(devices.load()["nas"]["mac"].replace(":", ""))
+        host = bytes([mac[0] ^ 2]) + mac[1:3] + b"\xff\xfe" + mac[3:]
+        return {"SerIPv6Address1": str(ipaddress.IPv6Address(b"\xfe\x80" + bytes(6) + host)),
+                "SerIPv6Address2": "::"}  # none
+
+    @staticmethod
+    def form(config, host):
+        c = having(config, "SerIPv6Address1")
+        return ([("_InstID", c["_InstID"])]
+                + [(k, c[k]) for k in ("SerIPAddress1", "SerIPAddress2")]
+                + ip_parts("SerIPAddress1", c["SerIPAddress1"]) + ip_parts("SerIPAddress2", c["SerIPAddress2"])
+                + [(k, c[k]) for k in ("SerIPv6Address1", "SerIPv6Address2")]
+                + [("Btn_cancel_LocalDnsServer", ""), ("Btn_apply_LocalDnsServer", "")])
 
 
 def plan_blocks(router):
@@ -267,20 +312,19 @@ def sync_blocks(router, apply):
     return bool(changes)
 
 
-def set_dhcp(router, page, on, apply):
-    """Turn one DHCP server on or off. Return whether it differed."""
-    want = "1" if on else "0"
-    config = router.read(page)
-    server = next(i for i in config if page.switch in i)
-    if server[page.switch] == want:
-        return False
-    print(f"  turn {'on' if on else 'off'} the {page.title} server")
-    if apply:
-        server[page.switch] = want
+def sync_page(router, page, on, apply):
+    """Sync one page's settings. Return whether they differed."""
+    config, wanted = router.read(page), page.wanted(on)
+    changes = {k: v for k, v in wanted.items() if having(config, k)[k] != v}
+    for k, v in changes.items():
+        print(f"  {page.title}: {k} {having(config, k)[k]} -> {v}")
+        having(config, k)[k] = v
+    if changes and apply:
         router.submit(page.data, [("IF_ACTION", "Apply")] + page.form(config, router.host), page.encoded)
-        if next(i for i in router.read(page) if page.switch in i)[page.switch] != want:
-            sys.exit(f"router: the {page.title} change did not stick")
-    return True
+        config = router.read(page)
+        if any(having(config, k)[k] != v for k, v in wanted.items()):
+            sys.exit(f"router: the {page.title} changes did not stick")
+    return bool(changes)
 
 
 def main():
@@ -290,7 +334,7 @@ def main():
     router = Router(os.environ["ROUTER_HOST"])
     router.login(os.environ["ROUTER_USERNAME"], os.environ["ROUTER_PASSWORD"])
     try:
-        changed = [set_dhcp(router, page, dhcp_on, apply) for page in (Dhcpv4, Dhcpv6)]
+        changed = [sync_page(router, page, dhcp_on, apply) for page in (Dns, Dhcpv4, Dhcpv6)]
         if not dhcp_on:
             changed.append(sync_blocks(router, apply))
     finally:

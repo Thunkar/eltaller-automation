@@ -82,9 +82,9 @@ settings are in `config/templates/dnsmasq/dnsmasq.conf.tmpl`.
 - **Names.** Each device has the name `<name>.ehome`. dnsmasq sends other
   names to Cloudflare.
 - **IPv6.** Devices make their own addresses. The router announces the prefix
-  and the way out, because only it knows both. The NAS announces itself as
-  the DNS server, with its link-local address. That address stays the same
-  when Digi changes the prefix.
+  and the way out, because only it knows both. The NAS and the router both
+  announce the NAS as the only DNS server, with its link-local address. That
+  address stays the same when Digi changes the prefix.
 - **Internet blocks.** The router blocks the devices with `internet = false`:
   their traffic goes through it, not through the NAS.
 
@@ -98,7 +98,8 @@ after a power failure (*Control Panel → Hardware & Power → General*).
 
 **After a router reset,** run `scripts/router-sync.sh --apply`. It turns the
 router's DHCP servers off again: two DHCP servers give out conflicting
-addresses.
+addresses. It also makes the router announce the NAS as the DNS server,
+instead of Digi's servers.
 
 ### Give DHCP back to the router
 
@@ -108,7 +109,8 @@ Do this if the NAS will be off for a long time.
 2. Run `scripts/router-sync.sh --dhcp-on`. The script needs 1Password, and so
    a computer with working DNS (set it to 1.1.1.1). Without the script, open
    http://192.168.1.1 and go to *Red local → LAN*. Turn on *Servidor DHCP*
-   under IPv4 and *Servidor DHCPv6* under IPv6.
+   under IPv4 and *Servidor DHCPv6* under IPv6. In the DHCPv6 form, also
+   choose *DNS Address Through*.
 3. Reconnect each device to the WiFi. Until then it keeps the NAS as its DNS
    server.
 
@@ -648,7 +650,9 @@ whole box back to one.
 5. Restore HA's history database: in HA, *Settings → System → Backups*,
    restore the newest backup from `homeassistant/backups`.
 6. New hardware has a new MAC address. Change it in `config/devices.toml`.
-   In DSM, give the NAS its static address again.
+   In DSM, give the NAS its static address again. Deploy, then run
+   `scripts/router-sync.sh --apply`: the NAS's IPv6 address comes from its
+   MAC address.
 
 ### Changing it
 
