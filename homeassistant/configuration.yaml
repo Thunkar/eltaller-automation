@@ -85,11 +85,12 @@ lovelace:
     # https://github.com/FamousWolf/week-planner-card/releases/tag/v1.14.1
     - url: /local/week-planner-card/week-planner-card.js?v=1.14.1
       type: module
-  dashboards:
-    esphome-dashboard:
-      mode: yaml
-      filename: dashboards/esphome.yaml
-      title: ESPHome
-      icon: mdi:chip
-      show_in_sidebar: true
-      require_admin: true
+
+# The ESPHome dashboard in the sidebar. HA proxies it for logged-in admins, and
+# it is the only way in: ESPHome listens on localhost only (compose.yaml).
+ingress:
+  esphome:
+    title: ESPHome
+    icon: mdi:chip
+    require_admin: true
+    url: http://127.0.0.1:6052

@@ -8,7 +8,7 @@ which `scripts/deploy.sh` never touches.
 | Service | URL on the LAN | Data on the NAS | Settings managed in |
 |---|---|---|---|
 | Home Assistant | http://ha.local (port 8123) | `/volume2/docker/eltaller/homeassistant` | git (`homeassistant/`) + HA UI (`.storage`) |
-| ESPHome | http://esphome.local (port 6052) | `/volume2/docker/eltaller/esphome` | git (`esphome/`) |
+| ESPHome | none: in the HA sidebar, for admins. See "ESPHome dashboard" below | `/volume2/docker/eltaller/esphome` | git (`esphome/`) |
 | Frigate | http://frigate.local (port 8971), with login | `/volume2/docker/frigate` (database), recordings in `/volume3/surveillance` | git (`frigate/config.yml`) + Frigate UI (zones, masks: written to that file) |
 | MQTT (`mqtt`) | none: `127.0.0.1:1883`, used by HA and Frigate only | none | git (`compose.yaml`) |
 | Camera cloud (`camera-cloud`) | none: the garage camera's gateway, at `192.168.1.250` on the LAN | none | git (`camera-cloud/`). See `docs/devices.md`, *Garage camera* |
@@ -158,6 +158,27 @@ DSM if Digi changes them.
 `http://vault.local` opens DSM through the same proxy. DSM's avahi
 announces that name itself, so `mdns` skips it. `http://192.168.1.181` no
 longer redirects to DSM.
+
+## ESPHome dashboard
+
+The dashboard can reflash every ESPHome device, so it is reachable only
+through HA. ESPHome listens on the NAS's localhost (`compose.yaml`). HA
+serves the dashboard in the sidebar, under its own address
+(`configuration.yaml`, `ingress`). The dashboard then asks for its own login:
+user `admin`, password in the `esphome` item in 1Password.
+
+HA does this with `ingress`, vendored in
+`homeassistant/custom_components/ingress` from
+[lovelylain/hass_ingress](https://github.com/lovelylain/hass_ingress) 1.4.0
+(commit 6c88cc7), with no local changes. It lets a request through only with
+two cookies:
+
+- The panel's token. HA gives it only to admins.
+- A session, which HA gives only to a logged-in user. It expires 5 minutes
+  after its last use.
+
+Never set `static_token`: it opens the panel without an HA login. To update
+the integration, copy a newer release's `custom_components/ingress` over it.
 
 ## Frigate
 

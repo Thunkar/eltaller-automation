@@ -48,11 +48,16 @@ services:
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
+    # The dashboard is reachable only through HA's sidebar (configuration.yaml,
+    # ingress).
+    command: ["dashboard", "/config", "--host", "127.0.0.1"]
     environment:
       TZ: ${TZ:?}
-      # Dashboard login. Without it anyone on the LAN could reflash devices.
+      # The dashboard's own login, behind HA's.
       USERNAME: admin
       PASSWORD: ${ESPHOME_DASHBOARD_PASSWORD:?}
+      # Remote builds, unused: on by default, and on every interface.
+      ESPHOME_REMOTE_BUILD_HOST: 127.0.0.1
     volumes:
       - ./esphome:/config
 

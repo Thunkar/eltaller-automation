@@ -8,7 +8,7 @@ not part of this stack.
 | | |
 |---|---|
 | Home Assistant | http://192.168.1.181:8123 (put your reverse proxy in front of this) |
-| ESPHome dashboard | http://192.168.1.181:6052 (also in the HA sidebar) |
+| ESPHome dashboard | in the HA sidebar, for admins |
 | Jellyfin | http://192.168.1.181:8096 |
 | qBittorrent | http://192.168.1.181:9865 |
 | Portainer | http://192.168.1.181:9000 |
@@ -40,11 +40,12 @@ homeassistant/          HA config dir (/config)
   configuration.yaml      core config, explicit integration list
   packages/               code-managed config, one file per topic
   scripts.yaml …          UI-editable; see "UI edits"
-  dashboards/             YAML dashboards, plus home.yaml: an export of the
-                          UI-edited main dashboard (scripts/dashboard.sh)
+  dashboards/             home.yaml: an export of the UI-edited main
+                          dashboard (scripts/dashboard.sh)
   custom_components/      vendored HACS components, pinned to a release
-                          (see docs/devices.md for each one's source, and
-                          docs/assistant.md for webhook_conversation)
+                          (see docs/devices.md for each one's source,
+                          docs/assistant.md for webhook_conversation, and
+                          docs/services.md for ingress)
   custom_templates/       Jinja macros that the packages import
   custom_sentences/       Assist sentences that replace HA's own
   command_line/           scripts that command_line sensors run, inside HA
@@ -198,11 +199,8 @@ pushes), so it listens directly on the NAS's port 8123. Point the proxy at
   `homeassistant/http.yaml`: localhost and the docker networks. Add your
   proxy's IP if it runs elsewhere. The rest get a 400.
 - Set `external_url` (next to `internal_url` in `configuration.yaml`).
-- The sidebar ESPHome panel is an iframe, and browsers block an `http://`
-  iframe on an HTTPS page. Proxy ESPHome (`http://127.0.0.1:6052`) on its
-  own hostname, with WebSocket upgrades, and put that `https://` URL in
-  the `dashboard-url` field of the `esphome` item in 1Password. The ESPHome
-  login has no IP bans: give it a long password.
+- ESPHome needs no proxy entry: HA serves its dashboard
+  (`docs/services.md`, *ESPHome dashboard*).
 - On the LAN, each service also has a `<name>.local` address through DSM's
   proxy. `docs/services.md` (*Local names*) explains it.
 
@@ -239,7 +237,8 @@ pushes), so it listens directly on the NAS's port 8123. Point the proxy at
   proxy. Its public entries are not in this repo.
 - HA bans IPs after 5 failed logins and is not in `default_config` mode:
   `homeassistant_alerts`, `analytics` and `cloud` are not loaded.
-- ESPHome's dashboard has its own login. Every ESPHome device uses an
+- ESPHome's dashboard is reachable only through HA, for admins, and has its
+  own login. Every ESPHome device uses an
   encrypted API, and OTA updates encrypted with the same per-device key.
   There is no unauthenticated `web_server` or improv provisioning.
 - Containers run with `no-new-privileges` and without `privileged`.

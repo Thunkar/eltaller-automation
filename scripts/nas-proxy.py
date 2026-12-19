@@ -33,7 +33,6 @@ import sys
 # docker networks.
 LOCAL = {
     "ha": "http://localhost:8123",
-    "esphome": "http://localhost:6052",
     "frigate": "http://localhost:8971",
     "jellyfin": "http://localhost:8096",
     "qbittorrent": "http://localhost:9865",
