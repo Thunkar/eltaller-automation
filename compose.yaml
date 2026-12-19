@@ -590,6 +590,9 @@ services:
       # voice/incubator-patch.py. The folder, not the file: a deploy
       # replaces the file, and a file mount would keep the old one.
       - ./voice:/eltaller:ro
+    # The image's check calls 127.0.0.1, where the web UI doesn't listen.
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "-o", "/dev/null", "http://${NAS_HOST:?}:8099/health"]
 
   # Speech-to-text for Assist's voice pipelines, over the Wyoming protocol.
   # The image is named after Whisper, but these settings run streaming Kroko
