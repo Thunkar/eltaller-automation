@@ -14,6 +14,7 @@
 #   room for more                   -> raise the current, at most once a minute
 #   paused by us, 2 min of room     -> resume, retried every 10 min until it works
 #   meter offline for 30 s          -> drop to the minimum current (fail safe)
+#   grid over 5,000 W, car idle     -> fetch the car's data, at most once a minute
 #
 # The two margins make a dead band: the controller lowers only above
 # 5,300 W and raises only up to 5,100 W, so house noise doesn't flip the
@@ -34,6 +35,12 @@
 #     sleep, and the command then fails ("vehicle is not 'online'",
 #     2026-12-15). So a resume refreshes the car's state first (free while it
 #     sleeps), and a failed resume is retried.
+#   - HA learns late that a session started (the car wakes and charges at
+#     its own setpoint). Near the limit the controller fetches the car's data
+#     every minute while it sees no charge. On 2026-12-19 an edge-triggered
+#     refresh with a cooldown missed a start and the house ran over the limit
+#     for 8 min. Below 5,000 W a late start can't break the limit, so the
+#     regular poll is enough.
 #
 # Layout:
 #   1. Car adapter: maps the car's entities to ev_* names and wraps commands.
@@ -142,16 +149,6 @@ sensor:
     max_sub_interval:
       minutes: 5
 
-  # The lowest grid reading of the last 30 s. A car that starts charging
-  # shows as a jump over it, long before the next poll.
-  - platform: statistics
-    name: Grid power 30 s low
-    unique_id: grid_power_30s_low
-    entity_id: sensor.grid_power
-    state_characteristic: value_min
-    max_age: { seconds: 30 }
-    sampling_size: 30 # a reading every ~2 s
-
 script:
   # --- 1. Car adapter: commands ---------------------------------------------
   # Each command wakes the car first if HA's cached state says it sleeps, and
@@ -222,36 +219,6 @@ script:
       - action: script.ev_refresh
 
 automation:
-  # --- 1. Car adapter: fast detection ---------------------------------------
-  # The car's data is polled every 10 min, so HA can learn late that a charge
-  # started. Fetch it now when the grid jumps by more than 800 W (a car
-  # starting at 5 A, or another appliance) or nears the limit, while HA
-  # thinks the car isn't charging. At most one every 2 min.
-  - id: ev_refresh_near_limit
-    alias: EV refresh car data on a load jump
-    mode: single
-    max_exceeded: silent
-    triggers:
-      - trigger: template
-        value_template: >-
-          {{ states('sensor.grid_power') | float(0)
-             - states('sensor.grid_power_30_s_low') | float(99999) > 800 }}
-        for: { seconds: 6 }
-      - trigger: numeric_state
-        entity_id: sensor.grid_power
-        above: 5000 # 400 W under the 5400 W limit
-        for: { seconds: 4 }
-    conditions:
-      - condition: state
-        entity_id: input_boolean.ev_smart_charging
-        state: "on"
-      - condition: state
-        entity_id: binary_sensor.ev_charging
-        state: "off"
-    actions:
-      - action: script.ev_refresh
-      - delay: { minutes: 2 }
-
   # --- 2. Control: the controller -------------------------------------------
   - id: ev_load_balancer
     alias: EV load balancer
@@ -283,6 +250,8 @@ automation:
       raise_every_s: 60
       settle_s: 10 # time for the car to follow a command
       retry_resume_s: 600
+      refresh_above_w: 5000 # fetch the car's data above this while it seems idle
+      refresh_every_s: 60
       grid_w: "{{ states('sensor.grid_power') | float(none) }}"
       volts: "{{ states('sensor.grid_voltage') | float(230) }}"
       meter_lost: >-
@@ -312,6 +281,9 @@ automation:
         {{ (now() - s.last_changed).total_seconds() | int if s else 9999 }}
       since_resume_s: >-
         {% set t = state_attr('script.ev_resume_charging', 'last_triggered') %}
+        {{ (now() - t).total_seconds() | int if t else 99999 }}
+      since_refresh_s: >-
+        {% set t = state_attr('script.ev_refresh', 'last_triggered') %}
         {{ (now() - t).total_seconds() | int if t else 99999 }}
     actions:
       - choose:
@@ -389,6 +361,16 @@ automation:
                 data:
                   amps: "{{ target_a }}"
                   set_current: "{{ target_a != setpoint }}"
+
+          # Free while the car sleeps (then it isn't charging); one billed
+          # data request (~$0.002) while it's awake.
+          - alias: Near the limit and no charge seen, fetch the car's data
+            conditions: >-
+              {{ not charging and grid_w is not none and grid_w > refresh_above_w
+                 and not is_state('binary_sensor.ev_at_home', 'off')
+                 and since_refresh_s >= refresh_every_s }}
+            sequence:
+              - action: script.ev_refresh
 
 input_boolean:
   # --- 2. Control: settings and state ---------------------------------------
