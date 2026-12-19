@@ -31,6 +31,7 @@ which `scripts/deploy.sh` never touches.
 | WebDAV | http://webdav.local (port 8080) | none: serves `/volume1/archive/documents` | git (`compose.yaml`) |
 | Portainer | http://portainer.local (port 9000) | `/volume2/docker/portainer` | Portainer UI |
 | mDNS names (`mdns`) | none: announces the `.local` names | none | git (`mdns/`, `scripts/nas-proxy.py`). See "Local names" below |
+| Firewall | none: isolates the internet-facing containers | none | git (`firewall/`, `compose.yaml`) |
 | Backup | none: reports to HA | `/volume2/docker/restic` (cache, state) | git (`backup/`, `terraform/`) |
 
 ## Shared folders
@@ -183,7 +184,11 @@ camera is in `docs/devices.md` (*Garage camera*).
 - Runs as the NAS user (`1026:100`), which owns the config and media.
 - Hardware transcoding uses Intel Quick Sync through `/dev/dri`. It's set in
   *Dashboard → Playback → Transcoding*.
-- Host networking, so clients on the LAN can discover the server.
+- The internet can reach it, so it has a Docker network of its own. The
+  `firewall` service stops it from opening connections to the LAN, the NAS
+  and the other services. It still reaches the internet, for metadata.
+- It sees only `movies/` and `tv/`, not `downloads/`. It can write to them,
+  to delete films and to save subtitles.
 - Two libraries: *Films* on `/media/movies` and *Shows* on `/media/tv`.
   Never add `/media` itself: it holds `downloads/`, so every film would
   show twice, once as the download and once as the hardlinked copy.
@@ -459,7 +464,7 @@ successor of Jellyseerr and Overseerr.
 
 - It runs as the NAS user, with no capabilities.
 - Setup, at http://192.168.1.181:5055: sign in with a Jellyfin admin at
-  `http://192.168.1.181:8096` (Jellyfin uses host networking, so Seerr
+  `http://192.168.1.181:8096` (Jellyfin has its own network, so Seerr
   can't reach it by name). Then add Sonarr (`sonarr`, 8989, root folder
   `/media/tv`) and Radarr (`radarr`, 7878, root folder `/media/movies`).
 - *Allow Special Episodes Requests* stays off. TVDB's specials (Bluey's 73

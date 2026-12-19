@@ -196,19 +196,32 @@ services:
   jellyfin:
     image: jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
     container_name: jellyfin
-    # Host networking: the web UI on :8096 and client discovery (udp/7359).
-    network_mode: host
+    # The internet reaches Jellyfin, so it has a network of its own. The
+    # firewall service keeps it off the LAN, the NAS and the other services.
+    networks:
+      - jellyfin
+    ports:
+      - 8096:8096 # web UI
+      - 7359:7359/udp # client discovery
     # The NAS user (NAS_SSH_USER:users), owner of the data.
     user: "${NAS_UID:?}:${NAS_GID:?}"
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      # The address that discovery gives to clients. Without it they get the
+      # container's own.
+      JELLYFIN_PublishedServerUrl: http://${NAS_HOST:?}:8096
     devices:
       - /dev/dri:/dev/dri # Intel Quick Sync hardware transcoding
     volumes:
       - ${NAS_DOCKER_DIR:?}/jellyfin/config:/config
       - ${NAS_DOCKER_DIR:?}/jellyfin/cache:/cache
-      - ${NAS_MEDIA_DIR:?}:/media
+      # The libraries only. Writable, to delete films and save subtitles.
+      - ${NAS_MEDIA_DIR:?}/movies:/media/movies
+      - ${NAS_MEDIA_DIR:?}/tv:/media/tv
 
   qbittorrent:
     image: ghcr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls491@sha256:bed7ec2b4268d7a904c864440a78c18ecc53e6b7e054413e9d1c99afb8c7f163
@@ -693,6 +706,36 @@ services:
           create_host_path: false
 
   # --- Admin -----------------------------------------------------------------
+  # Keeps the containers that the internet can reach off the LAN and the NAS
+  # (firewall/rules.sh). It sets iptables rules on the NAS itself, so it needs
+  # host networking and NET_ADMIN. It listens on nothing. The docker-di*
+  # networks are dangerous-inclinations' (its own repo and deploy).
+  # Built on the NAS from firewall/.
+  firewall:
+    build: ./firewall
+    container_name: firewall
+    network_mode: host
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW # the legacy iptables talks to the kernel over a raw socket
+    environment:
+      ISOLATED: docker-jellyfin docker-diweb docker-digame
+      NO_INTERNET: docker-diweb docker-digame
+    volumes:
+      # The lock that Docker's and DSM's iptables take, so that no change is lost.
+      - /run/xtables.lock:/run/xtables.lock
+    healthcheck:
+      test: ["CMD", "sh", "/rules.sh", "check"]
+      interval: 60s
+      timeout: 30s
+      start_period: 10s
+
   # Announces each DSM reverse proxy name that ends in .local (sonarr.local,
   # ...) over mDNS. DSM's own avahi-daemon publishes them: the container asks
   # it over D-Bus and needs no network. scripts/nas-proxy.py creates the
@@ -739,6 +782,10 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
 
 networks:
+  # Jellyfin, alone. The firewall service isolates it by its interface name.
+  jellyfin:
+    driver_opts:
+      com.docker.network.bridge.name: docker-jellyfin
   # Immich's database and Redis: reachable only from the Immich server, and
   # with no internet access.
   immich:
