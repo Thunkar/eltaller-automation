@@ -79,7 +79,7 @@ views:
       heading: Tesla
       icon: mdi:car-electric
     - type: tile
-      entity: sensor.model_3_charging
+      entity: sensor.ev_charge_status
       name: Status
     - type: tile
       entity: sensor.model_3_battery_level
@@ -101,6 +101,12 @@ views:
     - type: tile
       entity: sensor.model_3_battery_range
       name: Range
+    - type: tile
+      entity: sensor.tesla_api_cost_this_month
+      name: API cost this month
+    - type: tile
+      entity: sensor.tesla_api_cost
+      name: API cost total
   - type: grid
     cards:
     - type: heading
