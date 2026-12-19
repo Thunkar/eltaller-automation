@@ -6,6 +6,8 @@
 #   scripts/router-sync.sh                   show the differences, change nothing
 #   scripts/router-sync.sh --apply           add missing entries, fix wrong ones
 #   scripts/router-sync.sh --apply --prune   also delete entries not in the file
+#   scripts/router-sync.sh --dhcp on|off     turn its DHCP and DHCPv6 servers on or off
+#   scripts/router-sync.sh --leases          print its leases for dnsmasq
 #
 # Logs in to the router at ROUTER_URL with ROUTER_USERNAME and
 # ROUTER_PASSWORD (scripts/lib/env.sh). Needs python3 and openssl. See

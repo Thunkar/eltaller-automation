@@ -736,6 +736,44 @@ services:
       timeout: 30s
       start_period: 10s
 
+  # The house's DNS server, and its DHCP server when NAS_DHCP is on
+  # (docs/services.md, "DNS and DHCP"). Built on the NAS from dnsmasq/.
+  dnsmasq:
+    build: ./dnsmasq
+    container_name: dnsmasq
+    # Host networking: DHCP requests are broadcasts on the LAN.
+    network_mode: host
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN # answers to clients that have no address yet
+      - NET_RAW # IPv6 announcements, and a ping before it gives an address
+      - NET_BIND_SERVICE # DNS (53) and DHCP (67, 547)
+      - SETGID # dnsmasq sets its group when it starts, even to root
+    tmpfs:
+      - /tmp # the configuration that start.sh writes
+    environment:
+      TZ: ${TZ:?}
+      NAS_HOST: ${NAS_HOST:?}
+      ROUTER_URL: ${ROUTER_URL:?}
+      UPSTREAM_DNS: ${ROUTER_DNS_IPV4:?},${ROUTER_DNS_IPV6:?}
+      NAS_DHCP: ${NAS_DHCP:?}
+    volumes:
+      # config/dhcp-reservations.txt. The folder, not the file: a deploy
+      # replaces the file, and a file mount would keep the old one.
+      - ./config:/config:ro
+      # The leases. Not backed up: clients renew them.
+      - dnsmasq:/data
+    healthcheck:
+      test: ["CMD", "nslookup", "-type=a", "nas.ehome", "127.0.0.1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   # Announces each DSM reverse proxy name that ends in .local (sonarr.local,
   # ...) over mDNS. DSM's own avahi-daemon publishes them: the container asks
   # it over D-Bus and needs no network. scripts/nas-proxy.py creates the
@@ -802,3 +840,7 @@ networks:
           gateway: 192.168.1.1
   # Frigate and its MQTT broker, apart from the other services.
   frigate:
+
+volumes:
+  # DHCP leases (dnsmasq)
+  dnsmasq:

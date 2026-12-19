@@ -18,6 +18,10 @@ answers 127.0.0.1 for torrent indexers.
   router-sync.py                  show the differences and change nothing
   router-sync.py --apply          add the missing entries, fix wrong ones
   router-sync.py --apply --prune  also delete the entries not in the file
+  router-sync.py --dhcp on|off    turn the router's DHCP and DHCPv6 servers on
+                                  or off, and nothing else
+  router-sync.py --leases         print the router's leases in the format of
+                                  dnsmasq's lease file, and change nothing
 
 Without --prune it keeps the router's extra entries and lists them. The
 router holds at most 10 reservations. Needs only the Python standard
@@ -35,6 +39,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -298,6 +303,41 @@ def sync_dns(router, page, servers, apply):
     return True
 
 
+class Leases:
+    """Red local > LAN > IPv4 > Direcciones asignadas (DHCP)."""
+    view = Ipv4Dns.view
+    data = "/?_type=menuData&_tag=Localnet_LanMgrIpv4_DHCPHostInfo_lua.lua"
+
+
+def print_leases(router):
+    """dnsmasq's format: expiry, MAC, IP, name, client id. * is unknown."""
+    now = int(time.time())
+    for lease in router.read(Leases):
+        left = int(lease["ExpiredTime"])
+        if left > 0:  # -1 is a reservation: dnsmasq has those in its config
+            name = html.unescape(lease["HostName"])
+            if not re.fullmatch(r"[A-Za-z0-9-]{1,63}", name):
+                name = "*"
+            print(now + left, lease["MACAddr"].lower(), lease["IPAddr"], name, "*")
+
+
+def set_dhcp(router, on):
+    """Turn the DHCP and DHCPv6 servers on or off. They keep their settings."""
+    want = "1" if on else "0"
+    for page, key, servers in ((Ipv4Dns, "ServerEnable", dns_servers("ROUTER_DNS_IPV4", 2, 2)),
+                               (Ipv6Dns, "Enable", dns_servers("ROUTER_DNS_IPV6", 1, 3))):
+        name = page.title.removesuffix(" DNS")
+        config = router.read(page)
+        server = next(i for i in config if key in i)
+        if server[key] != want:
+            server[key] = want
+            router.submit(page.data, [("IF_ACTION", "Apply")]
+                          + page.form(config, servers, router.host), page.encoded)
+            if next(i for i in router.read(page) if key in i)[key] != want:
+                sys.exit(f"router: the {name} change did not stick")
+        print(f"router: {name} server {'on' if on else 'off'}")
+
+
 def dns_servers(name, low, high):
     servers = [s for s in os.environ[name].split(",") if s]
     if not low <= len(servers) <= high:
@@ -371,7 +411,8 @@ def sync(router, page, wanted, apply, prune):
 
 def main():
     args = sys.argv[1:]
-    if args not in ([], ["--apply"], ["--apply", "--prune"]):
+    if args not in ([], ["--apply"], ["--apply", "--prune"], ["--leases"],
+                    ["--dhcp", "on"], ["--dhcp", "off"]):
         sys.exit(__doc__)
     apply, prune = bool(args), "--prune" in args
     entries = rows()
@@ -380,6 +421,10 @@ def main():
     router = Router(os.environ["ROUTER_URL"])
     router.login(os.environ["ROUTER_USERNAME"], os.environ["ROUTER_PASSWORD"])
     try:
+        if args[:1] == ["--leases"]:
+            return print_leases(router)
+        if args[:1] == ["--dhcp"]:
+            return set_dhcp(router, args[1] == "on")
         results = [sync(router, page, page.wanted(entries), apply, prune)
                    for page in (Reservations, InternetBlocks)]
         results += [(False, sync_dns(router, page, servers, apply)) for page, servers in dns]

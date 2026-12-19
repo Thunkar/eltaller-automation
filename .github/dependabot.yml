@@ -52,6 +52,13 @@ updates:
       interval: weekly
     labels: [dependencies]
 
+  # The dnsmasq service's base image (dnsmasq/Dockerfile)
+  - package-ecosystem: docker
+    directory: /dnsmasq
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+
   # Terraform itself (terraform/Dockerfile) and its providers (the lock file)
   - package-ecosystem: docker
     directory: /terraform

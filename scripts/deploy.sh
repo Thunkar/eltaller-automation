@@ -68,7 +68,7 @@ mkdir -p "$tree"
 log "staging $(git rev-parse --short HEAD)$([[ $dirty == 1 ]] && echo ' + local changes')"
 # dashboards/home.yaml is only an export of the UI-edited main dashboard (see
 # scripts/dashboard.sh). HA doesn't read it, so it would only cause restarts.
-git ls-files -co --exclude-standard homeassistant esphome backup immich assistant mdns camera-cloud firewall frigate voice compose.yaml \
+git ls-files -co --exclude-standard homeassistant esphome backup immich assistant mdns camera-cloud firewall dnsmasq frigate voice config/dhcp-reservations.txt compose.yaml \
   ':!homeassistant/dashboards/home.yaml' | tar -cT - | tar -x -C "$tree"
 # The secrets.yaml files, the compose .env and backup/secrets/.
 scripts/render.py "$tree"
@@ -81,6 +81,7 @@ scripts/check-homeassistant.sh "$work/check/homeassistant"
 scripts/check-esphome.sh -d "$work/check/esphome"
 scripts/check-backup.sh "$tree/backup"
 scripts/check-frigate.sh "$tree/frigate"
+scripts/check-dnsmasq.sh
 
 # --- 3. ship ----------------------------------------------------------------
 log "applying on $NAS_HOST:$STACK_DIR"
@@ -89,6 +90,7 @@ ha_before="$(nas "$DOCKER inspect -f '{{.Id}}' homeassistant 2>/dev/null || true
 backup_before="$(nas "$DOCKER inspect -f '{{.Id}}' backup 2>/dev/null || true")"
 immich_before="$(nas "$DOCKER inspect -f '{{.Id}}' immich 2>/dev/null || true")"
 frigate_before="$(nas "$DOCKER inspect -f '{{.Id}}' frigate 2>/dev/null || true")"
+dnsmasq_before="$(nas "$DOCKER inspect -f '{{.Id}}' dnsmasq 2>/dev/null || true")"
 incubator_before="$(nas "$DOCKER inspect -f '{{.Id}}' voice-incubator 2>/dev/null || true")"
 out="$(tar -C "$stage" -cz . | nas "$DOCKER run --rm -i --network none \
   -v $STACK_DIR:/stack -e FORCE=$force -e OWNER=$owner \
@@ -97,11 +99,12 @@ out="$(tar -C "$stage" -cz . | nas "$DOCKER run --rm -i --network none \
   echo "$out"
   exit 1
 }
-echo "$out" | grep -vE '^(HA|BACKUP|IMMICH|FRIGATE|INCUBATOR)_CHANGED='
+echo "$out" | grep -vE '^(HA|BACKUP|IMMICH|FRIGATE|DHCP|INCUBATOR)_CHANGED='
 ha_changed="$(sed -n 's/^HA_CHANGED=//p' <<<"$out")"
 backup_changed="$(sed -n 's/^BACKUP_CHANGED=//p' <<<"$out")"
 immich_changed="$(sed -n 's/^IMMICH_CHANGED=//p' <<<"$out")"
 frigate_changed="$(sed -n 's/^FRIGATE_CHANGED=//p' <<<"$out")"
+dhcp_changed="$(sed -n 's/^DHCP_CHANGED=//p' <<<"$out")"
 incubator_changed="$(sed -n 's/^INCUBATOR_CHANGED=//p' <<<"$out")"
 
 # --- 4. up ------------------------------------------------------------------
@@ -113,6 +116,7 @@ ha_after="$(nas "$DOCKER inspect -f '{{.Id}}' homeassistant")"
 backup_after="$(nas "$DOCKER inspect -f '{{.Id}}' backup")"
 immich_after="$(nas "$DOCKER inspect -f '{{.Id}}' immich")"
 frigate_after="$(nas "$DOCKER inspect -f '{{.Id}}' frigate")"
+dnsmasq_after="$(nas "$DOCKER inspect -f '{{.Id}}' dnsmasq")"
 incubator_after="$(nas "$DOCKER inspect -f '{{.Id}}' voice-incubator")"
 if [[ "$ha_changed" == 1 && "$ha_before" == "$ha_after" ]]; then
   log "Home Assistant config changed: restarting it"
@@ -133,6 +137,11 @@ fi
 if [[ "$frigate_changed" == 1 && "$frigate_before" == "$frigate_after" ]]; then
   log "Frigate config changed: restarting it"
   nas "$DOCKER restart frigate" >/dev/null
+fi
+# dnsmasq reads config/dhcp-reservations.txt when it starts.
+if [[ "$dhcp_changed" == 1 && "$dnsmasq_before" == "$dnsmasq_after" ]]; then
+  log "DHCP reservations changed: restarting dnsmasq"
+  nas "$DOCKER restart dnsmasq" >/dev/null
 fi
 # Voice Incubator applies voice/incubator-patch.py to its code when it
 # starts. A restart keeps the code it patched before, so recreate it.

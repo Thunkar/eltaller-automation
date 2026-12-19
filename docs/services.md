@@ -31,6 +31,7 @@ which `scripts/deploy.sh` never touches.
 | WebDAV | http://webdav.local (port 8080) | none: serves `/volume1/archive/documents` | git (`compose.yaml`) |
 | Portainer | http://portainer.local (port 9000) | `/volume2/docker/portainer` | Portainer UI |
 | mDNS names (`mdns`) | none: announces the `.local` names | none | git (`mdns/`, `scripts/nas-proxy.py`). See "Local names" below |
+| DNS and DHCP (`dnsmasq`) | none: `192.168.1.181`, port 53 | leases, in the Docker volume `eltaller_dnsmasq` | git (`dnsmasq/`, `config/`). See "DNS and DHCP" below |
 | Firewall | none: isolates the internet-facing containers | none | git (`firewall/`, `compose.yaml`) |
 | Backup | none: reports to HA | `/volume2/docker/restic` (cache, state) | git (`backup/`, `terraform/`) |
 
@@ -70,6 +71,48 @@ DSM (*Control Panel → Shared Folder → Edit*), never with `mv`.
 Add a new kind of file as a new folder inside `archive`, not as a new
 shared folder. The backup keeps covering it, and its list of sources stays
 the same (see *Changing it* under Backup).
+
+## DNS and DHCP
+
+`dnsmasq` is the house's DNS server. When `NAS_DHCP` in
+`config/variables.env` is `on`, it is also the DHCP server, and the router's
+is off. **The router and the NAS must never both serve DHCP.**
+
+- **Addresses.** Each device in `config/dhcp-reservations.txt` gets its
+  fixed address. The others get a free one from the router's old pool.
+- **Names.** Each device has the name `<name>.ehome`. dnsmasq sends other
+  names to Cloudflare.
+- **IPv6.** Devices make their own addresses. The router announces the prefix
+  and the way out, because only it knows both. The NAS announces itself as
+  the DNS server, with its link-local address. That address stays the same
+  when Digi changes the prefix.
+- **Internet blocks.** The router still blocks the devices marked `lan`: their
+  traffic goes through it, not through the NAS.
+- **When the NAS is off,** names don't resolve, so the internet looks dead in
+  the whole house. New devices get no address. In DSM, keep *Control Panel →
+  Hardware & Power → General → Restart automatically* after a power failure on.
+
+### Move DHCP to the NAS
+
+1. Check that DNS works: `dig @192.168.1.181 nas.ehome`.
+2. Copy the router's leases, so that each device keeps its address:
+   `scripts/router-sync.sh --leases`. Write the output to `dnsmasq.leases` in
+   the volume `eltaller_dnsmasq`.
+3. Turn off the router's servers: `scripts/router-sync.sh --dhcp off`.
+4. Set `NAS_DHCP=on` in `config/variables.env`. Commit, push and deploy.
+
+Devices change servers when they renew their lease, within 24 hours.
+
+### Give DHCP back to the router
+
+Do this if the NAS will be off for a long time.
+
+1. If the NAS is on, stop its server: `docker stop dnsmasq`.
+2. Run `scripts/router-sync.sh --dhcp on`. Without the script, open
+   http://192.168.1.1 and go to *Red local → LAN*. Turn on *Servidor DHCP*
+   under IPv4 and *Servidor DHCPv6* under IPv6.
+3. Reconnect each device to the WiFi. Until then it keeps the NAS as its DNS
+   server.
 
 ## Local names
 
