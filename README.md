@@ -152,15 +152,12 @@ Every value comes from one of two places:
 - **Variables** describe this installation: the NAS's address and user,
   folder paths, the time zone. They are in `config/variables.env`, in git.
 
-The router's fixed addresses are in `config/dhcp-reservations.txt`, one line
-per device. The file also says which devices may reach the internet.
-`scripts/router-sync.sh --apply --prune` makes the router match the file,
-also after a router reset. The router holds at most 10 reservations.
-
-The router's DHCP servers hand out Cloudflare's DNS servers, which
-`ROUTER_DNS_IPV4` and `ROUTER_DNS_IPV6` in `config/variables.env` name.
-router-sync.sh sets them too. The router's own resolver forwards to Digi,
-which answers `127.0.0.1` for torrent indexers.
+The NAS is the house's DNS and DHCP server (`dnsmasq`). Fixed addresses are
+in `config/dhcp-reservations.txt`, one line per device. The file also says
+which devices may reach the internet. A deploy applies the addresses.
+`scripts/router-sync.sh --apply --prune` makes the router apply the blocks.
+`docs/services.md` (*DNS and DHCP*) explains both, and how to give DHCP back
+to the router.
 
 Each script loads both through `scripts/lib/env.sh`. It runs the script
 under `op run`, and the 1Password app asks for approval. Templates in

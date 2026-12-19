@@ -2,11 +2,14 @@
 # devices may reach the internet.
 # Only devices that something reaches by IP address are here. The others are
 # found by name: ESPHome devices as <name>.local, Matter devices over mDNS.
-# The router (the Digi ZTE F8748 at 192.168.1.1) holds at most 10 reservations.
 #
-# scripts/router-sync.sh --apply --prune makes the router match this file,
-# also after a router reset. scripts/check-env.sh checks that every *_HOST
-# address in variables.env is reserved here.
+# dnsmasq on the NAS gives out the addresses: scripts/deploy.sh applies them.
+# The router (the Digi ZTE F8748 at 192.168.1.1) blocks the "lan" devices:
+# scripts/router-sync.sh --apply --prune applies that, also after a router
+# reset. It also copies the reservations to the router, for when the router
+# serves DHCP. The router holds at most 10.
+# scripts/check-env.sh checks that every *_HOST address in variables.env is
+# reserved here.
 #
 # Columns: name, MAC, IP, access, then why the address must stay fixed.
 # access is "internet", or "lan": the router blocks the device's internet
