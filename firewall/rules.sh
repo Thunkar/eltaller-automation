@@ -1,7 +1,7 @@
 #!/bin/sh
-# Isolates the Docker networks of the services that the internet can reach.
-# Their containers can answer connections, but can't open one to the NAS, the
-# LAN, Tailscale or another Docker network.
+# Isolates some Docker networks from the rest of the house. Their containers
+# can answer connections, but can't open one to the NAS, the LAN, Tailscale or
+# another Docker network.
 #
 #   ISOLATED     bridge interfaces to isolate
 #   NO_INTERNET  those that can't open connections to the internet either

@@ -1,0 +1,48 @@
+# The house's DNS and DHCP server (docs/services.md, "DNS and DHCP").
+
+# The devices in config/devices.toml: their fixed addresses and names.
+conf-file=/etc/dnsmasq/devices.conf
+
+# The container runs as root with few capabilities, on a read-only filesystem.
+user=root
+group=root
+pid-file=/tmp/dnsmasq.pid
+
+# --- DNS ---
+# Answer only clients on the NAS's own networks. This works only without
+# interface and listen-address options.
+local-service
+no-hosts
+cache-size=10000
+# Names without a dot, and reverse lookups of private addresses, stay here.
+domain-needed
+bogus-priv
+# <device>.ehome. .local belongs to mDNS.
+domain=ehome
+local=/ehome/
+local=/local/
+# Cloudflare answers the rest. Digi's servers answer 127.0.0.1 for torrent
+# indexers.
+no-resolv
+server=1.1.1.1
+server=1.0.0.1
+server=2606:4700:4700::1111
+server=2606:4700:4700::1001
+
+# --- IPv4: DHCP ---
+# The only DHCP server: the router's must be off.
+dhcp-authoritative
+dhcp-range=192.168.1.2,192.168.1.254,255.255.255.0,24h
+dhcp-option=option:router,${ROUTER_HOST}
+dhcp-option=option:dns-server,${NAS_HOST}
+dhcp-leasefile=/data/dnsmasq.leases
+
+# --- IPv6: the DNS server only ---
+# Devices make their own addresses, and the router announces the prefix and
+# the way out. The NAS announces the DNS server: its link-local address, which
+# stays the same when Digi changes the prefix. A router lifetime of 0 says
+# that the NAS is not a way out.
+enable-ra
+dhcp-range=::,constructor:eth0,ra-stateless
+ra-param=eth0,0,0
+dhcp-option=option6:dns-server,[fe80::]

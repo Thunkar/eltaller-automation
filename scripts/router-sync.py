@@ -1,31 +1,24 @@
 #!/usr/bin/env python3
-"""Make the router match config/dhcp-reservations.txt.
+"""Make the router match this repo.
 
-Run it through scripts/router-sync.sh, which loads ROUTER_URL,
-ROUTER_USERNAME, ROUTER_PASSWORD, ROUTER_DNS_IPV4 and ROUTER_DNS_IPV6. It
-drives the web interface of the Digi ZTE F8748 and syncs two of its lists:
+Run it through scripts/router-sync.sh, which loads ROUTER_HOST,
+ROUTER_USERNAME and ROUTER_PASSWORD. It drives the web interface of the Digi
+ZTE F8748:
 
-  - the DHCP reservations: Red local > LAN > IPv4 > Restricción de DHCP;
-  - the internet blocks of the devices marked "lan": Internet > Seguridad >
-    Controles Parentales, a rule with "Acceso a internet prohibido" all day.
-    The block stops internet traffic only. The LAN still reaches the device.
+  - The internet blocks: one for each device with internet = false in
+    config/devices.toml (Internet > Seguridad > Controles Parentales, a rule
+    with "Acceso a internet prohibido" all day). A block stops internet
+    traffic only. The LAN still reaches the device.
+  - The DHCP and DHCPv6 servers: off, because dnsmasq on the NAS is the DHCP
+    server (Red local > LAN).
 
-It also sets the DNS servers that the router's DHCP servers hand out:
-ROUTER_DNS_IPV4 (two servers) and ROUTER_DNS_IPV6 (up to three), both
-comma-separated. The router's own resolver forwards to Digi's, which
-answers 127.0.0.1 for torrent indexers.
+  router-sync.py            show the differences and change nothing
+  router-sync.py --apply    make the changes. It also deletes the blocks that
+                            are not in the file
+  router-sync.py --dhcp-on  turn the router's DHCP servers on, for when the
+                            NAS is off (docs/services.md, "DNS and DHCP")
 
-  router-sync.py                  show the differences and change nothing
-  router-sync.py --apply          add the missing entries, fix wrong ones
-  router-sync.py --apply --prune  also delete the entries not in the file
-  router-sync.py --dhcp on|off    turn the router's DHCP and DHCPv6 servers on
-                                  or off, and nothing else
-  router-sync.py --leases         print the router's leases in the format of
-                                  dnsmasq's lease file, and change nothing
-
-Without --prune it keeps the router's extra entries and lists them. The
-router holds at most 10 reservations. Needs only the Python standard
-library and the openssl command.
+Needs only the Python standard library and the openssl command.
 """
 
 import base64
@@ -39,12 +32,10 @@ import re
 import subprocess
 import sys
 import tempfile
-import time
 import urllib.parse
 import urllib.request
-from pathlib import Path
 
-FILE = Path(__file__).resolve().parent.parent / "config" / "dhcp-reservations.txt"
+import devices
 
 
 def encode(value):
@@ -77,8 +68,9 @@ def instances(xml):
 
 
 class Router:
-    def __init__(self, url):
-        self.url = url.rstrip("/")
+    def __init__(self, host):
+        self.host = host
+        self.url = f"http://{host}"
         self.opener = urllib.request.build_opener(
             urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
         self.token = ""
@@ -116,10 +108,6 @@ class Router:
         # The router allows one admin session: free it for the browser.
         self.post("/?_type=loginData&_tag=logout_entry",
                   f"IF_LogOff=1&_sessionTOKEN={encode(self.token)}")
-
-    @property
-    def host(self):
-        return urllib.parse.urlparse(self.url).hostname
 
     def read(self, page):
         """Open the page's view, keep its session token, and read its list.
@@ -177,39 +165,17 @@ class Router:
         return base64.b64encode(out).decode()
 
 
-class Reservations:
-    """Red local > LAN > IPv4 > Restricción de DHCP."""
-    title = "DHCP reservation"
-    view = "/?_type=menuView&_tag=lanMgrIpv4&Menu3Location=0"
-    data = "/?_type=menuData&_tag=Localnet_LanMgrIpv4_DHCPStaticRule_lua.lua"
-    mac_key = "MACAddr"
-
-    @staticmethod
-    def wanted(rows):
-        return [{"Name": n, "MACAddr": mac, "IPAddr": ip} for n, mac, ip, _ in rows]
-
-    @staticmethod
-    def fields(inst_id, e):
-        mac, ip = e["MACAddr"], e["IPAddr"]
-        return ([("_InstID", inst_id), ("MACAddr", mac), ("IPAddr", ip), ("Name", e["Name"])]
-                + [(f"sub_MACAddr{i}", p) for i, p in enumerate(mac.split(":"))]
-                + [(f"sub_IPAddr{i}", p) for i, p in enumerate(ip.split("."))]
-                + [("Btn_cancel_DHCPStaticRule", ""), ("Btn_apply_DHCPStaticRule", "")])
-
-
 class InternetBlocks:
     """Internet > Seguridad > Controles Parentales: no internet, all day."""
-    title = "internet block"
     view = "/?_type=menuView&_tag=parentCtrl&Menu3Location=0"
     data = "/?_type=menuData&_tag=firewall_parentctrl_lua.lua"
-    mac_key = "ChildId"
     rule = {"Enable": "1", "Week": "127", "StartHour": "0", "StartMin": "0",
             "EndHour": "23", "EndMin": "59", "FilterMode": "NotAllowed"}
 
     @classmethod
-    def wanted(cls, rows):
-        return [{"Name": n, "ChildId": mac, **cls.rule}
-                for n, mac, _, access in rows if access == "lan"]
+    def wanted(cls):
+        return {d["mac"].lower(): {"Name": name, "ChildId": d["mac"].lower(), **cls.rule}
+                for name, d in devices.load().items() if not d["internet"]}
 
     @staticmethod
     def fields(inst_id, e):
@@ -225,219 +191,114 @@ def ip_parts(name, addr):
     return [(f"sub_{name}{i}", p) for i, p in enumerate(addr.split("."))]
 
 
-class Ipv4Dns:
-    """Red local > LAN > IPv4 > Servidor DHCP: ISP DNS off, two servers."""
-    title = "DHCPv4 DNS"
+class Dhcpv4:
+    """Red local > LAN > IPv4 > Servidor DHCP."""
+    title = "DHCP"
     view = "/?_type=menuView&_tag=lanMgrIpv4&Menu3Location=0"
     data = "/?_type=menuData&_tag=Localnet_LanMgrIpv4_DHCPBasicCfg_lua.lua"
+    switch = "ServerEnable"
     encoded = ("IPAddr", "MinAddress", "MaxAddress", "DNSServer1", "DNSServer2")
 
     @staticmethod
-    def servers(config):
-        c = next(i for i in config if "DnsServerSource" in i)
-        return [c["DNSServer1"], c["DNSServer2"]] if c["DnsServerSource"] == "0" else ["ISP DNS"]
-
-    @staticmethod
-    def form(config, servers, host):
-        c = next(i for i in config if "DnsServerSource" in i)
-        dns1, dns2 = servers
+    def form(config, host):
+        c = next(i for i in config if "ServerEnable" in i)
         return ([("IF_URL_HOST", host), ("_InstID", c["_InstID"]), ("IPAddr", c["IPAddr"]),
                  ("SubMask", c["SubMask"]), ("SubnetMask", c["SubnetMask"]),
                  ("MinAddress", c["MinAddress"]), ("MaxAddress", c["MaxAddress"]),
-                 ("IPRouters", ""), ("DNSServer1", dns1), ("DNSServer2", dns2),
+                 ("IPRouters", ""), ("DNSServer1", c["DNSServer1"]), ("DNSServer2", c["DNSServer2"]),
                  ("LeaseTime", c["LeaseTime"]), ("ServerEnable", c["ServerEnable"])]
                 + ip_parts("IPAddr", c["IPAddr"]) + ip_parts("SubMask", c["SubMask"])
                 + ip_parts("MinAddress", c["MinAddress"]) + ip_parts("MaxAddress", c["MaxAddress"])
-                + [("DnsServerSource", "0")] + ip_parts("DNSServer1", dns1)
-                + ip_parts("DNSServer2", dns2)
+                + [("DnsServerSource", c["DnsServerSource"])]
+                + ip_parts("DNSServer1", c["DNSServer1"]) + ip_parts("DNSServer2", c["DNSServer2"])
                 + [("DomainName", c["DomainName"]), ("Btn_cancel_DHCPBasicCfg", ""),
                    ("Btn_apply_DHCPBasicCfg", "")])
 
 
-class Ipv6Dns:
-    """Red local > LAN > IPv6 > Servidor DHCPv6: manual DNS, up to three servers.
-
-    The router's RA sets the "other configuration" flag, so clients take
-    their DNS servers from DHCPv6.
-    """
-    title = "DHCPv6 DNS"
+class Dhcpv6:
+    """Red local > LAN > IPv6 > Servidor DHCPv6."""
+    title = "DHCPv6"
     view = "/?_type=menuView&_tag=lanMgrIpv6&Menu3Location=0"
     data = "/?_type=menuData&_tag=dhcp6s_dhcpserver_lua.lua"
+    switch = "Enable"
     encoded = ()
 
     @staticmethod
-    def servers(config):
-        c = next(i for i in config if "ManualDNSEnable" in i)
-        if c["ManualDNSEnable"] != "1":
-            return ["Auto"]
-        return [c[f"DNSAddr{n}"] for n in (1, 2, 3) if c[f"DNSAddr{n}"]]
-
-    @staticmethod
-    def form(config, servers, host):
-        c = next(i for i in config if "ManualDNSEnable" in i)
+    def form(config, host):
+        c = next(i for i in config if "Enable" in i)
         dns = next(i for i in config if "Ipv6DnsOrigin" in i)
-        addrs = (servers + ["", "", ""])[:3]
         manual = [("IANAManualPrefixes", c["IANAManualPrefixes"])] if c["IsPrefixAutoMode"] != "1" else []
         return ([("_InstID", c["_InstID"]), ("_InstID_DNS", dns["_InstID"]), ("_InstID_POOL", ""),
                  ("IANAEnable", c["IANAEnable"]), ("IsPrefixAutoMode", c["IsPrefixAutoMode"])]
                 + manual
-                + [("Enable", c["Enable"]), ("ManualDNSEnable", "1")]
-                + [(f"DNSAddr{n}", a) for n, a in enumerate(addrs, 1)]
+                + [("Enable", c["Enable"]), ("ManualDNSEnable", c["ManualDNSEnable"])]
+                + [(f"DNSAddr{n}", c[f"DNSAddr{n}"]) for n in (1, 2, 3)]
                 + [("DnsRefreshTime", c["DnsRefreshTime"]),
                    ("Btn_cancel_IPv6DHCPServer", ""), ("Btn_apply_IPv6DHCPServer", ""),
                    ("Btn_PrefixUpd_IPv6DHCPServer", ""), ("Btn_SelfUpd_IPv6DHCPServer", "")])
 
 
-def sync_dns(router, page, servers, apply):
-    """Set the DNS servers of one DHCP server. Return whether they differed."""
+def plan_blocks(router):
+    """Return the changes to make: (verb, instance id, entry).
+
+    Deletions come first, so they free room for the additions.
+    """
+    wanted = InternetBlocks.wanted()
+    current = {r["ChildId"].lower(): r for r in router.read(InternetBlocks)}
+    changes = [("delete", r["_InstID"], r) for mac, r in current.items() if mac not in wanted]
+    for mac, entry in wanted.items():
+        rule = current.get(mac)
+        if rule is None:
+            changes.append(("add", "-1", entry))
+        elif any(rule.get(k) != v for k, v in entry.items() if k != "ChildId"):
+            changes.append(("fix", rule["_InstID"], entry))
+    return changes
+
+
+def sync_blocks(router, apply):
+    """Sync the internet blocks. Return whether they differed."""
+    changes = plan_blocks(router)
+    for verb, inst_id, entry in changes:
+        print(f"  {verb} internet block: {entry['Name']} {entry['ChildId']}")
+        if apply:
+            router.send(InternetBlocks, "Delete" if verb == "delete" else "Apply", inst_id, entry)
+    if changes and apply and plan_blocks(router):
+        sys.exit("router: some internet block changes did not stick")
+    return bool(changes)
+
+
+def set_dhcp(router, page, on, apply):
+    """Turn one DHCP server on or off. Return whether it differed."""
+    want = "1" if on else "0"
     config = router.read(page)
-    now = page.servers(config)
-    if now == servers:
+    server = next(i for i in config if page.switch in i)
+    if server[page.switch] == want:
         return False
-    print(f"  fix {page.title}: {' '.join(now)} -> {' '.join(servers)}")
+    print(f"  turn {'on' if on else 'off'} the {page.title} server")
     if apply:
-        router.submit(page.data, [("IF_ACTION", "Apply")]
-                      + page.form(config, servers, router.host), page.encoded)
-        if page.servers(router.read(page)) != servers:
+        server[page.switch] = want
+        router.submit(page.data, [("IF_ACTION", "Apply")] + page.form(config, router.host), page.encoded)
+        if next(i for i in router.read(page) if page.switch in i)[page.switch] != want:
             sys.exit(f"router: the {page.title} change did not stick")
     return True
 
 
-class Leases:
-    """Red local > LAN > IPv4 > Direcciones asignadas (DHCP)."""
-    view = Ipv4Dns.view
-    data = "/?_type=menuData&_tag=Localnet_LanMgrIpv4_DHCPHostInfo_lua.lua"
-
-
-def print_leases(router):
-    """dnsmasq's format: expiry, MAC, IP, name, client id. * is unknown."""
-    now = int(time.time())
-    for lease in router.read(Leases):
-        left = int(lease["ExpiredTime"])
-        if left > 0:  # -1 is a reservation: dnsmasq has those in its config
-            name = html.unescape(lease["HostName"])
-            if not re.fullmatch(r"[A-Za-z0-9-]{1,63}", name):
-                name = "*"
-            print(now + left, lease["MACAddr"].lower(), lease["IPAddr"], name, "*")
-
-
-def set_dhcp(router, on):
-    """Turn the DHCP and DHCPv6 servers on or off. They keep their settings."""
-    want = "1" if on else "0"
-    for page, key, servers in ((Ipv4Dns, "ServerEnable", dns_servers("ROUTER_DNS_IPV4", 2, 2)),
-                               (Ipv6Dns, "Enable", dns_servers("ROUTER_DNS_IPV6", 1, 3))):
-        name = page.title.removesuffix(" DNS")
-        config = router.read(page)
-        server = next(i for i in config if key in i)
-        if server[key] != want:
-            server[key] = want
-            router.submit(page.data, [("IF_ACTION", "Apply")]
-                          + page.form(config, servers, router.host), page.encoded)
-            if next(i for i in router.read(page) if key in i)[key] != want:
-                sys.exit(f"router: the {name} change did not stick")
-        print(f"router: {name} server {'on' if on else 'off'}")
-
-
-def dns_servers(name, low, high):
-    servers = [s for s in os.environ[name].split(",") if s]
-    if not low <= len(servers) <= high:
-        sys.exit(f"{name}: give {low} to {high} servers, comma-separated")
-    return servers
-
-
-def rows():
-    out = []
-    for line in FILE.read_text().splitlines():
-        if line.strip() and not line.lstrip().startswith("#"):
-            name, mac, ip, access = line.split()[:4]
-            out.append((name, mac.lower(), ip, access))
-    return out
-
-
-def plan(page, wanted, current, prune):
-    """Return the changes to make, the conflicts, and the router's extra entries.
-
-    A change is (kind, instance id, entry, the router's entry or None).
-    Deletions come first, so they free room for the additions.
-    """
-    by_mac = {r[page.mac_key].lower(): r for r in current}
-    by_ip = {r["IPAddr"]: r for r in current if "IPAddr" in r}
-    changes, conflicts = [], []
-    for e in wanted:
-        rule = by_mac.get(e[page.mac_key])
-        other = by_ip.get(e.get("IPAddr"))
-        if other and other[page.mac_key].lower() != e[page.mac_key]:
-            conflicts.append(f"{e['Name']}: {e['IPAddr']} is reserved for "
-                             f"{other['Name']} ({other[page.mac_key]})")
-        elif rule is None:
-            changes.append(("add", "-1", e, None))
-        elif any(rule.get(k) != v for k, v in e.items() if k != page.mac_key):
-            changes.append(("fix", rule["_InstID"], e, rule))
-    macs = {e[page.mac_key] for e in wanted}
-    extra = [r for r in current if r[page.mac_key].lower() not in macs]
-    if prune:
-        changes = [("delete", r["_InstID"], r, None) for r in extra] + changes
-        extra = []
-    return changes, conflicts, extra
-
-
-def describe(page, e):
-    return f"{e['Name']:26} {e[page.mac_key]} {e.get('IPAddr', '')}".rstrip()
-
-
-def report(page, changes, conflicts, extra):
-    for kind, _, e, rule in changes:
-        was = f" (now {rule['Name']})" if rule else ""
-        print(f"  {kind} {page.title}: {describe(page, e)}{was}")
-    for c in conflicts:
-        print(f"  CONFLICT {page.title}: {c}")
-    for r in extra:
-        print(f"  extra {page.title} on the router, kept: {describe(page, r)}")
-
-
-def sync(router, page, wanted, apply, prune):
-    """Sync one list. Return whether it had conflicts and whether it differed."""
-    changes, conflicts, extra = plan(page, wanted, router.read(page), prune)
-    report(page, changes, conflicts, extra)
-    if changes and apply:
-        for kind, inst_id, e, _ in changes:
-            router.send(page, "Delete" if kind == "delete" else "Apply", inst_id, e)
-        left, _, _ = plan(page, wanted, router.read(page), prune)
-        if left:
-            report(page, left, [], [])
-            sys.exit(f"router: some {page.title} changes did not stick")
-    return bool(conflicts), bool(changes)
-
-
 def main():
-    args = sys.argv[1:]
-    if args not in ([], ["--apply"], ["--apply", "--prune"], ["--leases"],
-                    ["--dhcp", "on"], ["--dhcp", "off"]):
+    if sys.argv[1:] not in ([], ["--apply"], ["--dhcp-on"]):
         sys.exit(__doc__)
-    apply, prune = bool(args), "--prune" in args
-    entries = rows()
-    dns = [(Ipv4Dns, dns_servers("ROUTER_DNS_IPV4", 2, 2)),
-           (Ipv6Dns, dns_servers("ROUTER_DNS_IPV6", 1, 3))]
-    router = Router(os.environ["ROUTER_URL"])
+    apply, dhcp_on = len(sys.argv) > 1, "--dhcp-on" in sys.argv
+    router = Router(os.environ["ROUTER_HOST"])
     router.login(os.environ["ROUTER_USERNAME"], os.environ["ROUTER_PASSWORD"])
     try:
-        if args[:1] == ["--leases"]:
-            return print_leases(router)
-        if args[:1] == ["--dhcp"]:
-            return set_dhcp(router, args[1] == "on")
-        results = [sync(router, page, page.wanted(entries), apply, prune)
-                   for page in (Reservations, InternetBlocks)]
-        results += [(False, sync_dns(router, page, servers, apply)) for page, servers in dns]
+        changed = [set_dhcp(router, page, dhcp_on, apply) for page in (Dhcpv4, Dhcpv6)]
+        if not dhcp_on:
+            changed.append(sync_blocks(router, apply))
     finally:
         router.logout()
-    if not any(changed for _, changed in results):
-        print("the router matches config/dhcp-reservations.txt and its DNS variables")
-    elif apply:
-        print("applied: the router matches config/dhcp-reservations.txt and its DNS variables")
+    if not any(changed):
+        print("the router needs no changes")
     else:
-        print("dry run: run with --apply to make these changes")
-    if any(conflict for conflict, _ in results):
-        sys.exit(1)
+        print("applied" if apply else "dry run: run with --apply to make these changes")
 
 
 if __name__ == "__main__":

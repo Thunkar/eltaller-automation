@@ -184,7 +184,7 @@ services:
       OWN_IP: ${CAMERA_GATEWAY_HOST:?}
       CAMERA_HOST: ${GARAGE_CAMERA_HOST:?}
       LAN_SUBNET: 192.168.1.0/24
-    # The router reserves the container's address for this MAC address.
+    # config/devices.toml has this MAC address: the router blocks its internet.
     mac_address: "02:42:c0:a8:01:fa"
     networks:
       lan:
@@ -196,8 +196,8 @@ services:
   jellyfin:
     image: jellyfin/jellyfin:12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
     container_name: jellyfin
-    # The internet reaches Jellyfin, so it has a network of its own. The
-    # firewall service keeps it off the LAN, the NAS and the other services.
+    # Isolated: it has a network of its own, and the firewall service keeps it
+    # off the LAN, the NAS and the other services.
     networks:
       - jellyfin
     ports:
@@ -706,7 +706,7 @@ services:
           create_host_path: false
 
   # --- Admin -----------------------------------------------------------------
-  # Keeps the containers that the internet can reach off the LAN and the NAS
+  # Keeps the containers on isolated networks off the LAN and the NAS
   # (firewall/rules.sh). It sets iptables rules on the NAS itself, so it needs
   # host networking and NET_ADMIN. It listens on nothing. The docker-di*
   # networks are dangerous-inclinations' (its own repo and deploy).
@@ -736,8 +736,8 @@ services:
       timeout: 30s
       start_period: 10s
 
-  # The house's DNS server, and its DHCP server when NAS_DHCP is on
-  # (docs/services.md, "DNS and DHCP"). Built on the NAS from dnsmasq/.
+  # The house's DNS and DHCP server (docs/services.md, "DNS and DHCP").
+  # Built on the NAS from dnsmasq/.
   dnsmasq:
     build: ./dnsmasq
     container_name: dnsmasq
@@ -755,17 +755,12 @@ services:
       - NET_BIND_SERVICE # DNS (53) and DHCP (67, 547)
       - SETGID # dnsmasq sets its group when it starts, even to root
     tmpfs:
-      - /tmp # the configuration that start.sh writes
+      - /tmp # the PID file
     environment:
       TZ: ${TZ:?}
-      NAS_HOST: ${NAS_HOST:?}
-      ROUTER_URL: ${ROUTER_URL:?}
-      UPSTREAM_DNS: ${ROUTER_DNS_IPV4:?},${ROUTER_DNS_IPV6:?}
-      NAS_DHCP: ${NAS_DHCP:?}
     volumes:
-      # config/dhcp-reservations.txt. The folder, not the file: a deploy
-      # replaces the file, and a file mount would keep the old one.
-      - ./config:/config:ro
+      # dnsmasq.conf and devices.conf, which scripts/render.py writes.
+      - ./dnsmasq:/etc/dnsmasq:ro
       # The leases. Not backed up: clients renew them.
       - dnsmasq:/data
     healthcheck:

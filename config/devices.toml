@@ -1,0 +1,77 @@
+# The devices with a fixed address, and which of them may reach the internet.
+# Only devices that something reaches by IP address are here. The others are
+# found by name: ESPHome devices as <name>.local, Matter devices over mDNS.
+#
+# - scripts/deploy.sh gives dnsmasq the addresses and the names
+#   (<name>.ehome).
+# - scripts/router-sync.sh --apply makes the router block the internet traffic
+#   of each device with internet = false. The LAN still reaches it.
+#
+# Add a cloud device (a Tuya plug) to HA before you set internet = false: its
+# setup needs the cloud.
+
+[router]
+mac = "84:3C:99:3D:8A:67"
+ip = "192.168.1.1"
+internet = true
+why = "ROUTER_HOST: the Digi ZTE F8748, the way out to the internet. Static on the router"
+
+[nas]
+mac = "90:09:D0:7D:1B:6D"
+ip = "192.168.1.181"
+internet = true
+why = "NAS_HOST: the scripts, the house's DNS server, HA's internal_url, the Shelly's CoIoT target. Static in DSM"
+
+[shelly-em]
+mac = "C4:5B:BE:6B:72:92"
+ip = "192.168.1.4"
+internet = true
+why = "SHELLY_EM_HOST: packages/energy.yaml polls it every 2 s"
+
+[thermostat-attic]
+mac = "C4:E7:AE:26:65:32"
+ip = "192.168.1.40"
+internet = false
+why = "ATTIC_THERMOSTAT_HOST: meross_lan and packages/wifi.yaml connect to it"
+
+[living-room-ambient-light]
+mac = "38:1F:8D:8B:B4:18"
+ip = "192.168.1.59"
+internet = false
+why = "tuya_local connects to this address (the TV's LED strip plug)"
+
+[living-room-christmas-lights]
+mac = "18:DE:50:51:96:28"
+ip = "192.168.1.68"
+internet = false
+why = "tuya_local connects to this address"
+
+[printer]
+mac = "4C:82:A9:E9:1B:73"
+ip = "192.168.1.93"
+internet = true
+why = "the Brother DCP-L3560CDW: the computers print and scan to this address"
+
+[vacuum]
+mac = "B0:4A:39:69:20:62"
+ip = "192.168.1.116"
+internet = true
+why = "the Roborock S8: HA cached this address and only finds a new one through the cloud"
+
+[heat-pump]
+mac = "54:92:6A:B3:95:76"
+ip = "192.168.1.140"
+internet = false
+why = "the KJRH-120F controller: HA's midea integration connects to this address"
+
+[garage-camera]
+mac = "A8:31:62:25:EF:2F"
+ip = "192.168.1.228"
+internet = true
+why = "GARAGE_CAMERA_HOST: Frigate reads its RTSP streams. Static on the camera, with camera-cloud as its gateway. Keep internet = true (docs/devices.md)"
+
+[camera-gateway]
+mac = "02:42:C0:A8:01:FA"
+ip = "192.168.1.250"
+internet = false
+why = "CAMERA_GATEWAY_HOST: camera-cloud, the garage camera's gateway. Static in compose.yaml"

@@ -65,8 +65,7 @@ backup/                 offsite backup: restic profiles, ssh settings, HA report
                         the export of DSM's settings
 terraform/              Hetzner resources: the backup's Storage Box
 config/                 variables.env, secret references, templates (see Secrets),
-                        dhcp-reservations.txt (the router's fixed addresses and
-                        internet blocks)
+                        devices.toml (fixed addresses and internet blocks)
 scripts/                deploy, checks, rendering, flashing, terraform
 docs/devices.md         devices and their local-control plan
 docs/services.md        services: ports, data folders, notes; backup setup and restore
@@ -152,12 +151,9 @@ Every value comes from one of two places:
 - **Variables** describe this installation: the NAS's address and user,
   folder paths, the time zone. They are in `config/variables.env`, in git.
 
-The NAS is the house's DNS and DHCP server (`dnsmasq`). Fixed addresses are
-in `config/dhcp-reservations.txt`, one line per device. The file also says
-which devices may reach the internet. A deploy applies the addresses.
-`scripts/router-sync.sh --apply --prune` makes the router apply the blocks.
-`docs/services.md` (*DNS and DHCP*) explains both, and how to give DHCP back
-to the router.
+The NAS is the house's DNS and DHCP server. `config/devices.toml` lists the
+devices with a fixed address, and which of them may reach the internet.
+`docs/services.md` (*DNS and DHCP*) explains it.
 
 Each script loads both through `scripts/lib/env.sh`. It runs the script
 under `op run`, and the 1Password app asks for approval. Templates in
@@ -239,9 +235,8 @@ pushes), so it listens directly on the NAS's port 8123. Point the proxy at
 
 - This repo is public: secrets stay in 1Password. The repo holds only
   references to them, and CI never sees a real one.
-
-- No ports are forwarded. Use Tailscale (already on the NAS) for remote
-  access, or your reverse proxy.
+- For remote access, use Tailscale (already on the NAS) or DSM's reverse
+  proxy. Its public entries are not in this repo.
 - HA bans IPs after 5 failed logins and is not in `default_config` mode:
   `homeassistant_alerts`, `analytics` and `cloud` are not loaded.
 - ESPHome's dashboard has its own login. Every ESPHome device uses an

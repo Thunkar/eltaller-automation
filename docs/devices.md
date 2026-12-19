@@ -17,8 +17,8 @@ house mains; channel 2 has no clamp.
 - `packages/energy.yaml` also polls `/status` every 2 s, so the EV balancer
   reacts quickly. It exposes `sensor.grid_power`, `sensor.grid_voltage` and
   `sensor.grid_headroom`.
-- Its address 192.168.1.4 is reserved (`config/dhcp-reservations.txt`). The
-  2 s poll uses that IP.
+- Its address 192.168.1.4 is fixed (`config/devices.toml`). The 2 s poll
+  uses that IP.
 - Energy dashboard: grid consumption is `sensor.shelly_em_channel_1_energy`
   (power `sensor.shelly_em_channel_1_power`). The EV and the heat pump are
   individual devices: `sensor.ev_charging_energy` and
@@ -89,7 +89,7 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
 - Moved to the new WiFi through its old fallback hotspot, then updated over
   the air. Added to HA on 2026-12-04 as `light.studio_ceiling_light` and
   `fan.studio_ceiling_fan`.
-- HA finds it by name (`studio.local`), so it needs no reserved address.
+- HA finds it by name (`studio.local`), so it needs no fixed address.
 
 - The remote is one-way, so HA shows the state it last commanded, not the
   fan's real state.
@@ -135,7 +135,7 @@ English.
   upload, so the first install allowed a plaintext upload
   (`allow_plaintext_upload: true`) in a temporary copy of
   `common/base.yaml`. Later installs are encrypted.
-- HA finds it by name (`voice-livingroom.local`), so it needs no reserved
+- HA finds it by name (`voice-livingroom.local`), so it needs no fixed
   address. Its entities start with `living_room_voice_`, for example
   `assist_satellite.living_room_voice_assist_satellite`.
 
@@ -143,7 +143,7 @@ English.
 
 HA's Android TV Remote integration controls it over the LAN, with Google's
 remote protocol (MAC 84:C8:A0:16:80:7C). Paired on 2026-12-14 with the code
-that the TV shows. HA found it by zeroconf, so it needs no reserved address.
+that the TV shows. HA found it by zeroconf, so it needs no fixed address.
 
 - `media_player.living_room_tv`: on, off, volume and the current app.
   Exposed to Assist, with the aliases Tele, Televisión and Tele del salón.
@@ -320,10 +320,10 @@ release's `custom_components/tuya_local` over it.
 - The local key changes only when the plug is paired again in the app. A
   router reset that keeps the WiFi names and passwords keeps the keys.
 - `tuya_local` stores the plug's IP address and does not look for it
-  again. Reserve each plug's address in `config/dhcp-reservations.txt`.
-- The router blocks their internet access: their lines in that file say
-  `lan`. Mark a plug `lan` only after you add it to HA, because the
-  setup needs the cloud.
+  again. Give each plug a fixed address in `config/devices.toml`.
+- The router blocks their internet access: they have `internet = false` in
+  that file. Set it only after you add the plug to HA, because the setup
+  needs the cloud.
 
 Add a plug:
 
@@ -336,9 +336,9 @@ Add a plug:
    login in the app.
 4. Pick the plug. HA searches the LAN for its IP address for up to 20 s.
    Accept the device type that `tuya_local` suggests.
-5. Add its MAC, IP and `lan` to `config/dhcp-reservations.txt`. Run
-   `scripts/router-sync.sh --apply --prune`. The router then reserves its
-   address and blocks its internet access.
+5. Add it to `config/devices.toml`, with `internet = false`. Run
+   `scripts/deploy.sh` to fix its address, and
+   `scripts/router-sync.sh --apply` to block its internet access.
 
 ## Thermostats: Pressman WiFi (Tuya → ESPHome) ✅🔧
 
@@ -381,7 +381,7 @@ control.
     unit together. See `homeassistant/packages/heating.yaml`.
   - Each unit passed a relay test: a target change over the API switched
     the relay on terminal 3 within 10 s.
-  - HA finds them by name, so they need no reserved addresses.
+  - HA finds them by name, so they need no fixed addresses.
 - The upstairs units are out of range of the Linux machine. Bedroom L and
   the main bedroom were flashed with their front units fitted to the studio
   base, next to the machine. See `docs/tuya-flashing.md`.
@@ -435,7 +435,7 @@ control.
     keeps trying. The local API refuses to change that server
     (`Appliance.Config.Key` closes the connection), and meross_lan's unbind
     is a factory reset. The router blocks its internet access instead:
-    its line in `config/dhcp-reservations.txt` says `lan`.
+    it has `internet = false` in `config/devices.toml`.
 - The original attic unit had a CB3S (BK7231N) on board E66A-019-V1.3,
   with Tuya firmware 2.1.17. UnTuyaOS3 does not support that firmware, so
   the module was flashed over serial, in place on the board. The ESPHome
@@ -485,7 +485,7 @@ floor) and "buhardilla" (attic).
   HA command failed. The port opened again 15 s after the block was lifted.
   So this firmware gives local control only while it reaches Roborock's
   cloud.
-- Its address 192.168.1.116 (MAC B0:4A:39:69:20:62) is reserved. HA saves
+- Its address 192.168.1.116 (MAC B0:4A:39:69:20:62) is fixed. HA saves
   the address and looks up a new one only through the cloud.
 - HA saves the device list, the three map images and the robot's address in
   `.storage/roborock/`, when the integration unloads.
@@ -553,9 +553,9 @@ answers on 192.168.1.108, Dahua's factory address, with the same MAC.
   set over ONVIF. After a reset of the camera, run
   `scripts/garage-camera-network.sh --apply`. To use the IMOU app again, run
   it with `--online`. The camera then takes its address from DHCP and the
-  router becomes its gateway, until the next `--apply`. Keep the camera
-  `internet` in `config/dhcp-reservations.txt`: it can't reach the internet
-  through `camera-cloud` anyway.
+  router becomes its gateway, until the next `--apply`. Keep
+  `internet = true` for the camera in `config/devices.toml`: it can't reach
+  the internet through `camera-cloud` anyway.
 - How `camera-cloud` works: the camera sends its DNS queries to fixed
   servers (8.8.8.8), and `camera-cloud` answers them all with its own
   address. Its cloud services speak HTTP with JSON over TLS on ports 10000,
@@ -572,7 +572,7 @@ A Midea M-Thermal heat pump with a **KJRH-120F** wired controller (model code
 
 - Core `midea` integration, over the LAN (port 6444). Added 2026-12-12 as
   "Heat pump", at 192.168.1.140. The integration stores that address, so
-  it is reserved in `config/dhcp-reservations.txt`.
+  it is fixed in `config/devices.toml`.
 - The controller needs a token and a key. HA got them once from Midea's cloud
   with a SmartHome (MSmartHome) account. They are in HA's `.storage`, which
   the offsite backup covers. Keep them: Midea may stop issuing them.
@@ -580,8 +580,8 @@ A Midea M-Thermal heat pump with a **KJRH-120F** wired controller (model code
   restart when they cannot reach the cloud, but this one answered every ping
   for the first three hours, and HA reconnected after each restart. Not yet
   tested: a power cycle of the controller with the block on. If it drops off
-  the LAN, change `lan` to `internet` in `config/dhcp-reservations.txt` and run
-  `scripts/router-sync.sh --apply --prune`.
+  the LAN, set `internet = true` in `config/devices.toml` and run
+  `scripts/router-sync.sh --apply`.
 - With the block on, the SmartHome app does not work.
 - Entities:
   - `climate.garage_heat_pump_zone_1_thermostat`: the water for the rooms.
@@ -618,9 +618,9 @@ Pair it again:
 3. On the controller, open *Menu → WLAN setting → AP mode*.
 4. Join the `midea_c3_xxxx` network with the password `12345678`. Manuals
    call it `net_xx_xxxx`.
-5. Set the pump to `internet` in `config/dhcp-reservations.txt` while you add
-   it to HA. Give HA the IP address: its automatic search did not find the
-   pump.
+5. Set `internet = true` for the pump in `config/devices.toml`, and run
+   `scripts/router-sync.sh --apply`, while you add it to HA. Give HA the
+   IP address: its automatic search did not find the pump.
 
 Fallback without WiFi:
 [Mosibi/Midea-heat-pump-ESPHome](https://github.com/Mosibi/Midea-heat-pump-ESPHome),

@@ -1,17 +1,24 @@
 #!/usr/bin/env bash
-# Check the dnsmasq configuration that dnsmasq/start.sh writes from config/,
-# with the NAS's DHCP off and on. Needs docker. CI runs it with the dummy
-# secrets.
+# Check dnsmasq's configuration with the image that dnsmasq/Dockerfile builds.
+#
+#   scripts/check-dnsmasq.sh          render it from config/
+#   scripts/check-dnsmasq.sh <dir>    an already-staged dnsmasq dir (deploy)
+#
+# Needs docker.
 set -euo pipefail
 source "$(dirname "$0")/lib/env.sh"
 cd "$(dirname "$0")/.."
 
+if [[ -n "${1:-}" ]]; then
+  dir="$(cd "$1" && pwd)"
+else
+  work="$(mktemp -d)"
+  trap 'rm -rf "$work"' EXIT
+  scripts/render.py "$work" dnsmasq
+  dir="$work/dnsmasq"
+fi
+
+echo "==> dnsmasq config"
 # The classic builder, as on the NAS.
 image="$(DOCKER_BUILDKIT=0 docker build -q dnsmasq 2>/dev/null)"
-for dhcp in off on; do
-  echo "==> dnsmasq, NAS_DHCP=$dhcp"
-  docker run --rm --network none -v "$PWD/config:/config:ro" \
-    -e NAS_HOST="$NAS_HOST" -e ROUTER_URL="$ROUTER_URL" \
-    -e UPSTREAM_DNS="$ROUTER_DNS_IPV4,$ROUTER_DNS_IPV6" -e NAS_DHCP="$dhcp" \
-    "$image" check
-done
+docker run --rm --network none -v "$dir:/etc/dnsmasq:ro" "$image" --test

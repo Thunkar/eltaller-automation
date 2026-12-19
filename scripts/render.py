@@ -5,6 +5,7 @@
 
 Each config/templates/<path>.tmpl becomes <out-dir>/<path>, mode 600. With
 subdirs (such as `esphome`), only the templates under them are rendered.
+dnsmasq/devices.conf has no template: it is written from config/devices.toml.
 The entry scripts call this with the environment that scripts/lib/env.sh
 loaded.
 
@@ -15,6 +16,7 @@ A placeholder is ${NAME}. The rules depend on the output file:
   string, so any character is safe. Placeholders inside longer
   text are allowed only for variables (config/variables.env), whose values
   are plain.
+- *.conf: placeholders are allowed only for variables.
 - .env: each line is NAME=${OTHER}, written single-quoted so that compose
   doesn't expand a $ inside a value.
 - any other file holds one value: its whole content is one placeholder.
@@ -28,6 +30,8 @@ import os
 import re
 import sys
 from pathlib import Path
+
+import devices
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "config" / "templates"
@@ -53,6 +57,13 @@ def value(name, where, multiline=False):
     return v
 
 
+def render_text(text, where):
+    for name in PLACEHOLDER.findall(text):
+        if name not in VARIABLES:
+            errors.append(f"{where}: secret {name} inside text; give it a line of its own")
+    return PLACEHOLDER.sub(lambda m: value(m[1], where), text)
+
+
 def render_yaml(text, where):
     out = []
     for line in text.splitlines():
@@ -62,10 +73,7 @@ def render_yaml(text, where):
         elif whole:
             out.append(whole[1] + json.dumps((whole[2] or "") + value(whole[3], where)))
         else:
-            for name in PLACEHOLDER.findall(line):
-                if name not in VARIABLES:
-                    errors.append(f"{where}: secret {name} inside text; give it a line of its own")
-            out.append(PLACEHOLDER.sub(lambda m: value(m[1], where), line))
+            out.append(render_text(line, where))
     return "\n".join(out) + "\n"
 
 
@@ -109,10 +117,14 @@ def main():
             text = tmpl.read_text()
             if rel.suffix == ".yaml":
                 rendered[rel] = render_yaml(text, where)
+            elif rel.suffix == ".conf":
+                rendered[rel] = render_text(text, where)
             elif rel.name == ".env":
                 rendered[rel] = render_env(text, where)
             else:
                 rendered[rel] = render_one(text, where)
+        if root in (TEMPLATES, TEMPLATES / "dnsmasq"):
+            rendered[Path("dnsmasq/devices.conf")] = devices.dnsmasq_conf()
     if errors:
         sys.exit("render.py: nothing rendered:\n  " + "\n  ".join(errors))
     for rel, text in rendered.items():

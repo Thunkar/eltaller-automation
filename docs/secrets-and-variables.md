@@ -84,6 +84,9 @@ and ships that, so nothing is rendered into the working tree.
 | `esphome/secrets.yaml.tmpl` | `esphome/secrets.yaml` | ESPHome's `!secret` (deploy, flash, checks) |
 | `.env.tmpl` | `.env` | `docker compose` interpolation on the NAS |
 | `backup/secrets/*.tmpl` | `backup/secrets/*` | the backup service (one value per file) |
+| `dnsmasq/dnsmasq.conf.tmpl` | `dnsmasq/dnsmasq.conf` | dnsmasq |
+
+`render.py` also writes `dnsmasq/devices.conf`, from `config/devices.toml`.
 
 HA and ESPHome have no environment of their own, so their `secrets.yaml`
 also carries the variables they need: `timezone`, `internal_url` and
@@ -97,6 +100,7 @@ also carries the variables they need: `timezone`, `internal_url` and
   JSON-quoted string, so any character is safe in YAML. HA and ESPHome
   convert numbers where they expect them. Placeholders inside longer text
   (`http://${NAS_HOST}:8123`) are only allowed for variables.
+- `.conf` templates hold only variables.
 - In `.env` output every value is single-quoted, because compose would
   otherwise expand a `$` inside a password. A value can't contain `'`.
 - Multi-line values (the ssh private key) are only allowed in one-value
@@ -110,7 +114,9 @@ also carries the variables they need: `timezone`, `internal_url` and
 - no name is both a variable and a secret;
 - every placeholder in the templates and every `${…}` in `compose.yaml` is
   defined, and every `${…}` in `compose.yaml` is in `.env.tmpl`;
-- every name defined is used by a template, `compose.yaml` or a script.
+- every name defined is used by a template, `compose.yaml` or a script;
+- `config/devices.toml` is well formed, repeats no MAC or IP, and has every
+  `*_HOST` address in `variables.env`.
 
 `compose.yaml` writes each one as `${NAME:?}`, so a missing value stops
 compose instead of turning a data path into `/something`.
@@ -174,76 +180,30 @@ for a few kilobytes, and there is one operator.
   `op`, clone the repo, deploy. Revoke the lost machine's service account
   token, and create a new one if you want no prompts.
 
-## Inventory
+## The items in 1Password
 
-### Secrets
+`config/secrets.env` lists every secret and where it is. Two items in the
+vault are not there, because no script reads them through it:
 
-| Before | Name | 1Password (`op://eltaller/…`) | Item type |
-|---|---|---|---|
-| `homeassistant.yaml` `home_latitude` | `HA_HOME_LATITUDE` | `home-assistant/latitude` | Secure Note |
-| `homeassistant.yaml` `home_longitude` | `HA_HOME_LONGITUDE` | `home-assistant/longitude` | ″ |
-| `homeassistant.yaml` `home_elevation` | `HA_HOME_ELEVATION` | `home-assistant/elevation` | ″ |
-| `ha-token` | `HA_TOKEN` | `home-assistant/deploy-token` | ″ |
-| `ha-owner.txt` | none (only for people) | `home-assistant-owner/username`, `/password` | Login |
-| `homeassistant.yaml` `shelly_em_username` | `SHELLY_EM_USERNAME` | `shelly-em/username` | Login |
-| `homeassistant.yaml` `shelly_em_password` | `SHELLY_EM_PASSWORD` | `shelly-em/password` | ″ |
-| `devices.env` | the same login as above | `shelly-em/…` | ″ |
-| `homeassistant.yaml` `esphome_dashboard_url` | `ESPHOME_DASHBOARD_URL` | `esphome/dashboard-url` | Secure Note |
-| `stack.env` `ESPHOME_DASHBOARD_PASSWORD` | `ESPHOME_DASHBOARD_PASSWORD` | `esphome/dashboard-password` | ″ |
-| `esphome.yaml` `fallback_ap_password` | `ESPHOME_FALLBACK_AP_PASSWORD` | `esphome/fallback-ap-password` | ″ |
-| `esphome.yaml` `api_key_<device>` (7) | `ESPHOME_API_KEY_<DEVICE>` | `esphome/api-key-<device>` | ″ |
-| `esphome.yaml` `wifi_ssid` | `WIFI_SSID` | `wifi/ssid` | Secure Note |
-| `esphome.yaml` `wifi_password` | `WIFI_PASSWORD` | `wifi/password` | ″ |
-| `stack.env` `PORTAINER_TRUSTED_ORIGINS` | `PORTAINER_TRUSTED_ORIGINS` | `portainer/trusted-origins` | Secure Note |
-| new | `IMMICH_DB_PASSWORD` | `immich/db-password` | Login (Immich's admin account) |
-| new | `WEBDAV_USERNAME` | `webdav/username` | Login |
-| new | `WEBDAV_PASSWORD` | `webdav/password` | ″ |
-| new | `BACKUP_HA_WEBHOOK_ID` | `backup/ha-webhook-id` | Secure Note |
-| new | `BACKUP_RESTIC_PASSWORD` | `backup/restic-password` | ″ |
-| new | `BACKUP_REPOSITORY` | `backup/repository` (written by `terraform.sh apply`) | ″ |
-| new | `BACKUP_SSH_KEY` | `storagebox-key/private key?ssh-format=openssh` | SSH Key |
-| new | `BACKUP_SSH_PUBLIC_KEY` | `storagebox-key/public key` | ″ |
-| new | `HETZNER_API_TOKEN` | `hetzner/api-token` | Secure Note |
-| new | none | Document `terraform-state` | Document |
+- `home-assistant-owner`: the Login of HA's owner account, for people.
+- `terraform-state`: a Document that `terraform.sh` reads and writes.
 
-Secure Notes hold their values in custom fields named as above. Passwords,
-keys, tokens and the webhook id are concealed; the rest are text. Login and
-SSH Key items use their built-in fields (`username`, `password`,
-`private key`, `public key`). The SSH key's field names contain a space, so
-`secrets.env` quotes those two references.
+Secure Notes hold their values in custom fields. Passwords, keys, tokens and
+the webhook id are concealed; the rest are text. Login and SSH Key items use
+their built-in fields (`username`, `password`, `private key`, `public key`).
+The SSH key's field names contain a space, so `secrets.env` quotes those two
+references.
 
-### Variables (`config/variables.env`)
+## Set up a new machine
 
-| Name | Value | Used by |
-|---|---|---|
-| `NAS_HOST` | `192.168.1.181` | the scripts; HA's `internal_url` |
-| `NAS_SSH_USER` | `lookatflowersofthemountain` | the scripts |
-| `NAS_UID` / `NAS_GID` | `1026` / `100` | `compose.yaml` (matter-server, Jellyfin, qBittorrent) |
-| `NAS_STACK_DIR` | `/volume2/docker/eltaller` | `deploy.sh`, `pull-from-nas.sh` |
-| `NAS_DOCKER_DIR` | `/volume2/docker` | `compose.yaml` (every data folder) |
-| `NAS_MEDIA_DIR` | `/volume3/media` | `compose.yaml` |
-| `NAS_ARCHIVE_DIR` | `/volume1/archive` | `compose.yaml` (backup source) |
-| `TZ` | `Europe/Madrid` | `compose.yaml`, HA, ESPHome thermostats |
-| `SHELLY_EM_HOST` | `192.168.1.4` | `packages/energy.yaml` |
-| `HETZNER_STORAGE_BOX_TYPE` | `bx21` | `terraform.sh` |
-| `HETZNER_LOCATION` | `fsn1` | `terraform.sh` |
-
-## History
-
-Until 2026-12-06 the secrets were files in `.secrets/` on the deploying
-machine, created by `scripts/init-secrets.sh`. A one-off script moved them
-into 1Password, and a check confirmed that every value matched. The old
-folder is kept as the Document `secrets-backup-2026-12-06` in the vault.
-Delete it once you no longer need a fallback.
-
-To set up a new machine, install the 1Password app and the CLI
-(`paru -S 1password-cli`), turn on *Settings → Developer → Integrate with
-1Password CLI*, and check that `op vault list` shows `eltaller`.
+1. Install the 1Password app and the CLI (`paru -S 1password-cli`).
+2. Turn on *Settings → Developer → Integrate with 1Password CLI*.
+3. Check that `op vault list` shows `eltaller`.
 
 ## Notes
 
 - **The NAS still holds rendered secrets.** `secrets.yaml`, `.env` and
-  `backup/secrets/` are root-only files there, as before. The services need
+  `backup/secrets/` are root-only files there. The services need
   them at runtime, and 1Password doesn't reach the NAS.
 - **1Password's SSH agent** can also hold the deploy's ssh key for the NAS.
   Then no private key is left on disk on this machine either.

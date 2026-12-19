@@ -86,7 +86,7 @@ def online():
     call(f"<SetNetworkInterfaces {NS}><InterfaceToken>wlan0</InterfaceToken>"
          "<NetworkInterface><tt:Enabled>true</tt:Enabled><tt:IPv4><tt:Enabled>true</tt:Enabled>"
          "<tt:DHCP>true</tt:DHCP></tt:IPv4></NetworkInterface></SetNetworkInterfaces>")
-    # The router's DHCP reservation gives it the same address.
+    # dnsmasq gives it the same address (config/devices.toml).
     time.sleep(20)
     show()
 

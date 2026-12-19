@@ -12,7 +12,7 @@ set -euo pipefail
 NEW="$1"
 STACK="$2"
 DEPLOYED="$STACK/.deployed"
-MANAGED_DIRS=(homeassistant esphome backup immich assistant mdns camera-cloud firewall dnsmasq frigate voice config)
+MANAGED_DIRS=(homeassistant esphome backup immich assistant mdns camera-cloud firewall dnsmasq frigate voice)
 # Files that only the NAS writes, never git: the deploy neither replaces nor
 # removes them. It seeds each one with an empty list if it is missing.
 NAS_OWNED=(homeassistant/automations.yaml)
@@ -54,9 +54,9 @@ frigate_changed=1
 if [[ -d "$DEPLOYED/frigate" ]] && diff -rq "$DEPLOYED/frigate" "$NEW/frigate" >/dev/null; then
   frigate_changed=0
 fi
-dhcp_changed=1
-if cmp -s "$DEPLOYED/config/dhcp-reservations.txt" "$NEW/config/dhcp-reservations.txt"; then
-  dhcp_changed=0
+dnsmasq_changed=1
+if [[ -d "$DEPLOYED/dnsmasq" ]] && diff -rq "$DEPLOYED/dnsmasq" "$NEW/dnsmasq" >/dev/null; then
+  dnsmasq_changed=0
 fi
 incubator_changed=1
 if cmp -s "$DEPLOYED/voice/incubator-patch.py" "$NEW/voice/incubator-patch.py"; then
@@ -100,6 +100,8 @@ for root in "$STACK" "$DEPLOYED"; do
   # Frigate runs as root. pull-from-nas.sh reads its UI edits as the NAS user.
   chmod 755 "$root/frigate"
   chmod 644 "$root/frigate/config.yml"
+  # The NAS user's `docker compose` reads this folder to build the image.
+  chmod 644 "$root/dnsmasq/"*
 done
 chown "${OWNER:?}" "$STACK/.env"
 
@@ -108,5 +110,5 @@ echo "HA_CHANGED=$ha_changed"
 echo "BACKUP_CHANGED=$backup_changed"
 echo "IMMICH_CHANGED=$immich_changed"
 echo "FRIGATE_CHANGED=$frigate_changed"
-echo "DHCP_CHANGED=$dhcp_changed"
+echo "DNSMASQ_CHANGED=$dnsmasq_changed"
 echo "INCUBATOR_CHANGED=$incubator_changed"
