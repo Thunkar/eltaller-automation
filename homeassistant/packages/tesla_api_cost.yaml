@@ -1,0 +1,117 @@
+# Tesla Fleet API spending, estimated by counting the requests HA makes.
+#
+# Tesla bills each request. Prices from developer.tesla.com, "Billing and
+# limits" (check there if they change):
+#   data request (vehicle_data)   $1 per 500    = $0.002
+#   command                       $1 per 1,000  = $0.001
+#   wake                          $1 per 50     = $0.02
+# The "is the car online?" check that every poll starts with is free.
+# Tesla's developer dashboard shows the real bill and the monthly credit.
+# This is an estimate: it also counts commands that fail.
+#
+# How each kind is counted:
+#   - Data: every poll of the car (the integration's own every 10 min, and
+#     the refreshes in packages/ev_charging.yaml) rewrites
+#     binary_sensor.model_3_status, which updates its last_reported time. A
+#     poll that finds the car online includes one billed data request.
+#     Automations can't trigger on such a rewrite, so a check every 5 s
+#     compares the times. Polls are at least 10 s apart (the integration's
+#     cooldown), so none is missed.
+#   - Commands: every action on a model_3_* entity. The wake button sends no
+#     command of its own.
+#   - Wakes: the integration wakes the car before a command when HA sees it
+#     asleep.
+
+counter:
+  tesla_api_data_requests:
+    name: Tesla API data requests
+    icon: mdi:database-arrow-down
+  tesla_api_commands:
+    name: Tesla API commands
+    icon: mdi:car-cog
+  tesla_api_wakes:
+    name: Tesla API wakes
+    icon: mdi:alarm
+
+template:
+  - sensor:
+      - name: Tesla API cost
+        unique_id: tesla_api_cost
+        unit_of_measurement: USD
+        device_class: monetary
+        state_class: total
+        state: >-
+          {{ (states('counter.tesla_api_data_requests') | int(0) * 0.002
+              + states('counter.tesla_api_commands') | int(0) * 0.001
+              + states('counter.tesla_api_wakes') | int(0) * 0.02) | round(3) }}
+
+utility_meter:
+  tesla_api_cost_this_month:
+    name: Tesla API cost this month
+    unique_id: tesla_api_cost_this_month
+    source: sensor.tesla_api_cost
+    cycle: monthly
+
+automation:
+  - id: tesla_api_count_data_requests
+    alias: Tesla API count data requests
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: time_pattern
+        seconds: "/5"
+    conditions:
+      - >-
+        {% set status = states.binary_sensor.model_3_status %}
+        {% set counted = states.counter.tesla_api_data_requests %}
+        {{ status is not none and counted is not none and status.state == 'on'
+           and status.last_reported > counted.last_changed }}
+    actions:
+      - action: counter.increment
+        target: { entity_id: counter.tesla_api_data_requests }
+
+  - id: tesla_api_count_commands
+    alias: Tesla API count commands
+    mode: queued
+    max: 20
+    triggers:
+      - trigger: event
+        event_type: call_service
+        event_data: { domain: number }
+      - trigger: event
+        event_type: call_service
+        event_data: { domain: switch }
+      - trigger: event
+        event_type: call_service
+        event_data: { domain: button }
+      - trigger: event
+        event_type: call_service
+        event_data: { domain: lock }
+      - trigger: event
+        event_type: call_service
+        event_data: { domain: cover }
+      - trigger: event
+        event_type: call_service
+        event_data: { domain: climate }
+      - trigger: event
+        event_type: call_service
+        event_data: { domain: select }
+      - trigger: event
+        event_type: call_service
+        event_data: { domain: media_player }
+    variables:
+      car_entities: >-
+        {% set ids = trigger.event.data.service_data.entity_id | default([]) %}
+        {{ ([ids] if ids is string else ids) | select('match', '[a-z_]+\.model_3_') | list }}
+      asleep: "{{ not is_state('binary_sensor.model_3_status', 'on') }}"
+    conditions:
+      - "{{ car_entities | count > 0 }}"
+    actions:
+      - if: "{{ asleep }}"
+        then:
+          - action: counter.increment
+            target: { entity_id: counter.tesla_api_wakes }
+      - if: "{{ car_entities != ['button.model_3_wake'] }}"
+        then:
+          - action: counter.increment
+            target: { entity_id: counter.tesla_api_commands }
