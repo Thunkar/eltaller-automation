@@ -170,6 +170,16 @@ entities:
     own_name_alias: true
     aliases: [termostato del estudio, calefacción del estudio]
     area: studio
+  cover.bedroom_a_blind_1:
+    device_name: Bedroom A blind 1
+    own_name_alias: true
+    aliases: [persiana 1 del cuarto de Amelia]
+    area: bedroom_a
+  cover.bedroom_l_blind_1:
+    device_name: Bedroom L blind 1
+    own_name_alias: true
+    aliases: [persiana 1 del cuarto de Lucas]
+    area: bedroom_l
   cover.living_room_blind_1:
     device_name: Living room blind 1
     own_name_alias: true
@@ -418,6 +428,9 @@ entities:
   switch.studio_timer_ringing:
     own_name_alias: true
     area: studio
+  todo.regalos:
+    own_name_alias: true
+    aliases: [Lista de regalos, regalos]
   todo.shopping_list:
     own_name_alias: true
     aliases: [Lista de la compra, La compra, Compra]
@@ -476,7 +489,7 @@ soniox:
     tts_voice: Maya
     tts_language: en
     tts_audio_format: wav
-    tts_sample_rate: '24000'
+    tts_sample_rate: "24000"
 voice_incubator:
   settings:
     agent: conversation.claude
@@ -521,22 +534,22 @@ voice_incubator:
       require:
         - [está, están, hay]
         - [luz, luces]
-        -   - encendida
-            - encendidas
-            - encendido
-            - encendidos
-            - prendida
-            - prendidas
+        - - encendida
+          - encendidas
+          - encendido
+          - encendidos
+          - prendida
+          - prendidas
     any_lights_on_place:
       require:
         - [está, están, hay]
         - [luz, luces]
-        -   - encendida
-            - encendidas
-            - encendido
-            - encendidos
-            - prendida
-            - prendidas
+        - - encendida
+          - encendidas
+          - encendido
+          - encendidos
+          - prendida
+          - prendidas
     are_covers_open_device: {}
     are_covers_open_here: {}
     are_covers_open_place: {}
@@ -585,15 +598,15 @@ voice_incubator:
     move_music_device:
       require:
         - [mueve, mover, pasa, lleva, manda, envía]
-        -   - música
-            - canción
-            - lista
-            - audio
-            - reproducción
-            - podcast
-            - episodio
-            - esto
-            - lo que suena
+        - - música
+          - canción
+          - lista
+          - audio
+          - reproducción
+          - podcast
+          - episodio
+          - esto
+          - lo que suena
       names:
         entity:
           count: 1
@@ -606,15 +619,15 @@ voice_incubator:
     move_music_place:
       require:
         - [mueve, mover, pasa, lleva, manda, envía]
-        -   - música
-            - canción
-            - lista
-            - audio
-            - reproducción
-            - podcast
-            - episodio
-            - esto
-            - lo que suena
+        - - música
+          - canción
+          - lista
+          - audio
+          - reproducción
+          - podcast
+          - episodio
+          - esto
+          - lo que suena
       exclude: [siguiente, anterior, otra]
     mute_music_device: {}
     mute_music_here: {}
@@ -795,16 +808,16 @@ voice_incubator:
       require:
         - [brillo, por ciento, luz, luces]
       optional:
-        -   - pon
-            - con
-            - sube
-            - baja
-            - ajusta
-            - cambia
-            - regula
-            - atenúa
-            - enciende
-            - prende
+        - - pon
+          - con
+          - sube
+          - baja
+          - ajusta
+          - cambia
+          - regula
+          - atenúa
+          - enciende
+          - prende
         - [luz, luces]
         - [brillo]
         - [por ciento]
@@ -812,16 +825,16 @@ voice_incubator:
       require:
         - [brillo, por ciento, luz, luces]
       optional:
-        -   - pon
-            - con
-            - sube
-            - baja
-            - ajusta
-            - cambia
-            - regula
-            - atenúa
-            - enciende
-            - prende
+        - - pon
+          - con
+          - sube
+          - baja
+          - ajusta
+          - cambia
+          - regula
+          - atenúa
+          - enciende
+          - prende
         - [luz, luces]
         - [brillo]
         - [por ciento]
@@ -892,29 +905,29 @@ voice_incubator:
     turn_on_here:
       require:
         - [luz, luces, iluminación]
-        -   - enciende
-            - encienda
-            - enciendas
-            - encender
-            - prende
-            - prender
-            - prendas
-            - activa
-            - activar
-            - pon
+        - - enciende
+          - encienda
+          - enciendas
+          - encender
+          - prende
+          - prender
+          - prendas
+          - activa
+          - activar
+          - pon
     turn_on_place:
       require:
         - [luz, luces, iluminación]
-        -   - enciende
-            - encienda
-            - enciendas
-            - encender
-            - prende
-            - prender
-            - prendas
-            - activa
-            - activar
-            - pon
+        - - enciende
+          - encienda
+          - enciendas
+          - encender
+          - prende
+          - prender
+          - prendas
+          - activa
+          - activar
+          - pon
     unmute_music_device: {}
     unmute_music_here: {}
     unmute_music_place: {}
