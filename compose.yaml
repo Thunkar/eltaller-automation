@@ -797,7 +797,7 @@ services:
       CADDY_OVH_APPLICATION_SECRET: ${CADDY_OVH_APPLICATION_SECRET:?}
       CADDY_OVH_CONSUMER_KEY: ${CADDY_OVH_CONSUMER_KEY:?}
     volumes:
-      # Caddyfile, local/, and sites.caddy, which scripts/render.py writes.
+      # Caddyfile, clients/, local/, and sites.caddy, which scripts/render.py writes.
       - ./caddy:/etc/caddy:ro
       # The certificates. Not backed up: Caddy asks for new ones.
       - caddy:/data

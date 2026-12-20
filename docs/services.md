@@ -196,6 +196,33 @@ To add, change or remove a service, edit `sites` in 1Password and run
 `scripts/deploy.sh`. For a name outside the subdomain, edit `extra-names`
 too.
 
+### Client certificates
+
+A service can ask each device for a certificate of its own, before the
+service's login page. Caddy refuses the connection if the house's authority
+didn't sign the certificate. The `.local` names never ask.
+
+- `caddy/clients/ca.pem` is the authority. Its key is in the `client-ca` item
+  in 1Password.
+- `caddy/clients/devices/` has one certificate for each device. The device's
+  own file, with its key, is in the item `client-cert-<device>`.
+- To turn it on for a service, add `import client-cert-optional` to its block
+  in `sites`. This mode also lets in devices without a certificate. Caddy's
+  log shows which devices have one.
+
+To add a device, run `scripts/client-cert.sh <device>`, commit the new file
+and deploy. Then install the certificate on the device. On Android:
+
+1. In the 1Password app, open `client-cert-<device>`. Copy the password, and
+   save the `.p12` file to the phone.
+2. In Android's settings, search for *Install a certificate*. Choose *VPN & app
+   user certificate*, then the file, and paste the password.
+3. Open the app. When it asks for a certificate, choose `eltaller <device>`.
+4. Delete the `.p12` file from the phone.
+
+Device certificates last 5 years. `openssl x509 -enddate -noout -in <file>`
+shows the last day.
+
 ## ESPHome dashboard
 
 The dashboard can reflash every ESPHome device, so it is reachable only

@@ -51,6 +51,26 @@
 	reverse_proxy 172.30.0.1:{args[0]}
 }
 
+# import client-cert-optional: ask for a client certificate, but let clients in
+# without one. The log shows who has one (client_common_name). It leaves out
+# headers, webhook ids and queries, which can hold secrets.
+(client-cert-optional) {
+	tls {
+		client_auth {
+			mode verify_if_given
+			trust_pool file /etc/caddy/clients/ca.pem
+		}
+	}
+	log {
+		output stdout
+		format filter {
+			request>headers delete
+			request>uri regexp "/api/webhook/.*|[?].*" "<removed>"
+			resp_headers delete
+		}
+	}
+}
+
 # Any other name: no answer. The sites under the subdomain use this
 # certificate too. An extra name gets its own.
 *.{$CADDY_SUBDOMAIN}.{$CADDY_ZONE} {

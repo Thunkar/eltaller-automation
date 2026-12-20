@@ -69,7 +69,8 @@ backup/                 offsite backup: restic profiles, ssh settings, HA report
 terraform/              Hetzner resources: the backup's Storage Box
 config/                 variables.env, secret references, templates (see Secrets),
                         devices.toml (fixed addresses and internet blocks)
-scripts/                deploy, checks, rendering, flashing, terraform
+scripts/                deploy, checks, rendering, flashing, terraform,
+                        client certificates
 docs/devices.md         devices and their local-control plan
 docs/services.md        services: ports, data folders, notes; backup setup and restore
 docs/assistant.md       the house assistant: how it works, setup, the Claude token

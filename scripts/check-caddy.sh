@@ -15,7 +15,7 @@ else
   work="$(mktemp -d)"
   trap 'rm -rf "$work"' EXIT
   scripts/render.py "$work" caddy
-  cp -r caddy/Caddyfile caddy/local "$work/caddy/"
+  cp -r caddy/Caddyfile caddy/clients caddy/local "$work/caddy/"
   dir="$work/caddy"
 fi
 
