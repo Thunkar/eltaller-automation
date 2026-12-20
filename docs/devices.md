@@ -237,10 +237,14 @@ and remove Google's fabric afterwards. More blinds will follow.
   192.168.1.128 (MAC 20E7C8C5C6A8), paired 2026-12-11 with HA's fabric only.
   It is in the living room's top wall, at the other end from blind 3.
   - Its WiFi signal read -51 dBm at pairing.
-- 🔧 Studio blind 1 (`cover.studio_blind_1`): Matter node 11 at
+- ✅ Studio blind 1 (`cover.studio_blind_1`): Matter node 11 at
   192.168.1.141 (MAC 20E7C8C59488), paired 2026-12-12 with HA's fabric only.
   It is in the studio's bottom wall, the outer wall.
   - Its WiFi signal read -65 dBm at pairing.
+- 🔧 Bedroom A blind 1 (`cover.bedroom_a_blind_1`): Matter node 12 at
+  192.168.1.92 (MAC 20E7C8C5FC98), paired 2026-12-20 with HA's fabric only.
+  It is in the middle of the bottom wall of Bedroom A (Amelia's room).
+  - Its WiFi signal read -76 dBm at pairing.
 
 Each blind gets these settings in HA:
 
