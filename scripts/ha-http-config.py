@@ -71,7 +71,14 @@ async def main(mode: str, token: str) -> None:
             return
         changed = sorted(k for k in wanted if wanted[k] != current.get(k))
         print("changing: " + ", ".join(changed), file=sys.stderr)
-        await call(ws, 2, {"type": "http/config/configure", "config": wanted})
+        # After a restart HA answers before it has finished starting, and
+        # refuses the change until then.
+        msg_id = 2
+        async with asyncio.timeout(300):
+            while (await call(ws, msg_id, {"type": "get_config"}))["state"] != "RUNNING":
+                msg_id += 1
+                await asyncio.sleep(2)
+        await call(ws, msg_id + 1, {"type": "http/config/configure", "config": wanted})
         print("restarting")
 
 
