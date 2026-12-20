@@ -135,11 +135,11 @@ as `http://sonarr.local`. Three parts make this work:
   addresses. Devices resolve the names over mDNS, not over DNS. Without the
   IPv6 address, each lookup waits ~7 s.
 - **A default-deny file** makes nginx close the connection for any name
-  that no proxy entry serves. So the DDNS wildcard reaches nothing.
+  that no proxy entry serves.
 
 `scripts/nas-proxy.py` creates the `.local` entries and the default-deny
-file. The proxy entries for access from outside are set up in DSM by hand
-and stay out of this public repo. The script never changes them.
+file. It never changes other entries. Access from outside doesn't use DSM's
+proxy (see *Access from outside*).
 
 To add a name:
 
@@ -436,10 +436,8 @@ iOS), on one shared account. Its login is in 1Password.
    is the admin. Save its login in the `immich` item.
 4. In *Administration → Users*, set the account's storage label to
    `family`.
-5. Add Immich to the reverse proxy, port 2283. Turn on WebSocket support,
-   or the web UI shows "server offline". Allow large request bodies
-   (videos are several GB) and long timeouts.
-6. On each phone, install the Immich app, log in with the proxy's URL, and
+5. Add Immich to Caddy, port 2283 (*Access from outside*).
+6. On each phone, install the Immich app, log in with Caddy's URL, and
    turn on backup for the camera folder. Set the app's battery use to
    *Unrestricted*, or Android stops the background backup.
 
@@ -462,9 +460,8 @@ Owlfiles, with uploads. It runs `rclone serve webdav`. The rest of
 
 1. Add a Login item `webdav` to the `eltaller` vault, with a username and
    a password. The password can't contain `'`. Deploy.
-2. Add WebDAV to the reverse proxy, port 8080. Allow large request bodies
-   and long timeouts, for large uploads and downloads.
-3. In Owlfiles, add a WebDAV connection with the proxy's URL (https) and
+2. Add WebDAV to Caddy, port 8080 (*Access from outside*).
+3. In Owlfiles, add a WebDAV connection with Caddy's URL (https) and
    the login.
 
 ## Sonarr, Radarr and Prowlarr

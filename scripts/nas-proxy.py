@@ -12,8 +12,8 @@
 - The default servers on ports 80 and 443 close the connection for any name
   that no proxy entry serves (DEFAULT_DENY).
 
-The other proxy entries are set up in DSM by hand and stay out of this public
-repo. The script never changes them.
+Access from outside goes through Caddy, not through DSM's proxy. The script
+never changes other entries.
 
 The script creates missing .local entries and fixes the backend, the profile and
 the WebSocket headers of existing ones. It keeps their other settings and

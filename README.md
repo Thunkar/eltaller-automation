@@ -7,7 +7,7 @@ not part of this stack.
 
 | | |
 |---|---|
-| Home Assistant | http://192.168.1.181:8123 (put your reverse proxy in front of this) |
+| Home Assistant | http://192.168.1.181:8123 |
 | ESPHome dashboard | in the HA sidebar, for admins |
 | Jellyfin | http://192.168.1.181:8096 |
 | qBittorrent | http://192.168.1.181:9865 |
@@ -193,19 +193,19 @@ The deploy needs an admin token for this:
 
 ## Reverse proxy
 
-HA uses host networking (it needs it for discovery and the Shelly's UDP
-pushes), so it listens directly on the NAS's port 8123. Point the proxy at
-`http://192.168.1.181:8123`, or at `127.0.0.1:8123` if it runs on the NAS.
+Two proxies serve the house:
 
-- The proxy must pass WebSocket upgrades.
-- HA only accepts proxied requests from `trusted_proxies` in
-  `homeassistant/http.yaml`: localhost and the docker networks. Add your
-  proxy's IP if it runs elsewhere. The rest get a 400.
-- Set `external_url` (next to `internal_url` in `configuration.yaml`).
-- ESPHome needs no proxy entry: HA serves its dashboard
-  (`docs/services.md`, *ESPHome dashboard*).
-- On the LAN, each service also has a `<name>.local` address through DSM's
-  proxy. `docs/services.md` (*Local names*) explains it.
+- **Caddy**, for access from the internet. `docs/services.md` (*Access from
+  outside*) explains it.
+- **DSM's proxy**, for the `<name>.local` addresses on the LAN.
+  `docs/services.md` (*Local names*) explains it.
+
+HA accepts proxied requests only from `trusted_proxies` in
+`homeassistant/http.yaml`: localhost and the docker networks. The rest get a
+400.
+
+ESPHome needs no proxy entry: HA serves its dashboard (`docs/services.md`,
+*ESPHome dashboard*).
 
 ## Adding an ESPHome device
 
@@ -236,8 +236,8 @@ pushes), so it listens directly on the NAS's port 8123. Point the proxy at
 
 - This repo is public: secrets stay in 1Password. The repo holds only
   references to them, and CI never sees a real one.
-- For remote access, use Tailscale (already on the NAS) or DSM's reverse
-  proxy. Its public entries are not in this repo.
+- For remote access, use Tailscale (already on the NAS) or Caddy. The names
+  that Caddy publishes are not in this repo.
 - HA bans IPs after 5 failed logins and is not in `default_config` mode:
   `homeassistant_alerts`, `analytics` and `cloud` are not loaded.
 - ESPHome's dashboard is reachable only through HA, for admins, and has its
