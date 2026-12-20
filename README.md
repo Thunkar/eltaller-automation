@@ -58,8 +58,8 @@ esphome/                one <device>.yaml per device
   common/base.yaml        shared: encrypted API and OTA, WiFi, fallback AP
 frigate/config.yml      Frigate: the garage camera's recordings and person
                         detection (docs/services.md)
-caddy/                  the reverse proxy for access from the internet
-                        (docs/services.md)
+caddy/                  the reverse proxy: the .local names and access from the
+                        internet (docs/services.md)
 camera-cloud/           a stand-in for IMOU's cloud: the garage camera's
                         gateway, so it needs no internet (docs/devices.md)
 voice/                  the voice settings of HA, Voice Incubator, Soniox and
@@ -193,16 +193,11 @@ The deploy needs an admin token for this:
 
 ## Reverse proxy
 
-Two proxies serve the house:
-
-- **Caddy**, for access from the internet. `docs/services.md` (*Access from
-  outside*) explains it.
-- **DSM's proxy**, for the `<name>.local` addresses on the LAN.
-  `docs/services.md` (*Local names*) explains it.
+Caddy serves the `<name>.local` addresses on the LAN, and the names for access
+from the internet. `docs/services.md` (*Reverse proxy*) explains it.
 
 HA accepts proxied requests only from `trusted_proxies` in
-`homeassistant/http.yaml`: localhost and the docker networks. The rest get a
-400.
+`homeassistant/http.yaml`: Caddy's Docker network. The rest get a 400.
 
 ESPHome needs no proxy entry: HA serves its dashboard (`docs/services.md`,
 *ESPHome dashboard*).

@@ -1,13 +1,15 @@
-# The reverse proxy for access from the internet (docs/services.md, "Access
-# from outside"). The services it publishes are private: they are in
-# sites.caddy, which scripts/render.py writes from 1Password.
+# The house's reverse proxy (docs/services.md, "Reverse proxy"). It serves two
+# separate groups of names:
+#
+# - Port 8443, from the internet: sites.caddy. The list is private, so
+#   scripts/render.py writes it from 1Password.
+# - Port 80, from the LAN: local/sites.caddy. The router doesn't forward it.
 {
 	# No admin API: a new configuration restarts the container.
 	admin off
 	persist_config off
 
-	# The container isn't root, so it can't use port 443. The router forwards
-	# 443 to this port. Nothing listens for plain HTTP.
+	# The router forwards the internet's port 443 to this one.
 	https_port 8443
 	auto_https disable_redirects
 	# No HTTP/3: it needs a UDP port.
@@ -56,3 +58,4 @@
 }
 
 import sites.caddy
+import local/sites.caddy

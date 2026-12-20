@@ -564,13 +564,13 @@ services:
       HASS_URL: http://127.0.0.1:8123
       # The admin user "Voice Incubator": its integration's commands need admin.
       HASS_TOKEN: ${VOICE_INCUBATOR_HA_TOKEN:?}
-    # Appended to the image's arguments, so these win. The web UI has no
-    # login and can run actions in HA, so it listens on the LAN address only
-    # (port 8099). Its Wyoming service gives HA's "Voice Incubator" pipeline
-    # the app's speech-to-text and commands, for satellites that aren't the
-    # app's, such as the Echo Dot. It listens on 127.0.0.1:10800, where only
-    # HA reaches it: without --wyoming-host the image listens on every address.
-    command: ["--language", "es", "--http-host", "${NAS_HOST:?}", "--wyoming-host", "127.0.0.1"]
+    # Appended to the image's arguments, so these win. The web UI (port 8099)
+    # has no login and can run actions in HA: keep it on the LAN. The app's
+    # Wyoming service gives HA's "Voice Incubator" pipeline the app's
+    # speech-to-text and commands, for satellites that aren't the app's, such
+    # as the Echo Dot. It listens on 127.0.0.1:10800, where only HA reaches
+    # it: without --wyoming-host the image listens on every address.
+    command: ["--language", "es", "--wyoming-host", "127.0.0.1"]
     # The image's entrypoint, after one fix. The app hears a sentence with a
     # pronoun again with the device it last used in the pronoun's place. Its
     # Spanish pronouns include "la", "los" and "las", which are mostly
@@ -595,9 +595,6 @@ services:
       # voice/incubator-patch.py. The folder, not the file: a deploy
       # replaces the file, and a file mount would keep the old one.
       - ./voice:/eltaller:ro
-    # The image's check calls 127.0.0.1, where the web UI doesn't listen.
-    healthcheck:
-      test: ["CMD", "curl", "-sf", "-o", "/dev/null", "http://${NAS_HOST:?}:8099/health"]
 
   # Speech-to-text for Assist's voice pipelines, over the Wyoming protocol.
   # The image is named after Whisper, but these settings run streaming Kroko
@@ -777,8 +774,8 @@ services:
       timeout: 5s
       retries: 3
 
-  # The reverse proxy for access from the internet (docs/services.md, "Access
-  # from outside"). Built on the NAS from caddy/.
+  # The reverse proxy, for the <name>.local names and for access from the
+  # internet (docs/services.md, "Reverse proxy"). Built on the NAS from caddy/.
   caddy:
     build: ./caddy
     container_name: caddy
@@ -788,6 +785,10 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    cap_add:
+      - NET_BIND_SERVICE # port 80
+      - SETUID # caddy/Dockerfile starts Caddy as nobody
+      - SETGID
     environment:
       CADDY_ZONE: ${CADDY_ZONE:?}
       CADDY_SUBDOMAIN: ${CADDY_SUBDOMAIN:?}
@@ -796,7 +797,7 @@ services:
       CADDY_OVH_APPLICATION_SECRET: ${CADDY_OVH_APPLICATION_SECRET:?}
       CADDY_OVH_CONSUMER_KEY: ${CADDY_OVH_CONSUMER_KEY:?}
     volumes:
-      # Caddyfile, and sites.caddy, which scripts/render.py writes.
+      # Caddyfile, local/, and sites.caddy, which scripts/render.py writes.
       - ./caddy:/etc/caddy:ro
       # The certificates. Not backed up: Caddy asks for new ones.
       - caddy:/data
@@ -814,33 +815,40 @@ services:
       timeout: 5s
       retries: 3
 
-  # Announces each DSM reverse proxy name that ends in .local (sonarr.local,
-  # ...) over mDNS. DSM's own avahi-daemon publishes them: the container asks
-  # it over D-Bus and needs no network. scripts/nas-proxy.py creates the
-  # proxy entries. Built on the NAS from mdns/.
+  # Announces Caddy's <name>.local names over mDNS (docs/services.md, "Local
+  # names"). Built on the NAS from mdns/.
   mdns:
     build: ./mdns
     container_name: mdns
     restart: unless-stopped
-    network_mode: none
-    # DSM's D-Bus refuses users the NAS doesn't know. This user can read the
-    # proxy list, but not the certificates next to it.
-    user: "${NAS_UID:?}:${NAS_GID:?}"
     read_only: true
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
+    cap_add: # Avahi gives its PID folder to its own user and writes there
+      - CHOWN
+      - DAC_OVERRIDE
+    # The router announces the IPv6 prefix: mdns/announce.sh says why it needs
+    # an IPv6 address.
+    sysctls:
+      net.ipv6.conf.all.disable_ipv6: "0"
+    tmpfs:
+      - /run # Avahi's PID file
+      - /tmp # the D-Bus socket
     environment:
-      NAS_HOST: ${NAS_HOST:?}
+      CADDY_HOST: ${CADDY_HOST:?}
     volumes:
-      - /var/run/dbus:/var/run/dbus:ro
-      # The folder, not ReverseProxy.json: a file mount goes stale if DSM
-      # replaces the file.
-      - /usr/syno/etc/www:/proxy:ro
+      - ./caddy/local:/sites:ro
+    # An address of its own: DSM's Avahi has port 5353 on the NAS.
+    # config/devices.toml has this MAC address.
+    mac_address: "02:42:c0:a8:01:fc"
+    networks:
+      lan:
+        ipv4_address: ${MDNS_HOST:?}
 
   # Portainer can control every container through the docker socket, which is
-  # root on the NAS. Keep its proxy entry LAN-only.
+  # root on the NAS. Never publish it outside the LAN.
   portainer:
     image: portainer/portainer-ce:2.45.4@sha256:18616fff2998f8ca0e8ebe7f028658ae1682859cf43f212f81a849c1093ad639
     container_name: portainer
@@ -868,8 +876,9 @@ networks:
   # with no internet access.
   immich:
     internal: true
-  # The home LAN itself (macvlan on the NAS's port), for camera-cloud's and
-  # caddy's own addresses. The NAS can't reach them; the rest of the LAN can.
+  # The home LAN itself (macvlan on the NAS's port), for the addresses of
+  # camera-cloud, caddy and mdns. The NAS can't reach them; the rest of the
+  # LAN can.
   lan:
     driver: macvlan
     driver_opts:

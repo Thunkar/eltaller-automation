@@ -107,8 +107,7 @@ for root in "$STACK" "$DEPLOYED"; do
   # The NAS user's `docker compose` reads this folder to build the image.
   chmod 644 "$root/dnsmasq/"*
   # The same, and Caddy runs as `nobody`.
-  chmod 755 "$root/caddy"
-  chmod 644 "$root/caddy/"*
+  chmod -R u=rwX,go=rX "$root/caddy"
 done
 chown "${OWNER:?}" "$STACK/.env"
 

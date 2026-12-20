@@ -1,0 +1,56 @@
+# The <name>.local addresses: the LAN only. The mdns service announces each
+# name here (mdns/announce.sh), so keep one `http://<name>.local {` per line.
+http://ha.local {
+	import service 8123
+}
+http://frigate.local {
+	import service 8971
+}
+http://jellyfin.local {
+	import service 8096
+}
+http://qbittorrent.local {
+	import service 9865
+}
+http://sonarr.local {
+	import service 8989
+}
+http://radarr.local {
+	import service 7878
+}
+http://prowlarr.local {
+	import service 9696
+}
+http://jackett.local {
+	import service 9117
+}
+http://seerr.local {
+	import service 5055
+}
+http://music.local {
+	import service 8095
+}
+http://immich.local {
+	import service 2283
+}
+http://voiceincubator.local {
+	import service 8099
+}
+http://webdav.local {
+	import service 8080
+}
+http://portainer.local {
+	import service 9000
+}
+# DSM itself. Its certificate is for another name.
+http://dsm.local {
+	reverse_proxy https://172.30.0.1:5001 {
+		transport http {
+			tls_insecure_skip_verify
+		}
+	}
+}
+# Any other name: no answer.
+http:// {
+	abort
+}

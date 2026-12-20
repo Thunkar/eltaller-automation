@@ -30,9 +30,9 @@ which `scripts/deploy.sh` never touches.
 | Voice Incubator | http://voiceincubator.local (port 8099), on the LAN only, with no login | `/volume2/docker/voice-incubator` (commands, names, sessions, models downloaded again if lost) | Voice Incubator UI + git (`compose.yaml`, `esphome/voice-livingroom.yaml`). See `docs/assistant.md` |
 | WebDAV | http://webdav.local (port 8080) | none: serves `/volume1/archive/documents` | git (`compose.yaml`) |
 | Portainer | http://portainer.local (port 9000) | `/volume2/docker/portainer` | Portainer UI |
-| mDNS names (`mdns`) | none: announces the `.local` names | none | git (`mdns/`, `scripts/nas-proxy.py`). See "Local names" below |
+| mDNS names (`mdns`) | none: announces the `.local` names, from `192.168.1.252` | none | git (`mdns/`, `caddy/local/`). See "Local names" below |
 | DNS and DHCP (`dnsmasq`) | none: `192.168.1.181`, port 53 | leases, in the Docker volume `eltaller_dnsmasq` | git (`config/`). See "DNS and DHCP" below |
-| Reverse proxy (`caddy`) | none: `192.168.1.251`, for access from the internet | certificates, in the Docker volume `eltaller_caddy` | git (`caddy/`) + 1Password (the names). See "Access from outside" below |
+| Reverse proxy (`caddy`) | none: `192.168.1.251` | certificates, in the Docker volume `eltaller_caddy` | git (`caddy/`) + 1Password (the names for outside). See "Reverse proxy" below |
 | Firewall | none: keeps isolated containers off the LAN and the NAS | none | git (`firewall/`, `compose.yaml`) |
 | Backup | none: reports to HA | `/volume2/docker/restic` (cache, state) | git (`backup/`, `terraform/`) |
 
@@ -121,44 +121,40 @@ the devices added later.
 To go back to the NAS, run `scripts/router-sync.sh --apply`, then
 `docker start dnsmasq`.
 
+## Reverse proxy
+
+Caddy is the house's only reverse proxy. It has its own address on the LAN,
+`192.168.1.251`, and serves two separate groups of names:
+
+- `http://<name>.local`, on port 80, for the LAN. See *Local names*.
+- The names on the house's domain, on port 8443, for the internet. See
+  *Access from outside*.
+
+The router forwards only port 8443, and a `.local` name gets nothing there.
+Each component has one job: Caddy is the proxy, `mdns` announces the `.local`
+names, and `dnsmasq` is the DNS and DHCP server. DSM does none of them.
+
+Caddy has its own address because DSM's nginx holds ports 80 and 443 on the
+NAS, and because Docker on DSM hides each client's address behind a published
+port. It reaches the services over a private Docker network, where the NAS
+is `172.30.0.1`. So a service must listen on that address or on all of them.
+The NAS itself can't reach Caddy's LAN address, because of how macvlan works.
+The other devices can.
+
 ## Local names
 
 On the LAN, each service with a web page has a `<name>.local` address, such
-as `http://sonarr.local`. Three parts make this work:
+as `http://sonarr.local`. `caddy/local/sites.caddy` lists them, with the port
+of each service. To add a name, add a block there and deploy.
 
-- **DSM's reverse proxy** has an entry on port 80 for each name. It sends
-  the request to the service's port. Every entry has the LAN-only access
-  control profile `home`. Any client can send any name, so the profile,
-  not the name, keeps the internet out.
-- **The `mdns` service** reads DSM's proxy entries. It asks DSM's avahi-daemon
-  to announce each name that ends in `.local` with the NAS's IPv4 and IPv6
-  addresses. Devices resolve the names over mDNS, not over DNS. Without the
-  IPv6 address, each lookup waits ~7 s.
-- **A default-deny file** makes nginx close the connection for any name
-  that no proxy entry serves.
+The `mdns` service reads that file and announces each name with Caddy's
+address. Devices resolve the names over mDNS, not over DNS. It runs its own
+Avahi at `192.168.1.252`, apart from DSM's.
 
-`scripts/nas-proxy.py` creates the `.local` entries and the default-deny
-file. It never changes other entries. Access from outside doesn't use DSM's
-proxy (see *Access from outside*).
-
-To add a name:
-
-1. Add it to `LOCAL` in `scripts/nas-proxy.py`, with the URL the proxy
-   sends it to. Use `localhost` where the service listens there.
-2. Copy the script to the NAS. DSM has no SFTP:
-   `ssh <nas> 'cat > nas-proxy.py' < scripts/nas-proxy.py`.
-3. On the NAS, run `sudo python3 nas-proxy.py` and read the plan.
-4. Run `sudo python3 nas-proxy.py --apply`. The `mdns` service announces
-   the new name within 30 seconds.
-
-The access control profile `home` allows the LAN (IPv4 and the IPv6
-prefix), link-local IPv6, localhost, Tailscale and the house's public
-address, then denies all. Update the IPv6 prefix and the public address in
-DSM if Digi changes them.
-
-`http://vault.local` opens DSM through the same proxy. DSM's avahi
-announces that name itself, so `mdns` skips it. `http://192.168.1.181` no
-longer redirects to DSM.
+- Each name also has an IPv6 address, the one of `mdns`, where nothing
+  listens. Without it, each lookup waits ~7 s.
+- `http://dsm.local` opens DSM. DSM announces its own name, `vault.local`,
+  by itself, and that name doesn't go through Caddy.
 
 ## Access from outside
 
@@ -184,8 +180,7 @@ app.sub.example.com {
 `service` takes the service's port on the NAS.
 
 - **Path.** The router forwards port 443 to Caddy's port 8443
-  (`CADDY_HOST`). Caddy has its own address on the LAN, so that it sees each
-  client's address. It reaches the services over a private Docker network.
+  (`CADDY_HOST`).
 - **DNS.** Caddy keeps the record `*.<subdomain>` and one record for each
   extra name at OVH equal to the house's public IPv4 address. There is no
   IPv6 record. Caddy replaces the address of any name in `extra-names`, so
@@ -200,9 +195,6 @@ app.sub.example.com {
 To add, change or remove a service, edit `sites` in 1Password and run
 `scripts/deploy.sh`. For a name outside the subdomain, edit `extra-names`
 too.
-
-The NAS itself can't reach Caddy's LAN address, because of how macvlan works.
-The other devices can.
 
 ## ESPHome dashboard
 
@@ -597,7 +589,7 @@ successor of Jellyseerr and Overseerr.
 ## Portainer
 
 - It holds the docker socket, so it controls every container on the NAS,
-  which is root access. Keep its reverse proxy entry LAN-only.
+  which is root access. Never publish it outside the LAN.
 - It shows this stack as created outside Portainer. Don't edit the stack in
   Portainer: the next deploy reverts it.
 - `TRUSTED_ORIGINS` (its proxy origin, `http://portainer.local`) comes from the
@@ -633,8 +625,7 @@ Storage Box.
   root every night at 02:45. It exports DSM's configuration backup (a `.dss`
   file) to `/volume2/docker/dsm-config`, which is backed up. It keeps the
   last 7. The export holds the users and groups, shared folders and their
-  permissions, network, SSH, firewall, file services, scheduled tasks and
-  all the reverse proxy entries. It doesn't hold the certificates: issue
+  permissions, network, SSH, firewall, file services and scheduled tasks. It doesn't hold the certificates: issue
   them again. Nothing alerts when this task fails: check the folder now and
   then.
 - **Synology files.** `@eaDir` (DSM thumbnails) and `#recycle` are excluded.

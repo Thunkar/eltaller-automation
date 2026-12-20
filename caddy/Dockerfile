@@ -10,9 +10,11 @@ COPY main.go ./
 RUN CGO_ENABLED=0 GOMAXPROCS=2 go build -p 2 -trimpath -ldflags "-s -w" -o /caddy .
 
 FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
-RUN apk add --no-cache ca-certificates && install -d -o nobody -g nobody -m 700 /data
+RUN apk add --no-cache ca-certificates setpriv && install -d -o nobody -g nobody -m 700 /data
 COPY --from=build /caddy /usr/bin/caddy
 ENV XDG_DATA_HOME=/data
-USER nobody
-ENTRYPOINT ["caddy"]
+# Caddy runs as nobody and may still open port 80. The NAS's kernel (4.4) has
+# no simpler way.
+ENTRYPOINT ["setpriv", "--reuid=nobody", "--regid=nobody", "--clear-groups", \
+  "--inh-caps=-all,+net_bind_service", "--ambient-caps=-all,+net_bind_service", "caddy"]
 CMD ["run", "--config", "/etc/caddy/Caddyfile"]

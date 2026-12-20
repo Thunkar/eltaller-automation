@@ -15,7 +15,7 @@ else
   work="$(mktemp -d)"
   trap 'rm -rf "$work"' EXIT
   scripts/render.py "$work" caddy
-  cp caddy/Caddyfile "$work/caddy/"
+  cp -r caddy/Caddyfile caddy/local "$work/caddy/"
   dir="$work/caddy"
 fi
 
@@ -23,7 +23,7 @@ echo "==> Caddy config"
 # The classic builder, as on the NAS.
 image="$(DOCKER_BUILDKIT=0 docker build -q caddy 2>/dev/null)"
 # As this user, who owns the rendered file.
-docker run --rm --network none --user "$(id -u):$(id -g)" --tmpfs /data:mode=1777 \
+docker run --rm --network none --user "$(id -u):$(id -g)" --entrypoint caddy --tmpfs /data:mode=1777 \
   -v "$dir:/etc/caddy:ro" -e CADDY_ZONE -e CADDY_SUBDOMAIN -e CADDY_EXTRA_NAMES \
   -e CADDY_OVH_APPLICATION_KEY -e CADDY_OVH_APPLICATION_SECRET -e CADDY_OVH_CONSUMER_KEY \
   "$image" validate --config /etc/caddy/Caddyfile 2>&1 | grep -vE '"level":"info"|^\{.*"info"'
