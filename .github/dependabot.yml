@@ -71,6 +71,11 @@ updates:
     schedule:
       interval: weekly
     labels: [dependencies]
+    # Security fixes in the libraries that Caddy uses, in one PR.
+    groups:
+      caddy-security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   # Terraform itself (terraform/Dockerfile) and its providers (the lock file)
   - package-ecosystem: docker
