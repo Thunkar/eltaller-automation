@@ -1,0 +1,58 @@
+# The reverse proxy for access from the internet (docs/services.md, "Access
+# from outside"). The services it publishes are private: they are in
+# sites.caddy, which scripts/render.py writes from 1Password.
+{
+	# No admin API: a new configuration restarts the container.
+	admin off
+	persist_config off
+
+	# The container isn't root, so it can't use port 443. The router forwards
+	# 443 to this port. Nothing listens for plain HTTP.
+	https_port 8443
+	auto_https disable_redirects
+	# No HTTP/3: it needs a UDP port.
+	servers {
+		protocols h1 h2
+	}
+
+	# Let's Encrypt checks a DNS record at OVH. Only this way gives a wildcard
+	# certificate, which keeps the services' names out of the public
+	# certificate logs.
+	acme_dns ovh {
+		endpoint ovh-eu
+		application_key {env.CADDY_OVH_APPLICATION_KEY}
+		application_secret {env.CADDY_OVH_APPLICATION_SECRET}
+		consumer_key {env.CADDY_OVH_CONSUMER_KEY}
+	}
+
+	# The wildcard name and the extra names follow the house's public IPv4
+	# address.
+	dynamic_dns {
+		provider ovh {
+			endpoint ovh-eu
+			application_key {env.CADDY_OVH_APPLICATION_KEY}
+			application_secret {env.CADDY_OVH_APPLICATION_SECRET}
+			consumer_key {env.CADDY_OVH_CONSUMER_KEY}
+		}
+		domains {
+			{$CADDY_ZONE} *.{$CADDY_SUBDOMAIN} {$CADDY_EXTRA_NAMES}
+		}
+		versions ipv4
+		check_interval 5m
+		ttl 5m
+	}
+}
+
+# import service <port>: a service on the NAS, by its port there.
+(service) {
+	# The NAS, on the caddy network (compose.yaml).
+	reverse_proxy 172.30.0.1:{args[0]}
+}
+
+# Any other name: no answer. The sites under the subdomain use this
+# certificate too. An extra name gets its own.
+*.{$CADDY_SUBDOMAIN}.{$CADDY_ZONE} {
+	abort
+}
+
+import sites.caddy

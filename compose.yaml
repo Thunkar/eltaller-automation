@@ -777,6 +777,43 @@ services:
       timeout: 5s
       retries: 3
 
+  # The reverse proxy for access from the internet (docs/services.md, "Access
+  # from outside"). Built on the NAS from caddy/.
+  caddy:
+    build: ./caddy
+    container_name: caddy
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      CADDY_ZONE: ${CADDY_ZONE:?}
+      CADDY_SUBDOMAIN: ${CADDY_SUBDOMAIN:?}
+      CADDY_EXTRA_NAMES: ${CADDY_EXTRA_NAMES:?}
+      CADDY_OVH_APPLICATION_KEY: ${CADDY_OVH_APPLICATION_KEY:?}
+      CADDY_OVH_APPLICATION_SECRET: ${CADDY_OVH_APPLICATION_SECRET:?}
+      CADDY_OVH_CONSUMER_KEY: ${CADDY_OVH_CONSUMER_KEY:?}
+    volumes:
+      # Caddyfile, and sites.caddy, which scripts/render.py writes.
+      - ./caddy:/etc/caddy:ro
+      # The certificates. Not backed up: Caddy asks for new ones.
+      - caddy:/data
+    # An address of its own, not a published port: Docker on DSM hides the
+    # client's address behind a published port, and HA's IP bans need it.
+    # config/devices.toml has this MAC address.
+    mac_address: "02:42:c0:a8:01:fb"
+    networks:
+      lan:
+        ipv4_address: ${CADDY_HOST:?}
+      caddy:
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8443"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   # Announces each DSM reverse proxy name that ends in .local (sonarr.local,
   # ...) over mDNS. DSM's own avahi-daemon publishes them: the container asks
   # it over D-Bus and needs no network. scripts/nas-proxy.py creates the
@@ -831,8 +868,8 @@ networks:
   # with no internet access.
   immich:
     internal: true
-  # The home LAN itself (macvlan on the NAS's port), for camera-cloud's own
-  # address. The NAS can't reach that address; the rest of the LAN can.
+  # The home LAN itself (macvlan on the NAS's port), for camera-cloud's and
+  # caddy's own addresses. The NAS can't reach them; the rest of the LAN can.
   lan:
     driver: macvlan
     driver_opts:
@@ -841,9 +878,19 @@ networks:
       config:
         - subnet: 192.168.1.0/24
           gateway: 192.168.1.1
+  # Between Caddy and the NAS, whose address here is in caddy/Caddyfile.
+  # Internal, so that Caddy's way out to the internet is the lan network.
+  caddy:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+          gateway: 172.30.0.1
   # Frigate and its MQTT broker, apart from the other services.
   frigate:
 
 volumes:
   # DHCP leases (dnsmasq)
   dnsmasq:
+  # Let's Encrypt account and certificates (caddy)
+  caddy:

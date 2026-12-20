@@ -32,6 +32,7 @@ which `scripts/deploy.sh` never touches.
 | Portainer | http://portainer.local (port 9000) | `/volume2/docker/portainer` | Portainer UI |
 | mDNS names (`mdns`) | none: announces the `.local` names | none | git (`mdns/`, `scripts/nas-proxy.py`). See "Local names" below |
 | DNS and DHCP (`dnsmasq`) | none: `192.168.1.181`, port 53 | leases, in the Docker volume `eltaller_dnsmasq` | git (`config/`). See "DNS and DHCP" below |
+| Reverse proxy (`caddy`) | none: `192.168.1.251`, for access from the internet | certificates, in the Docker volume `eltaller_caddy` | git (`caddy/`) + 1Password (the names). See "Access from outside" below |
 | Firewall | none: keeps isolated containers off the LAN and the NAS | none | git (`firewall/`, `compose.yaml`) |
 | Backup | none: reports to HA | `/volume2/docker/restic` (cache, state) | git (`backup/`, `terraform/`) |
 
@@ -158,6 +159,50 @@ DSM if Digi changes them.
 `http://vault.local` opens DSM through the same proxy. DSM's avahi
 announces that name itself, so `mdns` skips it. `http://192.168.1.181` no
 longer redirects to DSM.
+
+## Access from outside
+
+Caddy receives the traffic from the internet and sends each name to its
+service on the NAS. The names belong to the house's domain. Most are under
+one subdomain, such as `app.sub.example.com`. The names and the services behind
+them stay out of this public repo. They are in the `caddy` item in
+1Password:
+
+| Field | Holds |
+|---|---|
+| `zone` | the domain at OVH, such as `example.com` |
+| `subdomain` | the part before it, such as `sub` |
+| `extra-names` | names outside the subdomain, separated by spaces, such as `shop` for `shop.example.com` |
+| `sites` | one block for each service, as below |
+
+```
+app.sub.example.com {
+	import service 8000
+}
+```
+
+`service` takes the service's port on the NAS.
+
+- **Path.** The router forwards port 443 to Caddy's port 8443
+  (`CADDY_HOST`). Caddy has its own address on the LAN, so that it sees each
+  client's address. It reaches the services over a private Docker network.
+- **DNS.** Caddy keeps the record `*.<subdomain>` and one record for each
+  extra name at OVH equal to the house's public IPv4 address. There is no
+  IPv6 record. Caddy replaces the address of any name in `extra-names`, so
+  never put there a name that another site uses.
+- **Certificate.** Caddy gets one wildcard certificate from Let's Encrypt and
+  renews it. Public certificate logs show the wildcard, not the names. Each
+  extra name gets a certificate of its own, and the logs show that name.
+- **Other names.** Caddy closes the connection.
+- **OVH key.** It is in the `ovh` item, and it can change only this domain's
+  zone.
+
+To add, change or remove a service, edit `sites` in 1Password and run
+`scripts/deploy.sh`. For a name outside the subdomain, edit `extra-names`
+too.
+
+The NAS itself can't reach Caddy's LAN address, because of how macvlan works.
+The other devices can.
 
 ## ESPHome dashboard
 

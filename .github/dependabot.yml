@@ -59,6 +59,19 @@ updates:
       interval: weekly
     labels: [dependencies]
 
+  # Caddy: its images (caddy/Dockerfile), and Caddy and its plugins
+  # (caddy/go.mod)
+  - package-ecosystem: docker
+    directory: /caddy
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+  - package-ecosystem: gomod
+    directory: /caddy
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+
   # Terraform itself (terraform/Dockerfile) and its providers (the lock file)
   - package-ecosystem: docker
     directory: /terraform

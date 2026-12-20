@@ -12,7 +12,7 @@ set -euo pipefail
 NEW="$1"
 STACK="$2"
 DEPLOYED="$STACK/.deployed"
-MANAGED_DIRS=(homeassistant esphome backup immich assistant mdns camera-cloud firewall dnsmasq frigate voice)
+MANAGED_DIRS=(homeassistant esphome backup immich assistant mdns camera-cloud firewall dnsmasq caddy frigate voice)
 # Files that only the NAS writes, never git: the deploy neither replaces nor
 # removes them. It seeds each one with an empty list if it is missing.
 NAS_OWNED=(homeassistant/automations.yaml)
@@ -58,6 +58,10 @@ dnsmasq_changed=1
 if [[ -d "$DEPLOYED/dnsmasq" ]] && diff -rq "$DEPLOYED/dnsmasq" "$NEW/dnsmasq" >/dev/null; then
   dnsmasq_changed=0
 fi
+caddy_changed=1
+if [[ -d "$DEPLOYED/caddy" ]] && diff -rq "$DEPLOYED/caddy" "$NEW/caddy" >/dev/null; then
+  caddy_changed=0
+fi
 incubator_changed=1
 if cmp -s "$DEPLOYED/voice/incubator-patch.py" "$NEW/voice/incubator-patch.py"; then
   incubator_changed=0
@@ -102,6 +106,9 @@ for root in "$STACK" "$DEPLOYED"; do
   chmod 644 "$root/frigate/config.yml"
   # The NAS user's `docker compose` reads this folder to build the image.
   chmod 644 "$root/dnsmasq/"*
+  # The same, and Caddy runs as `nobody`.
+  chmod 755 "$root/caddy"
+  chmod 644 "$root/caddy/"*
 done
 chown "${OWNER:?}" "$STACK/.env"
 
@@ -111,4 +118,5 @@ echo "BACKUP_CHANGED=$backup_changed"
 echo "IMMICH_CHANGED=$immich_changed"
 echo "FRIGATE_CHANGED=$frigate_changed"
 echo "DNSMASQ_CHANGED=$dnsmasq_changed"
+echo "CADDY_CHANGED=$caddy_changed"
 echo "INCUBATOR_CHANGED=$incubator_changed"

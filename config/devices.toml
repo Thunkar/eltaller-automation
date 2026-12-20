@@ -75,3 +75,9 @@ mac = "02:42:C0:A8:01:FA"
 ip = "192.168.1.250"
 internet = false
 why = "CAMERA_GATEWAY_HOST: camera-cloud, the garage camera's gateway. Static in compose.yaml"
+
+[caddy]
+mac = "02:42:C0:A8:01:FB"
+ip = "192.168.1.251"
+internet = true
+why = "CADDY_HOST: the reverse proxy for access from the internet. Static in compose.yaml"

@@ -85,6 +85,7 @@ and ships that, so nothing is rendered into the working tree.
 | `.env.tmpl` | `.env` | `docker compose` interpolation on the NAS |
 | `backup/secrets/*.tmpl` | `backup/secrets/*` | the backup service (one value per file) |
 | `dnsmasq/dnsmasq.conf.tmpl` | `dnsmasq/dnsmasq.conf` | dnsmasq |
+| `caddy/sites.caddy.tmpl` | `caddy/sites.caddy` | Caddy (one value) |
 
 `render.py` also writes `dnsmasq/devices.conf`, from `config/devices.toml`.
 
@@ -103,7 +104,7 @@ also carries the variables they need: `timezone`, `internal_url` and
 - `.conf` templates hold only variables.
 - In `.env` output every value is single-quoted, because compose would
   otherwise expand a `$` inside a password. A value can't contain `'`.
-- Multi-line values (the ssh private key) are only allowed in one-value
+- Multi-line values (the ssh private key, Caddy's sites) are only allowed in one-value
   files.
 - Every rendered file is mode 600.
 
@@ -125,7 +126,7 @@ compose instead of turning a data path into `/something`.
 
 - Environment names: `UPPER_SNAKE`, prefixed by what they belong to: `NAS_`,
   `HA_`, `ESPHOME_`, `SHELLY_`, `WIFI_`, `PORTAINER_`, `IMMICH_`, `WEBDAV_`,
-  `BACKUP_`, `HETZNER_`.
+  `BACKUP_`, `HETZNER_`, `CADDY_`.
 - 1Password: vault `eltaller`. Item titles and field labels in kebab case,
   so references never need quoting: `op://eltaller/home-assistant/latitude`.
 - One item per thing (a device, a service, an account), with one field per
