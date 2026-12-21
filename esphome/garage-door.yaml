@@ -1,0 +1,195 @@
+# Garage door: the tilting door's ceiling opener (Leroy Merlin "Motor puerta
+# basculante 800", a Dimoel/Joytech CK800 board), driven like its wired push
+# button.
+#
+# Hardware: LC Technology ESP32 relay board x2 (LC-Relay-ESP32-2R-D5,
+# ESP32-WROOM-32E, 5-60 V DC input), powered from the opener's +24V/GND.
+#   GPIO16  relay 1: COM/NO across the opener's PB and GND (step by step)
+#   GPIO17  relay 2: unused
+#   GPIO23  board LED: status
+#   GPIO25  PC817 module output: low while the opener's FLASH output is on
+#   GPIO32  reed on the door frame: closed to GND when the door is shut
+#   GPIO33  reed on the rail: closed to GND when the carriage is fully open
+# docs/devices.md has the wiring.
+#
+# PB moves the door one step: open, stop, close, stop... The board's reaction
+# to a press while the door moves isn't documented, so the cover doesn't rely
+# on it. It pulses, waits for the door to stop, and pulses again (3 at most)
+# until the door reaches the target end. A close never retries from the open
+# end: that is where the opener's obstacle reversal leaves the door.
+#
+# The reeds give the ends. In between, the door is open at an unknown
+# position, and the direction is a guess: the opposite of the last move.
+substitutions:
+  name: garage-door
+  friendly_name: Garage door
+  api_key: !secret api_key_garage_door
+  # Longer than a full open or close.
+  travel_timeout: 45s
+
+packages:
+  base: !include common/base.yaml
+
+esp32:
+  board: esp32dev
+
+status_led:
+  pin: GPIO23
+
+globals:
+  # The last direction the door moved: true while opening.
+  - id: last_move_opening
+    type: bool
+    initial_value: "false"
+  - id: pulses_left
+    type: int
+    initial_value: "0"
+
+output:
+  - platform: gpio
+    id: push_button_relay
+    pin: GPIO16
+
+binary_sensor:
+  - platform: gpio
+    id: closed_end
+    name: Closed sensor
+    entity_category: diagnostic
+    device_class: door
+    pin:
+      number: GPIO32
+      mode:
+        input: true
+        pullup: true
+      inverted: true # the reed connects the pin to GND at the end
+    filters:
+      - delayed_on_off: 100ms
+    on_release:
+      - lambda: id(last_move_opening) = true;
+    on_state:
+      - script.execute: publish_door
+
+  - platform: gpio
+    id: open_end
+    name: Open sensor
+    entity_category: diagnostic
+    pin:
+      number: GPIO33
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    filters:
+      - delayed_on_off: 100ms
+    on_release:
+      - lambda: id(last_move_opening) = false;
+    on_state:
+      - script.execute: publish_door
+
+  - platform: gpio
+    id: moving
+    name: Moving
+    entity_category: diagnostic
+    device_class: moving
+    pin:
+      number: GPIO25
+      mode:
+        input: true
+        pullup: true
+      inverted: true # the PC817 pulls the pin low
+    filters:
+      # A flashing lamp output blinks: stay on across the gaps.
+      - delayed_off: 2s
+    on_press:
+      - lambda: |-
+          if (id(closed_end).state) id(last_move_opening) = true;
+          else if (id(open_end).state) id(last_move_opening) = false;
+          else id(last_move_opening) = !id(last_move_opening);
+    on_state:
+      - script.execute: publish_door
+
+script:
+  - id: publish_door
+    then:
+      - lambda: |-
+          auto *door = id(garage_door);
+          if (id(closed_end).state) door->position = COVER_CLOSED;
+          else if (id(open_end).state) door->position = COVER_OPEN;
+          else door->position = 0.5f;
+          if (!id(moving).state) door->current_operation = COVER_OPERATION_IDLE;
+          else if (id(last_move_opening)) door->current_operation = COVER_OPERATION_OPENING;
+          else door->current_operation = COVER_OPERATION_CLOSING;
+          door->publish_state();
+
+  # One press of the opener's push button.
+  - id: press
+    mode: single
+    then:
+      - output.turn_on: push_button_relay
+      - delay: 500ms
+      - output.turn_off: push_button_relay
+
+  - id: move_to
+    mode: restart
+    parameters:
+      opening: bool
+    then:
+      - lambda: id(pulses_left) = 3;
+      - while:
+          condition:
+            lambda: |-
+              bool there = opening ? id(open_end).state : id(closed_end).state;
+              return !there && id(pulses_left) > 0;
+          then:
+            - if:
+                condition:
+                  lambda: return id(moving).state && id(last_move_opening) == opening;
+                then:
+                  - logger.log: "Already moving that way: waiting"
+                else:
+                  - lambda: id(pulses_left)--;
+                  - script.execute: press
+                  - delay: 3s
+            - wait_until:
+                condition:
+                  lambda: |-
+                    bool there = opening ? id(open_end).state : id(closed_end).state;
+                    return there || !id(moving).state;
+                timeout: ${travel_timeout}
+            - if:
+                condition:
+                  lambda: return !opening && id(open_end).state;
+                then:
+                  - logger.log:
+                      format: "Close ended at the open end: not retrying"
+                      level: WARN
+                  - lambda: id(pulses_left) = 0;
+
+cover:
+  - platform: template
+    id: garage_door
+    name: None # the entity takes the device name
+    device_class: garage
+    open_action:
+      - script.execute:
+          id: move_to
+          opening: true
+    close_action:
+      - script.execute:
+          id: move_to
+          opening: false
+    stop_action:
+      - script.stop: move_to
+      - if:
+          condition:
+            binary_sensor.is_on: moving
+          then:
+            - script.execute: press
+
+button:
+  # The bare push button, as the remote does it. For tests.
+  - platform: template
+    name: Push button
+    entity_category: config
+    on_press:
+      - script.execute: press

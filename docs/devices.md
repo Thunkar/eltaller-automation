@@ -593,6 +593,38 @@ answers on 192.168.1.108, Dahua's factory address, with the same MAC.
   2026-12-17. If a firmware update changes the protocol, the camera starts
   to drop again. The camera can't update its firmware without the cloud.
 
+## Garage door (ESPHome `garage-door`) 🔧
+
+The garage's tilting door, on springs. A Leroy Merlin "Motor puerta
+basculante 800" (ref. 15281364) drives it on a chain. Obramat sells the same
+unit as ref. 10593863. Its board looks like the Dimoel/Joytech CK800 in
+Leroy Merlin's
+[Kit Seccional 800 manual](https://media.adeo.com/media/3387920/media.pdf).
+The opener has two rolling-code remotes (Dimoel YKF06, 433.92 MHz). The
+front gate's receiver also learned them.
+
+`esphome/garage-door.yaml` runs on an LC Technology ESP32 relay board x2
+(LC-Relay-ESP32-2R-D5) inside the opener's housing. HA shows
+`cover.garage_door` and diagnostic sensors for each end and for movement.
+The file header explains how the cover drives the step-by-step input.
+
+| Opener terminal | Connects to |
+|---|---|
+| +24V | ESP board DC 5-60 V input (+) |
+| GND | ESP board GND, relay 1 COM, PC817 input (-) |
+| PB | Relay 1 NO |
+| FLASH | PC817 input (+), through 2.2 kΩ if the module takes 3-5 V |
+
+- The PC817 module's output side: VCC to the ESP board's 3V3, GND to GND,
+  OUT to GPIO25.
+- The closed-end reed sits on the door frame, so a door that someone moved
+  by hand still reads right. It connects GPIO32 to GND. The open-end reed
+  sits on the rail, at the carriage's open stop, and connects GPIO33 to
+  GND. The reeds are QWORK MC-38, sold as normally open.
+- The cover isn't exposed to Assist.
+- The opener has no photocell yet. Its force limit reverses the door on an
+  obstacle. Add a photocell before any automation closes the door.
+
 ## Heat pump: Kosner Aquaris MD 12 Integra ✅🔧
 
 A Midea M-Thermal heat pump with a **KJRH-120F** wired controller (model code
