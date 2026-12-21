@@ -11,7 +11,7 @@ offsite backup to a Hetzner Storage Box.
 | ESPHome dashboard | in the HA sidebar, for admins |
 | Jellyfin | http://192.168.1.181:8096 |
 | qBittorrent | http://192.168.1.181:9865 |
-| Portainer | http://192.168.1.181:9000 |
+| Portainer | http://portainer.local |
 
 `docs/services.md` lists each service's data folders and notes.
 

@@ -28,7 +28,7 @@ which `scripts/deploy.sh` never touches.
 | Voice Incubator | http://voiceincubator.local (port 8099), on the LAN only, with no login | `/volume2/docker/voice-incubator` (commands, names, sessions, models downloaded again if lost) | Voice Incubator UI + git (`compose.yaml`, `esphome/voice-livingroom.yaml`). See `docs/assistant.md` |
 | Files (FileBrowser) | http://files.local (no port on the NAS: only Caddy reaches it) | `/volume2/docker/files` (database and cache, rebuilt if lost); serves `/volume1/archive/documents` | git (`files/config.yaml`) + 1Password (the login) |
 | The game (`dangerous-inclinations`) | none: only Caddy reaches it | saved and recorded games, in the Docker volumes `eltaller_game-redis` and `eltaller_game-recordings`, not backed up | the game's repo (images) + git (`compose.yaml`). See "The game" below |
-| Portainer | http://portainer.local (port 9000) | `/volume2/docker/portainer` | Portainer UI |
+| Portainer | http://portainer.local (no port on the NAS: only Caddy reaches it) | `/volume2/docker/portainer` | Portainer UI |
 | mDNS names (`mdns`) | none: announces the `.local` names, from `192.168.1.252` | none | git (`mdns/`, `caddy/local/`). See "Local names" below |
 | DNS and DHCP (`dnsmasq`) | none: `192.168.1.181`, port 53 | leases, in the Docker volume `eltaller_dnsmasq` | git (`config/`). See "DNS and DHCP" below |
 | Reverse proxy (`caddy`) | none: `192.168.1.251` | certificates, in the Docker volume `eltaller_caddy` | git (`caddy/`) + 1Password (the names for outside). See "Reverse proxy" below |
@@ -650,7 +650,10 @@ successor of Jellyseerr and Overseerr.
   Portainer: the next deploy reverts it.
 - `TRUSTED_ORIGINS` (its proxy origin, `http://portainer.local`) comes from the
   `portainer` item in 1Password.
-- Port 8000 is the Edge agent tunnel. It's only used if you add Edge agents.
+- **Isolated:** it shares the internal Docker network `portainer` with
+  Caddy only. It can't reach the internet, the LAN or the NAS, so its app
+  templates and update notices don't load. It has no Edge agent port: add
+  one only with Edge agents.
 
 ## Backup
 
