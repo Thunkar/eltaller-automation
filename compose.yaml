@@ -899,9 +899,12 @@ networks:
       config:
         - subnet: 172.30.0.0/24
           gateway: 172.30.0.1
-  # Between Caddy and FileBrowser only.
+  # Between Caddy and FileBrowser only. Internal blocks the internet and the
+  # LAN. With no address on the NAS, the bridge blocks the NAS too.
   files:
     internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
   # Frigate and its MQTT broker, apart from the other services.
   frigate:
 
