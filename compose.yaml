@@ -219,6 +219,7 @@ services:
     tmpfs:
       - /run # iptables' lock file
     environment:
+      TZ: ${TZ:?}
       PUMP_HOST: ${HEAT_PUMP_HOST:?}
       PUMP_MAC: ${HEAT_PUMP_MAC:?}
       LAN_SUBNET: 192.168.1.0/24
