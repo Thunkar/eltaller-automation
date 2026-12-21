@@ -2,8 +2,8 @@
 
 The services on the Synology NAS (`192.168.1.181`), configured from this
 repo: Home Assistant and ESPHome for home automation, plus Jellyfin,
-qBittorrent and Portainer, and an offsite backup to a Hetzner Storage Box. dangerous-inclinations has its own deploy and is
-not part of this stack.
+qBittorrent and Portainer, the browser game dangerous-inclinations, and an
+offsite backup to a Hetzner Storage Box.
 
 | | |
 |---|---|

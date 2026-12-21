@@ -1,7 +1,7 @@
 # Services
 
-Every service on the NAS runs from `compose.yaml` as the `eltaller` stack,
-except dangerous-inclinations, which has its own deploy. git holds how each
+Every service on the NAS runs from `compose.yaml` as the `eltaller` stack.
+git holds how each
 service runs. Each app keeps its own settings and data in its data folder,
 which `scripts/deploy.sh` never touches.
 
@@ -27,6 +27,7 @@ which `scripts/deploy.sh` never touches.
 | Assistant | none: `127.0.0.1:8094`, used by HA only | none: stateless | git (`assistant/`) + HA UI (agent, pipeline, exposed entities). See `docs/assistant.md` |
 | Voice Incubator | http://voiceincubator.local (port 8099), on the LAN only, with no login | `/volume2/docker/voice-incubator` (commands, names, sessions, models downloaded again if lost) | Voice Incubator UI + git (`compose.yaml`, `esphome/voice-livingroom.yaml`). See `docs/assistant.md` |
 | Files (FileBrowser) | http://files.local (no port on the NAS: only Caddy reaches it) | `/volume2/docker/files` (database and cache, rebuilt if lost); serves `/volume1/archive/documents` | git (`files/config.yaml`) + 1Password (the login) |
+| The game (`dangerous-inclinations`) | none: only Caddy reaches it | saved and recorded games, in the Docker volumes `eltaller_game-redis` and `eltaller_game-recordings`, not backed up | the game's repo (images) + git (`compose.yaml`). See "The game" below |
 | Portainer | http://portainer.local (port 9000) | `/volume2/docker/portainer` | Portainer UI |
 | mDNS names (`mdns`) | none: announces the `.local` names, from `192.168.1.252` | none | git (`mdns/`, `caddy/local/`). See "Local names" below |
 | DNS and DHCP (`dnsmasq`) | none: `192.168.1.181`, port 53 | leases, in the Docker volume `eltaller_dnsmasq` | git (`config/`). See "DNS and DHCP" below |
@@ -496,6 +497,20 @@ certificate. It replaced a WebDAV server on 2026-12-21.
 4. On each device, open Caddy's URL in the browser. Choose the device's
    certificate and log in. In Chrome on Android, choose *Add to home
    screen* in the menu.
+
+## The game
+
+dangerous-inclinations, the browser game, runs as three containers: the
+web server (nginx), the game server and Redis. Its own repo builds the web
+and server images. They reach only each other and Caddy, through the
+internal Docker networks `game` and `game-backend`, and have no port on the
+NAS.
+
+To release a new version:
+
+1. In the game's repo, run `DOCKERHUB_USER=thunkar scripts/publish.sh`. It
+   builds and pushes both images, and prints their `image:` lines.
+2. Put the lines in `compose.yaml`, commit and deploy.
 
 ## Sonarr, Radarr and Prowlarr
 

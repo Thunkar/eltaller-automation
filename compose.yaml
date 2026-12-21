@@ -1,5 +1,5 @@
-# Every service on the NAS except dangerous-inclinations, as one stack
-# (deployed to NAS_STACK_DIR by scripts/deploy.sh).
+# Every service on the NAS, as one stack (deployed to NAS_STACK_DIR by
+# scripts/deploy.sh).
 #
 # ${NAME} values come from the .env next to this file, which scripts/deploy.sh
 # renders from config/templates/.env.tmpl: the variables of config/variables.env
@@ -636,6 +636,86 @@ services:
       timeout: 3s
       start_period: 10s
 
+  # --- Game ------------------------------------------------------------------
+  # dangerous-inclinations, the browser game, behind Caddy (docs/services.md).
+  # Its own repo builds the web and server images and pushes them to Docker
+  # Hub (scripts/publish.sh there, which prints the lines to put here). The
+  # three containers reach only each other and Caddy: the networks game and
+  # game-backend are internal, with no address on the NAS.
+  dangerous-inclinations:
+    image: thunkar/dangerous-inclinations-web:a9c0d84@sha256:c63c2153c027a6d83d4027342b1733cc3e4aa7d9afae09c978018a0e65a386bc
+    container_name: dangerous-inclinations
+    restart: unless-stopped
+    networks:
+      - game
+      - game-backend
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /run
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    # nginx starts as root, opens port 80 and drops its workers to `nginx`.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - NET_BIND_SERVICE
+      - SETGID
+      - SETUID
+    mem_limit: 128m
+    depends_on:
+      - dangerous-inclinations-server
+
+  dangerous-inclinations-server:
+    image: thunkar/dangerous-inclinations-server:a9c0d84@sha256:276228d2ff7c8f5f33941fe5d0f9e68cdbdeb4b0cc6b278ece9924cb69fc1331
+    container_name: dangerous-inclinations-server
+    restart: unless-stopped
+    environment:
+      REDIS_HOST: dangerous-inclinations-redis
+      REDIS_PORT: "6379"
+    networks:
+      game-backend:
+        # The web image's nginx sends /api and /ws to http://server:3000.
+        aliases:
+          - server
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 512m
+    volumes:
+      - game-recordings:/data/recordings
+    depends_on:
+      dangerous-inclinations-redis:
+        condition: service_healthy
+
+  dangerous-inclinations-redis:
+    image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    container_name: dangerous-inclinations-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    user: redis
+    networks:
+      - game-backend
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 256m
+    volumes:
+      - game-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   # --- Backup ----------------------------------------------------------------
   # Offsite backup to a Hetzner Storage Box: restic, scheduled by resticprofile
   # in the container's crond. backup/profiles.yaml says what, when and for how
@@ -880,9 +960,13 @@ networks:
     internal: true
     driver_opts:
       com.docker.network.bridge.inhibit_ipv4: "true"
-  # Between Caddy and dangerous-inclinations' web container. The game's own
-  # repo and deploy join it, as the external network eltaller_game.
+  # Between Caddy and the game's web container only.
   game:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+  # The game's web container, server and Redis.
+  game-backend:
     internal: true
     driver_opts:
       com.docker.network.bridge.inhibit_ipv4: "true"
@@ -892,3 +976,6 @@ volumes:
   dnsmasq:
   # Let's Encrypt account and certificates (caddy)
   caddy:
+  # The game's saved games and its recorded games. Not backed up.
+  game-redis:
+  game-recordings:
