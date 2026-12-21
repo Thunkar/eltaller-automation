@@ -351,6 +351,23 @@ views:
           left: 34.0%
           top: 94.7%
           width: 2.1%
+      - type: image
+        entity: cover.kitchen_blind_1
+        image: /local/floorplan/blind-horizontal-open.svg?v=1
+        state_image:
+          closed: /local/floorplan/blind-horizontal-closed.svg?v=1
+        state_filter:
+          opening: opacity(0.6)
+          closing: opacity(0.6)
+          unavailable: grayscale(1) opacity(0.4)
+        tap_action:
+          action: more-info
+        hold_action:
+          action: more-info
+        style:
+          left: 24.7%
+          top: 98.4%
+          width: 15.5%
       - type: state-icon
         entity: light.studio_ceiling_light
         tap_action:
@@ -497,6 +514,14 @@ views:
     - type: tile
       entity: cover.attic_blind_1
       name: Attic blind 1
+      features:
+      - type: cover-open-close
+      - type: cover-position
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: cover.kitchen_blind_1
+      name: Kitchen blind 1
       features:
       - type: cover-open-close
       - type: cover-position

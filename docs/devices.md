@@ -257,6 +257,10 @@ and remove Google's fabric afterwards. More blinds will follow.
   192.168.1.198 (MAC 20E7C8C62A9C), paired 2026-12-21 with HA's fabric only.
   It is in the attic's terrace wall, in front of the stairs.
   - Its WiFi signal read -77 dBm at pairing.
+- 🔧 Kitchen blind 1 (`cover.kitchen_blind_1`): Matter node 17 at
+  192.168.1.158 (MAC 20E7C8C5ACA0), paired 2026-12-21 with HA's fabric only.
+  It is in the kitchen's bottom wall, at the corner it shares with blind 2.
+  - Its WiFi signal read -67 dBm at pairing.
 - 🔧 Kitchen blind 2 (`cover.kitchen_blind_2`): Matter node 16 at
   192.168.1.153 (MAC 20E7C8C5BF34), paired 2026-12-21 with HA's fabric only.
   It is in the kitchen's short outer wall that faces the entrance recess,
