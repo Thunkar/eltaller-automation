@@ -151,8 +151,9 @@ The `mdns` service reads that file and announces each name with Caddy's
 address. Devices resolve the names over mDNS, not over DNS. It runs its own
 Avahi at `192.168.1.252`, apart from DSM's.
 
-- Each name also has an IPv6 address, the one of `mdns`, where nothing
-  listens. Without it, each lookup waits ~7 s.
+- Each name has Caddy's IPv4 address only. Linux clients keep only one of
+  an IPv4 and an IPv6 answer, so an IPv6 address where nothing listens made
+  their connections fail at random.
 - `http://dsm.local` opens DSM. DSM announces its own name, `vault.local`,
   by itself, and that name doesn't go through Caddy.
 

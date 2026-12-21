@@ -911,10 +911,6 @@ services:
     cap_add: # Avahi gives its PID folder to its own user and writes there
       - CHOWN
       - DAC_OVERRIDE
-    # The router announces the IPv6 prefix: mdns/announce.sh says why it needs
-    # an IPv6 address.
-    sysctls:
-      net.ipv6.conf.all.disable_ipv6: "0"
     tmpfs:
       - /run # Avahi's PID file
       - /tmp # the D-Bus socket
