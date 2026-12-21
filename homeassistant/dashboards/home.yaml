@@ -179,7 +179,7 @@ views:
     - type: heading
       heading: Ground floor
     - type: picture-elements
-      image: /local/floorplan/ground.svg?v=3
+      image: /local/floorplan/ground.svg?v=4
       grid_options:
         columns: full
       elements:
@@ -191,7 +191,7 @@ views:
           action: more-info
         style:
           left: 16.9%
-          top: 33.6%
+          top: 32.8%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
@@ -202,7 +202,7 @@ views:
           action: more-info
         style:
           left: 16.9%
-          top: 12.6%
+          top: 12.3%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
@@ -213,7 +213,7 @@ views:
           action: more-info
         style:
           left: 59.9%
-          top: 12.6%
+          top: 12.3%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
@@ -224,7 +224,7 @@ views:
           action: more-info
         style:
           left: 59.9%
-          top: 33.6%
+          top: 32.8%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
@@ -235,7 +235,7 @@ views:
           action: more-info
         style:
           left: 64.5%
-          top: 23.1%
+          top: 22.5%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
@@ -246,7 +246,7 @@ views:
           action: more-info
         style:
           left: 64.5%
-          top: 41.3%
+          top: 40.3%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
       - type: image
@@ -264,7 +264,7 @@ views:
           action: more-info
         style:
           left: 73.7%
-          top: 38.5%
+          top: 37.6%
           width: 3.1%
       - type: image
         entity: cover.living_room_blind_2
@@ -281,7 +281,7 @@ views:
           action: more-info
         style:
           left: 73.7%
-          top: 7.7%
+          top: 7.5%
           width: 3.1%
       - type: image
         entity: cover.living_room_blind_3
@@ -332,7 +332,7 @@ views:
           action: more-info
         style:
           left: 76.3%
-          top: 91.0%
+          top: 88.8%
           width: 15.5%
       - type: image
         entity: cover.kitchen_blind_2
@@ -349,8 +349,8 @@ views:
           action: more-info
         style:
           left: 34.0%
-          top: 94.7%
-          width: 2.1%
+          top: 93.6%
+          width: 3.1%
       - type: image
         entity: cover.kitchen_blind_1
         image: /local/floorplan/blind-horizontal-open.svg?v=1
@@ -376,7 +376,7 @@ views:
           action: more-info
         style:
           left: 72.2%
-          top: 76.9%
+          top: 75.1%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
       - type: state-icon
@@ -387,7 +387,7 @@ views:
           action: more-info
         style:
           left: 80.4%
-          top: 76.9%
+          top: 75.1%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
   - type: grid
@@ -775,7 +775,7 @@ views:
     - type: heading
       heading: Ground floor
     - type: picture-elements
-      image: /local/floorplan/ground.svg?v=3
+      image: /local/floorplan/ground.svg?v=4
       grid_options:
         columns: full
       elements:
@@ -789,7 +789,7 @@ views:
           state: heat
         elements:
         - type: image
-          image: /local/floorplan/ground-living_room-heat.svg?v=3
+          image: /local/floorplan/ground-living_room-heat.svg?v=4
           tap_action:
             action: none
           hold_action:
@@ -806,7 +806,7 @@ views:
             action: more-info
           style:
             left: 38%
-            top: 11%
+            top: 10.7%
             color: '#f47230'
       - type: conditional
         conditions:
@@ -818,7 +818,7 @@ views:
           state: cool
         elements:
         - type: image
-          image: /local/floorplan/ground-living_room-cool.svg?v=3
+          image: /local/floorplan/ground-living_room-cool.svg?v=4
           tap_action:
             action: none
           hold_action:
@@ -835,7 +835,7 @@ views:
             action: more-info
           style:
             left: 38%
-            top: 11%
+            top: 10.7%
             color: '#3b8fd9'
       - type: state-label
         entity: climate.thermostat_living_room
@@ -845,7 +845,7 @@ views:
           action: more-info
         style:
           left: 38%
-          top: 18%
+          top: 17.6%
           font-size: 20px
           font-weight: 600
       - type: state-label
@@ -857,7 +857,7 @@ views:
           action: more-info
         style:
           left: 38%
-          top: 24%
+          top: 23.4%
           font-size: 12px
           color: var(--secondary-text-color)
       - type: state-label
@@ -867,7 +867,7 @@ views:
           action: more-info
         style:
           left: 38%
-          top: 29%
+          top: 28.3%
           font-size: 12px
           color: var(--secondary-text-color)
       - type: conditional
@@ -880,7 +880,7 @@ views:
           state: heat
         elements:
         - type: image
-          image: /local/floorplan/ground-studio-heat.svg?v=2
+          image: /local/floorplan/ground-studio-heat.svg?v=3
           tap_action:
             action: none
           hold_action:
@@ -897,7 +897,7 @@ views:
             action: more-info
           style:
             left: 76%
-            top: 68%
+            top: 66.4%
             color: '#f47230'
       - type: conditional
         conditions:
@@ -909,7 +909,7 @@ views:
           state: cool
         elements:
         - type: image
-          image: /local/floorplan/ground-studio-cool.svg?v=2
+          image: /local/floorplan/ground-studio-cool.svg?v=3
           tap_action:
             action: none
           hold_action:
@@ -926,7 +926,7 @@ views:
             action: more-info
           style:
             left: 76%
-            top: 68%
+            top: 66.4%
             color: '#3b8fd9'
       - type: state-label
         entity: climate.thermostat_studio
@@ -936,7 +936,7 @@ views:
           action: more-info
         style:
           left: 76%
-          top: 75%
+          top: 73.2%
           font-size: 20px
           font-weight: 600
       - type: state-label
@@ -948,7 +948,7 @@ views:
           action: more-info
         style:
           left: 76%
-          top: 81%
+          top: 79.1%
           font-size: 12px
           color: var(--secondary-text-color)
       - type: state-label
@@ -958,7 +958,7 @@ views:
           action: more-info
         style:
           left: 76%
-          top: 86%
+          top: 83.9%
           font-size: 12px
           color: var(--secondary-text-color)
   - type: grid
@@ -1665,7 +1665,7 @@ views:
     - type: heading
       heading: Ground floor
     - type: picture-elements
-      image: /local/floorplan/ground.svg?v=3
+      image: /local/floorplan/ground.svg?v=4
       grid_options:
         columns: full
       elements:
@@ -1677,7 +1677,7 @@ views:
         elements:
         - type: image
           entity: sensor.living_room_wifi
-          image: /local/floorplan/ground-living_dining-wifi.svg?v=2
+          image: /local/floorplan/ground-living_dining-wifi.svg?v=3
           state_filter:
             Excellent: hue-rotate(110deg)
             Good: hue-rotate(60deg)
@@ -1699,14 +1699,14 @@ views:
           entity: sensor.thermostat_living_room_wifi_signal
         style:
           left: 38%
-          top: 11%
+          top: 10.7%
       - type: state-label
         entity: sensor.thermostat_living_room_wifi_signal
         tap_action:
           action: more-info
         style:
           left: 38%
-          top: 18%
+          top: 17.6%
           font-size: 20px
           font-weight: 600
       - type: state-label
@@ -1715,7 +1715,7 @@ views:
           action: more-info
         style:
           left: 38%
-          top: 24%
+          top: 23.4%
           font-size: 12px
           color: var(--secondary-text-color)
       - type: conditional
@@ -1726,7 +1726,7 @@ views:
         elements:
         - type: image
           entity: sensor.studio_wifi
-          image: /local/floorplan/ground-studio-heat.svg?v=2
+          image: /local/floorplan/ground-studio-heat.svg?v=3
           state_filter:
             Excellent: hue-rotate(110deg)
             Good: hue-rotate(60deg)
@@ -1748,14 +1748,14 @@ views:
           entity: sensor.thermostat_studio_wifi_signal
         style:
           left: 76%
-          top: 68%
+          top: 66.4%
       - type: state-label
         entity: sensor.thermostat_studio_wifi_signal
         tap_action:
           action: more-info
         style:
           left: 76%
-          top: 75%
+          top: 73.2%
           font-size: 20px
           font-weight: 600
       - type: state-label
@@ -1764,7 +1764,7 @@ views:
           action: more-info
         style:
           left: 76%
-          top: 81%
+          top: 79.1%
           font-size: 12px
           color: var(--secondary-text-color)
       - type: conditional
@@ -1775,7 +1775,7 @@ views:
         elements:
         - type: image
           entity: sensor.hall_wifi
-          image: /local/floorplan/ground-hall_kitchen-wifi.svg?v=4
+          image: /local/floorplan/ground-hall_kitchen-wifi.svg?v=5
           state_filter:
             Excellent: hue-rotate(110deg)
             Good: hue-rotate(60deg)
@@ -1797,14 +1797,14 @@ views:
           entity: sensor.living_room_light_2_wifi_signal
         style:
           left: 45%
-          top: 58%
+          top: 56.6%
       - type: state-label
         entity: sensor.living_room_light_2_wifi_signal
         tap_action:
           action: more-info
         style:
           left: 45%
-          top: 62.5%
+          top: 61.0%
           font-size: 14px
           font-weight: 600
       - type: state-label
@@ -1813,7 +1813,7 @@ views:
           action: more-info
         style:
           left: 45%
-          top: 66%
+          top: 64.4%
           font-size: 12px
           color: var(--secondary-text-color)
       - type: conditional
@@ -1824,7 +1824,7 @@ views:
         elements:
         - type: image
           entity: sensor.electrical_panel_wifi
-          image: /local/floorplan/ground-panel-wifi.svg?v=3
+          image: /local/floorplan/ground-panel-wifi.svg?v=4
           state_filter:
             Excellent: hue-rotate(110deg)
             Good: hue-rotate(60deg)
@@ -1846,14 +1846,14 @@ views:
           entity: sensor.shelly_em_signal_strength
         style:
           left: 45%
-          top: 82.5%
+          top: 80.5%
       - type: state-label
         entity: sensor.shelly_em_signal_strength
         tap_action:
           action: more-info
         style:
           left: 45%
-          top: 86.0%
+          top: 83.9%
           font-size: 14px
           font-weight: 600
       - type: state-label
@@ -1862,7 +1862,7 @@ views:
           action: more-info
         style:
           left: 45%
-          top: 89.0%
+          top: 86.9%
           font-size: 12px
           color: var(--secondary-text-color)
   - type: grid
