@@ -170,6 +170,11 @@ entities:
     own_name_alias: true
     aliases: [termostato del estudio, calefacción del estudio]
     area: studio
+  cover.attic_blind_1:
+    device_name: Attic blind 1
+    own_name_alias: true
+    aliases: [persiana 1 de la buhardilla]
+    area: attic
   cover.bedroom_a_blind_1:
     device_name: Bedroom A blind 1
     own_name_alias: true
@@ -200,6 +205,11 @@ entities:
     own_name_alias: true
     aliases: [persiana 4 del salón, persiana 4]
     area: salon
+  cover.main_bedroom_blind_1:
+    device_name: Main bedroom blind 1
+    own_name_alias: true
+    aliases: [persiana 1 del dormitorio principal]
+    area: dormitorio
   cover.studio_blind_1:
     device_name: Studio blind 1
     own_name_alias: true
