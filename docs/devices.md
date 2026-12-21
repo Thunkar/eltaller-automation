@@ -628,8 +628,8 @@ A Midea M-Thermal heat pump with a **KJRH-120F** wired controller (model code
     heat-pump-gate` on the NAS: that opens a window. Then reload the
     integration.
   - The SmartHome app does not work, except during a window.
-  - The pump also has a Modbus port (H1/H2 on the controller). Reading it
-    with an ESP32 would need no cloud at all. Planned.
+  - A way without any cloud is parked: see "Local control without the
+    cloud" below.
 - Entities:
   - `climate.garage_heat_pump_zone_1_thermostat`: the water for the rooms.
     Its temperatures are water temperatures, and its mode is the pump's
@@ -657,6 +657,8 @@ A Midea M-Thermal heat pump with a **KJRH-120F** wired controller (model code
   dashboard, and `sensor.rest_of_house_power`: the house without the car and
   the heat pump.
 
+- 🔧 It can become the second large load that the energy limiter sheds.
+
 Pair it again:
 
 1. On the controller, open *Menu → WLAN setting → Restore WLAN setting*. If
@@ -665,15 +667,55 @@ Pair it again:
 3. On the controller, open *Menu → WLAN setting → AP mode*.
 4. Join the `midea_c3_xxxx` network with the password `12345678`. Manuals
    call it `net_xx_xxxx`.
-5. Set `internet = true` for the pump in `config/devices.toml`, and run
-   `scripts/router-sync.sh --apply`, while you add it to HA. Give HA the
-   IP address: its automatic search did not find the pump.
+5. The app and HA's setup need the cloud for longer than the gate's window,
+   and on other ports. In `config/devices.toml`, set `internet = true` for
+   the pump and remove its `gateway` line. Run `scripts/deploy.sh` and
+   `scripts/router-sync.sh --apply`, then cut the controller's power for a
+   minute so that it gets the router as its gateway.
+6. Add it to HA. Give HA the IP address: its automatic search did not find
+   the pump.
+7. Undo step 5, and cut the controller's power again.
 
-Fallback without WiFi:
-[Mosibi/Midea-heat-pump-ESPHome](https://github.com/Mosibi/Midea-heat-pump-ESPHome),
-an ESP32 with an RS485 transceiver on the controller's **H1/H2/E** terminals
-(Modbus RTU, slave 1, 9600 8N1). Check first that this controller has H1 and
-H2: the photos of 2026-12-12 clearly show only A, B, E, Y and X.
-`tgenov/ha-iletcomfort` is not an option: it only works through the cloud.
+### Local control without the cloud (parked)
 
-- 🔧 It can become the second large load that the energy limiter sheds.
+The user wants the pump to work with no cloud at all, not even at start-up.
+On 2026-12-21 the user parked this and kept `heat-pump-gate`. These are the
+findings and the options.
+
+- A stand-in for the cloud is not possible. The pump's first message to
+  `module-eu.msmartlife.net:28443` is encrypted with a key that only the
+  module and Midea have (see the gate above).
+- **Modbus RTU** gives the pump's data and controls with no keys. Midea
+  M-Thermal units use slave 1, 9600 8N1. The published register maps
+  include on/off (0), mode (1), setpoints (2), water in and out (104, 105),
+  outdoor (107) and tank (115), and also power, energy and error codes.
+  Sources:
+  [ha-midea-thermal-arctic](https://github.com/gompper/ha-midea-thermal-arctic),
+  [Mosibi/Midea-heat-pump-ESPHome](https://github.com/Mosibi/Midea-heat-pump-ESPHome),
+  [kosner-aerotermia-esphome](https://github.com/eibidia/kosner-aerotermia-esphome).
+  - The KJRH-120F controller has no Modbus terminals. Its terminal block
+    has A and B, E, and X and Y (also labelled D1 and D2). The cable from
+    the unit has four wires and a shield.
+  - On Kosner's sister model, the Modbus terminals (H1, H2) are on the
+    control board in the outdoor unit, next to the controller's terminals
+    and a 12 V supply. The outdoor unit is on the attic terrace.
+  - The user does not want to open the outdoor unit: the maintenance
+    company could blame it for a fault. The plan is to ask them, at a
+    6-monthly maintenance visit, to connect a two-wire cable to H1/H2 and
+    run it indoors. An ESP32-C3 with ESPHome reads it there.
+  - Parts: the user's ESP32-C3 and a TTL to RS-485 module with automatic
+    direction control (VCC, TXD, RXD, GND; MAX13487-type, 3.3 V and 5 V).
+    Power the module from the ESP's 3V3 pin, not 5 V: the ESP's pins take
+    only 3.3 V. Its 接大地 terminal ("to earth") is the ground of its surge
+    diodes: connect it to the shield, or leave it free. H1/H2 polarity
+    differs between Midea documents: if the pump does not answer, swap A and
+    B.
+- **Replace the controller's WiFi module with an ESP32.** The module is the
+  small board with a QR code on the controller's board. It passes the same
+  C3 messages that `midea-local` builds, over a serial line with no
+  encryption. So an ESP in its place needs no cloud and no keys, and it is
+  indoors. It is reversible: put the original module back before a
+  maintenance visit. Nobody has published this for these heat pumps, so it
+  needs development, and the connector's pins must be measured first.
+- `tgenov/ha-iletcomfort` is not an option: it only works through the cloud.
+
