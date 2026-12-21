@@ -10,7 +10,6 @@ dependencies = [
   "aiohttp==3.14.5",
   "claude-agent-sdk==0.2.190",
   "pyyaml==6.0.5",
-  "wyoming==1.12.0",
 ]
 
 [tool.uv]

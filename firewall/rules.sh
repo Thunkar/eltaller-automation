@@ -1,10 +1,11 @@
 #!/bin/sh
 # Isolates some Docker networks from the rest of the house. Their containers
 # can answer connections, but can't open one to the NAS, the LAN, Tailscale or
-# another Docker network.
+# another Docker network. They can still reach the internet. For a network
+# with no internet either, use a Docker network that is internal and has no
+# address on the NAS instead (compose.yaml).
 #
 #   ISOLATED     bridge interfaces to isolate
-#   NO_INTERNET  those that can't open connections to the internet either
 #
 # Two chains hold the rules: ELTALLER-IN (traffic to the NAS itself, from
 # INPUT) and ELTALLER-FWD (everything else, from DOCKER-USER, which Docker
@@ -30,9 +31,6 @@ rules() {
     for net in $PRIVATE; do
       echo "-A ELTALLER-FWD -d $net -i $i -j DROP"
     done
-  done
-  for i in $NO_INTERNET; do
-    echo "-A ELTALLER-FWD -i $i -j DROP"
   done
   echo "COMMIT"
 }
@@ -64,7 +62,7 @@ if [ "${1:-}" = check ]; then ok; exit; fi
 
 trap 'exit 0' TERM INT
 apply
-echo "isolated: $ISOLATED; without internet: $NO_INTERNET"
+echo "isolated: $ISOLATED"
 while sleep 15 & wait $!; do
   ok || { echo "rules missing: applying them again"; apply; }
 done

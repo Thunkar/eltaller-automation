@@ -23,17 +23,15 @@ which `scripts/deploy.sh` never touches.
 | Seerr | http://seerr.local (port 5055) | `/volume2/docker/seerr/config` | Seerr UI |
 | Music Assistant | http://music.local (port 8095) | `/volume2/docker/music-assistant` | Music Assistant UI |
 | PO token provider (`bgutil-pot`) | none: `127.0.0.1:4416`, used by Music Assistant only | none | nothing to set |
-| Immich | http://immich.local (port 2283) | originals in `/volume1/archive/memories/photoLibrary`, the rest in `/volume2/docker/immich` | git (`immich/config.yaml`) + Immich UI (accounts, albums) |
+| Immich | http://immich.local (no port on the NAS: only Caddy reaches it) | originals in `/volume1/archive/memories/photoLibrary`, the rest in `/volume2/docker/immich` | git (`immich/config.yaml`) + Immich UI (accounts, albums) |
 | Assistant | none: `127.0.0.1:8094`, used by HA only | none: stateless | git (`assistant/`) + HA UI (agent, pipeline, exposed entities). See `docs/assistant.md` |
-| Speech-to-text (`stt`) | none: `127.0.0.1:10300`, used by HA only | `/volume2/docker/stt` (models, downloaded again if lost) | git (`compose.yaml`). See `docs/assistant.md` |
-| Text-to-speech (`tts`) | none: used by HA only, through the assistant's router on `127.0.0.1:10201` | `/volume2/docker/tts` (voices, downloaded again if lost) | git (`compose.yaml`) + HA UI (each pipeline's voice) |
 | Voice Incubator | http://voiceincubator.local (port 8099), on the LAN only, with no login | `/volume2/docker/voice-incubator` (commands, names, sessions, models downloaded again if lost) | Voice Incubator UI + git (`compose.yaml`, `esphome/voice-livingroom.yaml`). See `docs/assistant.md` |
 | Files (FileBrowser) | http://files.local (no port on the NAS: only Caddy reaches it) | `/volume2/docker/files` (database and cache, rebuilt if lost); serves `/volume1/archive/documents` | git (`files/config.yaml`) + 1Password (the login) |
 | Portainer | http://portainer.local (port 9000) | `/volume2/docker/portainer` | Portainer UI |
 | mDNS names (`mdns`) | none: announces the `.local` names, from `192.168.1.252` | none | git (`mdns/`, `caddy/local/`). See "Local names" below |
 | DNS and DHCP (`dnsmasq`) | none: `192.168.1.181`, port 53 | leases, in the Docker volume `eltaller_dnsmasq` | git (`config/`). See "DNS and DHCP" below |
 | Reverse proxy (`caddy`) | none: `192.168.1.251` | certificates, in the Docker volume `eltaller_caddy` | git (`caddy/`) + 1Password (the names for outside). See "Reverse proxy" below |
-| Firewall | none: keeps isolated containers off the LAN and the NAS | none | git (`firewall/`, `compose.yaml`) |
+| Firewall | none: keeps Jellyfin off the LAN and the NAS | none | git (`firewall/`, `compose.yaml`) |
 | Backup | none: reports to HA | `/volume2/docker/restic` (cache, state) | git (`backup/`, `terraform/`) |
 
 ## Shared folders
@@ -434,6 +432,10 @@ iOS), on one shared account. Its login is in 1Password.
 - **No machine learning:** the NAS's Celeron has no AVX, so there is no
   face or smart search. The timeline, dates, places and albums work.
 - **Video transcoding** uses Intel Quick Sync through `/dev/dri`.
+- **Isolated:** the server shares the internal Docker network `immich-web`
+  with Caddy, and `immich` with its database and Redis. None of them can
+  reach the internet, the LAN or the NAS. The server has no port on the
+  NAS, and its new-version check is off.
 - **Backup:** the originals are in `archive`. Immich dumps its database to
   `/volume2/docker/immich/backups` at 02:00, before the offsite backup. The
   backup skips the live database, the thumbnails, the transcoded videos and
@@ -453,11 +455,12 @@ iOS), on one shared account. Its login is in 1Password.
 
 2. Add a Login item `immich` to the `eltaller` vault, with a password
    field `db-password` of letters and digits only. Deploy.
-3. Open http://192.168.1.181:2283 and create the account. The first account
-   is the admin. Save its login in the `immich` item.
+3. Open http://immich.local and create the account. The first account is
+   the admin. Save its login in the `immich` item.
 4. In *Administration → Users*, set the account's storage label to
    `family`.
-5. Add Immich to Caddy, port 2283 (*Access from outside*).
+5. Add Immich to Caddy with `reverse_proxy immich:2283` (*Access from
+   outside*).
 6. On each phone, install the Immich app, log in with Caddy's URL, and
    turn on backup for the camera folder. Set the app's battery use to
    *Unrestricted*, or Android stops the background backup.

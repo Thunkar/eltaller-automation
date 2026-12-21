@@ -8,6 +8,11 @@
 machineLearning:
   enabled: false
 
+# Immich has no internet access (compose.yaml), so it can't look for new
+# releases. Dependabot does.
+newVersionCheck:
+  enabled: false
+
 # Where originals go, under library/<storage label>/ in
 # archive/memories/photoLibrary: 2025/06-June/PXL_20250601_101500000.jpg.
 # A changed template applies to new uploads. The Storage Template Migration

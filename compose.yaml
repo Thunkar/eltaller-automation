@@ -426,11 +426,12 @@ services:
       DB_PASSWORD: ${IMMICH_DB_PASSWORD:?}
       DB_DATABASE_NAME: immich
       REDIS_HOSTNAME: immich-redis
-    ports:
-      - 2283:2283 # web UI and the phone apps' API
+    # Only Caddy reaches it (network immich-web), and it reaches only its
+    # database and Redis (network immich). It has no port on the NAS and no
+    # way to the internet, the LAN or the NAS.
     networks:
-      - default
       - immich
+      - immich-web
     volumes:
       # Originals (library/) and uploads in progress (upload/), on the
       # backed-up archive share. Everything Immich can rebuild stays on the SSD.
@@ -531,8 +532,6 @@ services:
       # HA (host networking) reaches it here. Not on the LAN. 8095 on the
       # host is Music Assistant's.
       - 127.0.0.1:8094:8095
-      # The text-to-speech router in front of Piper (assistant/voice.py).
-      - 127.0.0.1:10201:10201
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8095/health')"]
       interval: 60s
@@ -596,50 +595,14 @@ services:
       # replaces the file, and a file mount would keep the old one.
       - ./voice:/eltaller:ro
 
-  # Speech-to-text for Assist's voice pipelines, over the Wyoming protocol.
-  # The image is named after Whisper, but these settings run streaming Kroko
-  # models (sherpa-onnx): Spanish by default, English when the English
-  # pipeline asks for it. Each model downloads to /data on first use.
-  # docs/assistant.md explains the choice.
-  stt:
-    image: rhasspy/wyoming-whisper:3.10.1@sha256:58aa3cd23339e8afec8c5b0107c0a1b540ed7497b4c86e64a694d1482ec02074
-    container_name: stt
-    restart: unless-stopped
-    command: ["--language", "es", "--sherpa-streaming"]
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    volumes:
-      - ${NAS_DOCKER_DIR:?}/stt:/data
-    ports:
-      # HA (host networking) reaches it here. Not on the LAN.
-      - 127.0.0.1:10300:10300
-
-  # Text-to-speech for Assist's voice pipelines, with Piper. Each pipeline
-  # picks its voice, and Piper downloads it to /data on first use.
-  tts:
-    image: rhasspy/wyoming-piper:2.5.5@sha256:9b15f47149d15cca372ab198bd7968b48489fde40e5908c906236f748f969839
-    container_name: tts
-    restart: unless-stopped
-    command: ["--voice", "es_ES-davefx-medium"]
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    volumes:
-      - ${NAS_DOCKER_DIR:?}/tts:/data
-    # No published port: HA reaches Piper through the assistant's router
-    # (assistant/voice.py), which uses this project's network.
-
   # --- Files -----------------------------------------------------------------
   # FileBrowser Quantum: a web file manager for archive/documents
   # (docs/services.md, "Files"). The login is the files item in 1Password.
   files:
     image: gtstef/filebrowser:2.1.0-stable-slim@sha256:1396300152b59316f30edb468115acd3b8eaa3fc442dee1b5d8194b7be9b2fae
     container_name: files
-    # Only Caddy reaches it, through the internal network files. It can't
-    # reach the internet, the LAN or the NAS, and it has no port on the NAS.
+    # Only Caddy reaches it, through the network files. It has no port on the
+    # NAS and no way to the internet, the LAN or the NAS.
     networks:
       - files
     user: "${NAS_UID:?}:${NAS_GID:?}"
@@ -714,10 +677,10 @@ services:
           create_host_path: false
 
   # --- Admin -----------------------------------------------------------------
-  # Keeps the containers on isolated networks off the LAN and the NAS
-  # (firewall/rules.sh). It sets iptables rules on the NAS itself, so it needs
-  # host networking and NET_ADMIN. It listens on nothing. The docker-di*
-  # networks are dangerous-inclinations' (its own repo and deploy).
+  # Keeps Jellyfin off the LAN and the NAS, but not off the internet
+  # (firewall/rules.sh). Docker's own networks can't do that: an internal
+  # network also blocks the internet. It sets iptables rules on the NAS
+  # itself, so it needs host networking and NET_ADMIN. It listens on nothing.
   # Built on the NAS from firewall/.
   firewall:
     build: ./firewall
@@ -733,8 +696,7 @@ services:
       - NET_ADMIN
       - NET_RAW # the legacy iptables talks to the kernel over a raw socket
     environment:
-      ISOLATED: docker-jellyfin docker-diweb docker-digame
-      NO_INTERNET: docker-diweb docker-digame
+      ISOLATED: docker-jellyfin
     volumes:
       # The lock that Docker's and DSM's iptables take, so that no change is lost.
       - /run/xtables.lock:/run/xtables.lock
@@ -813,6 +775,8 @@ services:
         ipv4_address: ${CADDY_HOST:?}
       caddy:
       files:
+      immich-web:
+      game:
     healthcheck:
       test: ["CMD", "nc", "-z", "127.0.0.1", "8443"]
       interval: 30s
@@ -876,10 +840,6 @@ networks:
   jellyfin:
     driver_opts:
       com.docker.network.bridge.name: docker-jellyfin
-  # Immich's database and Redis: reachable only from the Immich server, and
-  # with no internet access.
-  immich:
-    internal: true
   # The home LAN itself (macvlan on the NAS's port), for the addresses of
   # camera-cloud, caddy and mdns. The NAS can't reach them; the rest of the
   # LAN can.
@@ -899,14 +859,33 @@ networks:
       config:
         - subnet: 172.30.0.0/24
           gateway: 172.30.0.1
-  # Between Caddy and FileBrowser only. Internal blocks the internet and the
-  # LAN. With no address on the NAS, the bridge blocks the NAS too.
+  # Frigate and its MQTT broker, apart from the other services.
+  frigate:
+  # The networks below are internal: no internet and no LAN. With no address
+  # on the NAS, their bridges block the NAS too, so their containers reach
+  # only each other.
+  #
+  # Between Caddy and FileBrowser only.
   files:
     internal: true
     driver_opts:
       com.docker.network.bridge.inhibit_ipv4: "true"
-  # Frigate and its MQTT broker, apart from the other services.
-  frigate:
+  # Immich's server, database and Redis.
+  immich:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+  # Between Caddy and Immich's server only.
+  immich-web:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+  # Between Caddy and dangerous-inclinations' web container. The game's own
+  # repo and deploy join it, as the external network eltaller_game.
+  game:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
 
 volumes:
   # DHCP leases (dnsmasq)

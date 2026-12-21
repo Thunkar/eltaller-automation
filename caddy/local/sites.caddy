@@ -31,7 +31,7 @@ http://music.local {
 	import service 8095
 }
 http://immich.local {
-	import service 2283
+	reverse_proxy immich:2283
 }
 http://voiceincubator.local {
 	import service 8099

@@ -24,9 +24,6 @@ After each turn, the app posts the question, the answer, the tokens used and
 the subscription's limits to an HA webhook, for the dashboard's Assistant tab
 (homeassistant/packages/assistant.yaml).
 
-voice.py runs a second server in the same process, on port 10201: it routes
-HA's text-to-speech to Piper, in the voice of each reply's language.
-
 The reply is {"output": "..."}, or, when the payload asks for streaming, one
 JSON object per line: {"type": "item", "content": "..."} and then
 {"type": "end"}. docs/assistant.md describes the setup.
@@ -59,7 +56,6 @@ from claude_agent_sdk import (
 
 import house
 import media
-import voice
 
 # Haiku answered read-only questions in a median 2.9 s, Sonnet 5.5 in 3.9 s,
 # with answers as good (2026-12-14). Sonnet is the fallback if Haiku errs.
@@ -426,7 +422,6 @@ def main() -> None:
     app = web.Application()
     app.router.add_post("/conversation", assistant.conversation)
     app.router.add_get("/health", health)
-    app.cleanup_ctx.append(voice.serve)
     app.cleanup_ctx.append(assistant.keep_spare)
     web.run_app(app, port=8095, access_log=None)
 

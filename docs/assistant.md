@@ -1,16 +1,16 @@
 # The house assistant
 
 The family talks to the house through Assist in the Home Assistant app, by
-text or by voice. HA answers simple commands itself. Claude answers
-everything else. Speech is turned into text and back on the NAS.
+text or by voice. Voice Incubator answers simple commands itself. Claude
+answers everything else. Soniox, a cloud service, turns speech into text
+and back (see "Soniox speech").
 
 ## How a request flows
 
-1. A person writes or speaks to Assist in the HA app. The `stt` container
-   turns speech into text (see "Voice"). The pipeline *Español* is
-   in Spanish, and the pipeline *English* is in English.
-2. HA tries its own sentences first ("prefer handling commands locally").
-   "Apaga las luces del salón" never leaves the NAS.
+1. A person writes or speaks to Assist in the HA app, or speaks to a
+   speaker. Soniox turns speech into text.
+2. Voice Incubator, the pipeline's conversation agent, tries its own
+   commands first. "Apaga las luces del salón" never reaches Claude.
 3. Anything else goes to the conversation agent *Claude*, from the
    `webhook_conversation` integration. It POSTs the turn to the `assistant`
    container on `127.0.0.1:8094`. The turn holds the message, the
@@ -20,8 +20,8 @@ everything else. Speech is turned into text and back on the NAS.
    from the entity list, or acts through HA's MCP server for Assist
    (`/api/mcp/assist`). For films and shows, it uses Seerr (see "Films and
    shows").
-5. The reply goes back to the app. After a spoken request, the `tts`
-   container also reads the reply aloud. When an action on a device worked
+5. The reply goes back to the app. After a spoken request, Soniox also
+   reads the reply aloud. When an action on a device worked
    as asked, Claude answers `SILENCIO`. The container sends an empty reply,
    and HA says nothing. Claude confirms every other change, such as a note,
    an automation or a list item, in a few words.
@@ -215,70 +215,20 @@ Seerr calls an HA webhook. The automation in
 `homeassistant/packages/assistant.yaml` then notifies every phone with the
 HA app. Seerr can't tell who asked, so it can't notify only that person.
 
-## Voice
+## Speech before Soniox
 
-Two containers in `compose.yaml` give Assist its voice, with a router in
-the `assistant` container. HA reaches them through the Wyoming
-integration, at `127.0.0.1`.
+Until 2026-12-16, two containers on the NAS did the speech. Kroko
+(`wyoming-whisper` with `--sherpa-streaming`) turned speech into text, and
+Piper read replies aloud. A router in the assistant picked each reply's
+voice. On the NAS's Celeron J4125, Kroko took a median 0.26 s after the
+audio ended, against 1.6 s for Parakeet and 26 s for Qwen3-ASR. Its text
+from the speakers, across the room, was poor, so Soniox replaced both.
+The containers were removed on 2026-12-21.
 
-- `stt` turns speech into text. Its image is `wyoming-whisper`, but with
-  `--sherpa-streaming` it runs Kroko streaming models, not Whisper. Kroko
-  transcribes while the person speaks. It has a Spanish model and an
-  English model, and loads each one on first use. Together they use about
-  500 MB.
-- `tts` reads replies aloud with Piper. Each pipeline sets its voice:
-  `es_ES-davefx-medium` for Spanish, `en_US-lessac-medium` for English.
-  Piper downloads a voice the first time a pipeline asks for it.
-- The router, `assistant/voice.py`, listens on port 10201, between HA and
-  Piper. A pipeline has one voice, but Claude answers in the language of
-  the question. The router counts common Spanish and English words in each
-  reply. If the reply is in the other language, the router uses that
-  language's voice from `VOICES`. On a tie, such as "24 grados", it keeps
-  the pipeline's voice.
+## Speaking to Assist
 
-The Spanish speech model understands clear English too. The *English*
-pipeline, chosen in the Assist dialog, transcribes English better.
-
-The NAS's Celeron J4125 has no AVX, and these tests on 2026-12-08 chose
-the models:
-
-| Speech-to-text | Time after the audio ends | Memory |
-|---|---|---|
-| Parakeet TDT 0.6B v3 (the image's default) | 2.2–3.8 s | 1.2 GB |
-| Kroko streaming | 0.3–1.0 s | 390 MB |
-
-Both transcribed the test sentences almost word for word. Through the
-whole pipeline, measured from the end of a clip with 1 s of silence:
-
-- A command that HA handles itself starts speaking after 1.9 s.
-- A request that Claude handles starts speaking after about 6.4 s.
-
-On 2026-12-12, 38 real requests, recorded from the phones over two days,
-compared the models again on the NAS. HA's `assist_pipeline:
-debug_recording_dir` setting saved the audio. The test sent each clip at
-speaking pace:
-
-| Speech-to-text | Time after the audio ends (median, max) | Memory |
-|---|---|---|
-| Kroko streaming | 0.26 s, 0.62 s | 410 MB |
-| Parakeet TDT 0.6B v3 | 1.6 s, 4.0 s | 1.3 GB |
-| Qwen3-ASR 0.6B | 26 s, 109 s | 1.2 GB |
-
-- Kroko kept the best results. It sometimes heard "los" for "la luz", and
-  it dropped short words such as "Gracias".
-- Parakeet returned nothing for three clear commands, such as "Apaga las
-  luces". It also heard "presiones" or "personas" for "persianas".
-- Qwen3-ASR was the most accurate. It can also listen for HA's names
-  (`--hass-token`), but this CPU is far too slow for it.
-- The image has no Nemotron model. Kroko ignores name lists.
-
-Piper takes about 1.5–2.5 s for the first sentence of a reply. Of the
-Spanish voices, `davefx` was the fastest at good quality. Change a voice in
-*Settings → Voice assistants*, on the pipeline.
-
-### Speaking to Assist
-
-- In the living room, say "Okay Nabu" to the Voice PE (docs/devices.md).
+- In the studio, say "Okay Nabu" to the Voice PE (docs/devices.md). In the
+  living room, say "Alexa" to the Echo Dot.
 - In the HA app, open Assist from the top bar and tap the microphone.
 - On Android, set HA as the digital assistant app: *Settings → Apps →
   Default apps → Digital assistant app → Home Assistant*. A long press on
@@ -516,34 +466,19 @@ changes.
    locally*.
 10. Choose the exposed entities, and give each area and entity its
     Spanish names.
-11. Create the voice folders on the NAS. Synology's Docker doesn't create
-    bind-mount folders:
-
-    ```sh
-    mkdir -p /volume2/docker/stt /volume2/docker/tts
-    ```
-
-12. Add the Wyoming integration twice: *Settings → Devices & services →
-    Add integration → Wyoming Protocol*, host `127.0.0.1`, port `10300`
-    (speech-to-text), then port `10201` (text-to-speech, through the
-    router).
-13. Edit the pipeline *Home Assistant* and rename it *Español*:
-    speech-to-text `faster-whisper` in Spanish, text-to-speech `piper` in
-    Spanish with the voice `davefx`.
-14. Add a pipeline *English*: language English, conversation agent
-    `Claude`, *Prefer handling commands locally* on, speech-to-text
-    `faster-whisper`, text-to-speech `piper` with the voice `lessac`.
-15. In 1Password, create an item `seerr` in the `eltaller` vault. Add
+11. Set up speech: the Soniox integration (see "The soniox integration")
+    and the voice settings (`docs/voice.md`).
+12. In 1Password, create an item `seerr` in the `eltaller` vault. Add
     Seerr's API key (*Settings → General → API Key*) as field `api-key`.
     Add a random string of letters and digits as field `ha-webhook-id`.
     Then run `scripts/deploy.sh`.
-16. In Seerr, go to *Settings → Notifications → Webhook*. Turn it on, and
+13. In Seerr, go to *Settings → Notifications → Webhook*. Turn it on, and
     set the webhook URL to
     `http://192.168.1.181:8123/api/webhook/<ha-webhook-id>`. Keep the
     default JSON payload. Choose the types *Request Available* and
     *Request Processing Failed*. Use *Test* to check that a notification
     reaches the phones.
-17. On each phone, log in to the HA app with the person's own account.
+14. On each phone, log in to the HA app with the person's own account.
     Set HA as the digital assistant app (see "Speaking to Assist").
 
 ## Checking it
