@@ -349,7 +349,7 @@ views:
           action: more-info
         style:
           left: 3.1%
-          top: 92.9%
+          top: 67.5%
           width: 3.1%
       - type: state-icon
         entity: light.studio_ceiling_light
