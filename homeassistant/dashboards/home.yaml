@@ -179,7 +179,7 @@ views:
     - type: heading
       heading: Ground floor
     - type: picture-elements
-      image: /local/floorplan/ground.svg?v=2
+      image: /local/floorplan/ground.svg?v=3
       grid_options:
         columns: full
       elements:
@@ -725,7 +725,7 @@ views:
     - type: heading
       heading: Ground floor
     - type: picture-elements
-      image: /local/floorplan/ground.svg?v=2
+      image: /local/floorplan/ground.svg?v=3
       grid_options:
         columns: full
       elements:
@@ -739,7 +739,7 @@ views:
           state: heat
         elements:
         - type: image
-          image: /local/floorplan/ground-living_room-heat.svg?v=2
+          image: /local/floorplan/ground-living_room-heat.svg?v=3
           tap_action:
             action: none
           hold_action:
@@ -768,7 +768,7 @@ views:
           state: cool
         elements:
         - type: image
-          image: /local/floorplan/ground-living_room-cool.svg?v=2
+          image: /local/floorplan/ground-living_room-cool.svg?v=3
           tap_action:
             action: none
           hold_action:
@@ -1615,7 +1615,7 @@ views:
     - type: heading
       heading: Ground floor
     - type: picture-elements
-      image: /local/floorplan/ground.svg?v=2
+      image: /local/floorplan/ground.svg?v=3
       grid_options:
         columns: full
       elements:
@@ -1725,7 +1725,7 @@ views:
         elements:
         - type: image
           entity: sensor.hall_wifi
-          image: /local/floorplan/ground-hall_kitchen-wifi.svg?v=3
+          image: /local/floorplan/ground-hall_kitchen-wifi.svg?v=4
           state_filter:
             Excellent: hue-rotate(110deg)
             Good: hue-rotate(60deg)
@@ -1774,7 +1774,7 @@ views:
         elements:
         - type: image
           entity: sensor.electrical_panel_wifi
-          image: /local/floorplan/ground-panel-wifi.svg?v=2
+          image: /local/floorplan/ground-panel-wifi.svg?v=3
           state_filter:
             Excellent: hue-rotate(110deg)
             Good: hue-rotate(60deg)
@@ -1796,14 +1796,14 @@ views:
           entity: sensor.shelly_em_signal_strength
         style:
           left: 45%
-          top: 85.5%
+          top: 82.5%
       - type: state-label
         entity: sensor.shelly_em_signal_strength
         tap_action:
           action: more-info
         style:
           left: 45%
-          top: 90.0%
+          top: 86.0%
           font-size: 14px
           font-weight: 600
       - type: state-label
@@ -1812,7 +1812,7 @@ views:
           action: more-info
         style:
           left: 45%
-          top: 93.5%
+          top: 89.0%
           font-size: 12px
           color: var(--secondary-text-color)
   - type: grid
