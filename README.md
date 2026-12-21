@@ -52,6 +52,8 @@ homeassistant/          HA config dir (/config)
   www/floorplan/          floor plans for the Heating, WiFi, and Lights and blinds tabs
   www/week-planner-card/  vendored custom card for the Calendar tab, pinned to
                           a release (configuration.yaml, lovelace resources)
+  www/expander-card/      vendored custom card that folds each floor's controls
+                          on the Lights and blinds tab, pinned the same way
 assistant/              the house assistant's container: Claude behind HA's
                         Assist (docs/assistant.md)
 esphome/                one <device>.yaml per device

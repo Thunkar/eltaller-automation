@@ -85,6 +85,10 @@ lovelace:
     # https://github.com/FamousWolf/week-planner-card/releases/tag/v1.14.1
     - url: /local/week-planner-card/week-planner-card.js?v=1.14.1
       type: module
+    # Expander Card v7.5.0, Apache-2.0 (www/expander-card/LICENSE.txt):
+    # https://github.com/MelleD/lovelace-expander-card/releases/tag/7.5.0
+    - url: /local/expander-card/expander-card.js?v=7.5.0
+      type: module
 
 # The ESPHome dashboard in the sidebar. HA proxies it for logged-in admins, and
 # it is the only way in: ESPHome listens on localhost only (compose.yaml).
