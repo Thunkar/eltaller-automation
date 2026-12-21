@@ -61,7 +61,7 @@ why = "the Roborock S8: HA cached this address and only finds a new one through 
 [heat-pump]
 mac = "54:92:6A:B3:95:76"
 ip = "192.168.1.140"
-internet = false
+internet = true
 why = "the KJRH-120F controller: HA's midea integration connects to this address"
 
 [garage-camera]
