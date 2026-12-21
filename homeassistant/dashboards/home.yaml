@@ -390,151 +390,102 @@ views:
           top: 75.1%
           --mdc-icon-size: 36px
           --state-icon-color: var(--disabled-text-color)
-  - type: grid
-    cards:
-    - type: heading
-      heading: All lights
-    - type: tile
-      entity: light.living_room_light_1
-      name: Living room lamp
-      tap_action:
-        action: toggle
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: light.living_room_light_3
-      name: Living room lamp 2
-      tap_action:
-        action: toggle
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: light.living_room_light_2
-      name: Living room LEDs
-      tap_action:
-        action: toggle
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: light.living_room_ambient_light
-      name: TV ambient light
-      tap_action:
-        action: toggle
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: light.living_room_christmas_lights
-      name: Christmas lights
-      tap_action:
-        action: toggle
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: light.studio_ceiling_light
-      name: Studio light
-      tap_action:
-        action: toggle
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: fan.studio_ceiling_fan
-      name: Studio fan
-      tap_action:
-        action: more-info
-      grid_options:
-        columns: 6
-  - type: grid
-    cards:
-    - type: heading
-      heading: Blinds
-    - type: tile
-      entity: cover.living_room_blind_1
-      name: Living room blind 1
-      features:
-      - type: cover-open-close
-      - type: cover-position
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: cover.living_room_blind_2
-      name: Living room blind 2
-      features:
-      - type: cover-open-close
-      - type: cover-position
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: cover.living_room_blind_3
-      name: Living room blind 3
-      features:
-      - type: cover-open-close
-      - type: cover-position
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: cover.living_room_blind_4
-      name: Living room blind 4
-      features:
-      - type: cover-open-close
-      - type: cover-position
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: cover.studio_blind_1
-      name: Studio blind 1
-      features:
-      - type: cover-open-close
-      - type: cover-position
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: cover.bedroom_a_blind_1
-      name: Bedroom A blind 1
-      features:
-      - type: cover-open-close
-      - type: cover-position
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: cover.bedroom_l_blind_1
-      name: Bedroom L blind 1
-      features:
-      - type: cover-open-close
-      - type: cover-position
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: cover.main_bedroom_blind_1
-      name: Main bedroom blind 1
-      features:
-      - type: cover-open-close
-      - type: cover-position
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: cover.attic_blind_1
-      name: Attic blind 1
-      features:
-      - type: cover-open-close
-      - type: cover-position
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: cover.kitchen_blind_1
-      name: Kitchen blind 1
-      features:
-      - type: cover-open-close
-      - type: cover-position
-      grid_options:
-        columns: 6
-    - type: tile
-      entity: cover.kitchen_blind_2
-      name: Kitchen blind 2
-      features:
-      - type: cover-open-close
-      - type: cover-position
-      grid_options:
-        columns: 6
+    - type: custom:expander-card
+      title: Lights and blinds
+      storage-id: lights-ground-floor
+      expanded: false
+      cards:
+      - type: heading
+        heading: Lights
+        heading_style: subtitle
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+        - type: tile
+          entity: light.living_room_light_1
+          name: Lamp
+          tap_action:
+            action: toggle
+        - type: tile
+          entity: light.living_room_light_3
+          name: Lamp 2
+          tap_action:
+            action: toggle
+        - type: tile
+          entity: light.living_room_light_2
+          name: LEDs
+          tap_action:
+            action: toggle
+        - type: tile
+          entity: light.living_room_ambient_light
+          name: TV ambient
+          tap_action:
+            action: toggle
+        - type: tile
+          entity: light.living_room_christmas_lights
+          name: Christmas
+          tap_action:
+            action: toggle
+        - type: tile
+          entity: light.studio_ceiling_light
+          name: Studio light
+          tap_action:
+            action: toggle
+        - type: tile
+          entity: fan.studio_ceiling_fan
+          name: Studio fan
+          tap_action:
+            action: more-info
+      - type: heading
+        heading: Blinds
+        heading_style: subtitle
+      - type: grid
+        columns: 1
+        square: false
+        cards:
+        - type: tile
+          entity: cover.living_room_blind_1
+          name: Living room 1
+          features:
+          - type: cover-open-close
+          features_position: inline
+        - type: tile
+          entity: cover.living_room_blind_2
+          name: Living room 2
+          features:
+          - type: cover-open-close
+          features_position: inline
+        - type: tile
+          entity: cover.living_room_blind_3
+          name: Living room 3
+          features:
+          - type: cover-open-close
+          features_position: inline
+        - type: tile
+          entity: cover.living_room_blind_4
+          name: Living room 4
+          features:
+          - type: cover-open-close
+          features_position: inline
+        - type: tile
+          entity: cover.kitchen_blind_1
+          name: Kitchen 1
+          features:
+          - type: cover-open-close
+          features_position: inline
+        - type: tile
+          entity: cover.kitchen_blind_2
+          name: Kitchen 2
+          features:
+          - type: cover-open-close
+          features_position: inline
+        - type: tile
+          entity: cover.studio_blind_1
+          name: Studio
+          features:
+          - type: cover-open-close
+          features_position: inline
   - type: grid
     cards:
     - type: heading
@@ -595,6 +546,33 @@ views:
           left: 38.2%
           top: 16.1%
           width: 14.8%
+    - type: custom:expander-card
+      title: Blinds
+      storage-id: lights-first-floor
+      expanded: false
+      cards:
+      - type: grid
+        columns: 1
+        square: false
+        cards:
+        - type: tile
+          entity: cover.bedroom_a_blind_1
+          name: Bedroom A
+          features:
+          - type: cover-open-close
+          features_position: inline
+        - type: tile
+          entity: cover.bedroom_l_blind_1
+          name: Bedroom L
+          features:
+          - type: cover-open-close
+          features_position: inline
+        - type: tile
+          entity: cover.main_bedroom_blind_1
+          name: Main bedroom
+          features:
+          - type: cover-open-close
+          features_position: inline
   - type: grid
     cards:
     - type: heading
@@ -621,6 +599,21 @@ views:
           left: 50.0%
           top: 52.2%
           width: 3.1%
+    - type: custom:expander-card
+      title: Blinds
+      storage-id: lights-attic
+      expanded: false
+      cards:
+      - type: grid
+        columns: 1
+        square: false
+        cards:
+        - type: tile
+          entity: cover.attic_blind_1
+          name: Attic
+          features:
+          - type: cover-open-close
+          features_position: inline
 - title: Heating
   path: heating
   icon: mdi:home-thermometer

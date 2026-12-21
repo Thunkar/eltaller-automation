@@ -283,7 +283,9 @@ Each blind gets these settings in HA:
 - Exposed to Assist.
 - Its firmware entity disabled, as for the relays.
 - On the Lights and blinds tab: a window mark in the wall of its window on
-  the floor plan, and a tile under *Blinds*. The mark is an `image` element
+  the floor plan, and a tile in the folding section under its floor's plan
+  (an Expander Card, `www/expander-card/`). The tile shows the blind's short
+  name, such as "Kitchen 1", with its buttons inline. The mark is an `image` element
   with `www/floorplan/blind-vertical-open.svg` (light glass), and
   `blind-vertical-closed.svg` (dark slats) while the blind is closed. It
   fades while the blind moves. Tap it for the controls. A blind in a
