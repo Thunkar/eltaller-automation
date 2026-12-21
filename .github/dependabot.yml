@@ -45,6 +45,13 @@ updates:
       interval: weekly
     labels: [dependencies]
 
+  # The heat-pump-gate service's base image (heat-pump-gate/Dockerfile)
+  - package-ecosystem: docker
+    directory: /heat-pump-gate
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+
   # The firewall service's base image (firewall/Dockerfile)
   - package-ecosystem: docker
     directory: /firewall

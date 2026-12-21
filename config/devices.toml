@@ -3,7 +3,8 @@
 # found by name: ESPHome devices as <name>.local, Matter devices over mDNS.
 #
 # - scripts/deploy.sh gives dnsmasq the addresses and the names
-#   (<name>.ehome).
+#   (<name>.ehome). A device with gateway = "<other device>" gets that
+#   device's address as its gateway.
 # - scripts/router-sync.sh --apply makes the router block the internet traffic
 #   of each device with internet = false. The LAN still reaches it.
 #
@@ -61,8 +62,15 @@ why = "the Roborock S8: HA cached this address and only finds a new one through 
 [heat-pump]
 mac = "54:92:6A:B3:95:76"
 ip = "192.168.1.140"
+internet = false
+gateway = "heat-pump-gate"
+why = "HEAT_PUMP_HOST: the KJRH-120F controller, which HA's midea integration connects to. Its cloud traffic goes through heat-pump-gate"
+
+[heat-pump-gate]
+mac = "02:42:C0:A8:01:F9"
+ip = "192.168.1.249"
 internet = true
-why = "the KJRH-120F controller: HA's midea integration connects to this address"
+why = "HEAT_PUMP_GATEWAY_HOST: heat-pump-gate, the heat pump's gateway. Static in compose.yaml"
 
 [garage-camera]
 mac = "A8:31:62:25:EF:2F"

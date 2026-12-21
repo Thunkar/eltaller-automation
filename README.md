@@ -66,6 +66,8 @@ caddy/                  the reverse proxy: the .local names and access from the
                         internet (docs/services.md)
 camera-cloud/           a stand-in for IMOU's cloud: the garage camera's
                         gateway, so it needs no internet (docs/devices.md)
+heat-pump-gate/         the heat pump's gateway: it reaches Midea's cloud only
+                        for 5 minutes after the pump starts (docs/devices.md)
 voice/                  the voice settings of HA, Voice Incubator, Soniox and
                         Music Assistant, and the voice tests (docs/voice.md)
 backup/                 offsite backup: restic profiles, ssh settings, HA report,

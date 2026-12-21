@@ -195,6 +195,38 @@ services:
       lan:
         ipv4_address: ${CAMERA_GATEWAY_HOST:?}
 
+  # The heat pump's gateway, which DHCP gives it. It lets the pump reach
+  # Midea's cloud for 5 minutes after it starts, and forwards nothing
+  # else (docs/devices.md, "Heat pump"). Built on the NAS from heat-pump-gate/.
+  heat-pump-gate:
+    build: ./heat-pump-gate
+    container_name: heat-pump-gate
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_ADMIN # iptables
+      - NET_RAW # iptables, and to see the pump's DHCP broadcasts
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      # The pump and the router share the LAN: don't tell the pump to go
+      # to the router directly.
+      net.ipv4.conf.all.send_redirects: "0"
+      net.ipv4.conf.default.send_redirects: "0"
+    tmpfs:
+      - /run # iptables' lock file
+    environment:
+      PUMP_HOST: ${HEAT_PUMP_HOST:?}
+      PUMP_MAC: ${HEAT_PUMP_MAC:?}
+      LAN_SUBNET: 192.168.1.0/24
+    mac_address: "02:42:c0:a8:01:f9"
+    networks:
+      lan:
+        ipv4_address: ${HEAT_PUMP_GATEWAY_HOST:?}
+
   # --- Media -----------------------------------------------------------------
   # The media, config and cache folders predate this stack: they're bind
   # mounts by absolute path, so the data stays where it was.

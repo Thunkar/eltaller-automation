@@ -604,14 +604,32 @@ A Midea M-Thermal heat pump with a **KJRH-120F** wired controller (model code
 - The controller needs a token and a key. HA got them once from Midea's cloud
   with a SmartHome (MSmartHome) account. They are in HA's `.storage`, which
   the offsite backup covers. Keep them: Midea may stop issuing them.
-- It has internet access. The router blocked it from 2026-12-12 to
-  2026-12-21. During the block it stayed on the LAN, and HA reconnected
-  after each HA restart. After a power cut of the controller, it answered
-  HA's handshake with `ERROR`, and HA lost it (`setup_retry`). TCP port
-  6444 stayed open. The token and key in HA were the same. Thirty seconds
-  after the block was lifted, they worked again. So the module needs the
-  cloud after each power-up to accept its local key. With the block on, the
-  SmartHome app does not work either.
+- It reaches Midea's cloud only for 5 minutes after it starts.
+  - After each power-up, the WiFi module accepts HA's local key only after
+    it talks to Midea's cloud. Then it runs without the cloud. On
+    2026-12-12 it ran three hours with its internet blocked, through HA
+    restarts. On 2026-12-21, after a power cut with the block on, it
+    answered HA's handshake with `ERROR` (port 6444 open, same token and
+    key). Thirty seconds after the block was lifted, the same key worked.
+  - At start-up it looks up `module-eu.msmartlife.net` and connects to TCP
+    port 28443. The link is not TLS: it is Midea's 8370 protocol, the one HA
+    uses on the LAN. The module encrypts even its first message, with a key
+    that HA's token and key don't match, so a stand-in like `camera-cloud`
+    is not possible.
+  - `heat-pump-gate` (`compose.yaml`, `heat-pump-gate/`) is its gateway, at
+    192.168.1.249. DHCP gives it that gateway: `gateway = "heat-pump-gate"`
+    in `config/devices.toml`. The gate forwards only TCP to port 28443, and
+    only for 5 minutes after the pump's DHCP broadcast at start-up, or after
+    the gate itself starts. Then the cloud connection dies. `docker logs
+    heat-pump-gate` shows each window.
+  - The router also blocks the pump's own internet access (`internet =
+    false`), in case it skips the gateway.
+  - If HA loses the pump after a power cut, run `docker restart
+    heat-pump-gate` on the NAS: that opens a window. Then reload the
+    integration.
+  - The SmartHome app does not work, except during a window.
+  - The pump also has a Modbus port (H1/H2 on the controller). Reading it
+    with an ESP32 would need no cloud at all. Planned.
 - Entities:
   - `climate.garage_heat_pump_zone_1_thermostat`: the water for the rooms.
     Its temperatures are water temperatures, and its mode is the pump's

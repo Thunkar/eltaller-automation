@@ -12,7 +12,7 @@ set -euo pipefail
 NEW="$1"
 STACK="$2"
 DEPLOYED="$STACK/.deployed"
-MANAGED_DIRS=(homeassistant esphome backup immich files assistant mdns camera-cloud firewall dnsmasq caddy frigate voice)
+MANAGED_DIRS=(homeassistant esphome backup immich files assistant mdns camera-cloud heat-pump-gate firewall dnsmasq caddy frigate voice)
 # Files that only the NAS writes, never git: the deploy neither replaces nor
 # removes them. It seeds each one with an empty list if it is missing.
 NAS_OWNED=(homeassistant/automations.yaml)

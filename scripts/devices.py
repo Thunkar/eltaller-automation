@@ -12,18 +12,24 @@ from pathlib import Path
 
 CONFIG = Path(__file__).resolve().parent.parent / "config"
 FIELDS = {"mac": str, "ip": str, "internet": bool, "why": str}
+OPTIONAL = {"gateway": str}  # the name of another device
 
 
 def load():
-    """Return {name: {mac, ip, internet, why}}, or exit with every error."""
+    """Return {name: {mac, ip, internet, why[, gateway]}}, or exit with every error."""
     devices = tomllib.loads((CONFIG / "devices.toml").read_text())
     errors, seen = [], {}
     for name, device in devices.items():
         if not re.fullmatch(r"[a-z0-9-]+", name):
             errors.append(f"{name}: use a-z, 0-9 and - in the name")
-        if not isinstance(device, dict) or {k: type(v) for k, v in device.items()} != FIELDS:
-            errors.append(f"{name}: needs exactly mac, ip, internet (true or false) and why")
+        types = {k: type(v) for k, v in device.items()} if isinstance(device, dict) else {}
+        if {k: v for k, v in types.items() if k not in OPTIONAL} != FIELDS or any(
+            types[k] != OPTIONAL[k] for k in types.keys() & OPTIONAL.keys()
+        ):
+            errors.append(f"{name}: needs exactly mac, ip, internet (true or false) and why, and may have gateway")
             continue
+        if "gateway" in device and device["gateway"] not in devices.keys() - {name}:
+            errors.append(f"{name}: gateway {device['gateway']} is not another device here")
         if not re.fullmatch(r"([0-9A-F]{2}:){5}[0-9A-F]{2}", device["mac"]):
             errors.append(f"{name}: {device['mac']} is not a MAC address in capitals")
         try:
@@ -42,10 +48,16 @@ def load():
 
 
 def dnsmasq_conf():
-    """The devices as dnsmasq options: a fixed address and a name for each."""
+    """The devices as dnsmasq options: a fixed address and a name for each,
+    and a gateway for those that have one."""
     lines = ["# Rendered by scripts/render.py from config/devices.toml."]
-    for name, device in load().items():
-        lines.append(f"dhcp-host={device['mac']},{device['ip']},{name}")
+    devices = load()
+    for name, device in devices.items():
+        if "gateway" in device:
+            lines.append(f"dhcp-host={device['mac']},set:{name},{device['ip']},{name}")
+            lines.append(f"dhcp-option=tag:{name},option:router,{devices[device['gateway']]['ip']}")
+        else:
+            lines.append(f"dhcp-host={device['mac']},{device['ip']},{name}")
         lines.append(f"host-record={name}.ehome,{device['ip']}")
     return "\n".join(lines) + "\n"
 
