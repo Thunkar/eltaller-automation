@@ -604,7 +604,7 @@ The opener has two rolling-code remotes (Dimoel YKF06, 433.92 MHz). The
 front gate's receiver also learned them.
 
 `esphome/garage-door.yaml` runs on an LC Technology ESP32 relay board x2
-(LC-Relay-ESP32-2R-D5) inside the opener's housing. HA shows
+(LC-Relay-ESP32-2R-D5) in a small box beside the motor head. HA shows
 `cover.garage_door` and diagnostic sensors for each end and for movement.
 The file header explains how the cover drives the step-by-step input.
 
