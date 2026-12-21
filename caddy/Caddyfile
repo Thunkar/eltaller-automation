@@ -51,22 +51,18 @@
 	reverse_proxy 172.30.0.1:{args[0]}
 }
 
-# import client-cert-optional: ask for a client certificate, but let clients in
-# without one. The log shows who has one (client_common_name). It leaves out
-# headers, webhook ids and queries, which can hold secrets.
-(client-cert-optional) {
+# import client-cert: refuse the connection unless the client sends a device
+# certificate. The house's authority (clients/ca.pem) must have signed it, and
+# the device's own file must be in clients/devices/: delete a device's file to
+# shut that device out.
+(client-cert) {
 	tls {
 		client_auth {
-			mode verify_if_given
+			mode require_and_verify
 			trust_pool file /etc/caddy/clients/ca.pem
-		}
-	}
-	log {
-		output stdout
-		format filter {
-			request>headers delete
-			request>uri regexp "/api/webhook/.*|[?].*" "<removed>"
-			resp_headers delete
+			verifier leaf {
+				folder /etc/caddy/clients/devices
+			}
 		}
 	}
 }
