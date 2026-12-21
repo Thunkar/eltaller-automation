@@ -36,8 +36,8 @@ http://immich.local {
 http://voiceincubator.local {
 	import service 8099
 }
-http://webdav.local {
-	import service 8080
+http://files.local {
+	reverse_proxy files:8080
 }
 http://portainer.local {
 	import service 9000

@@ -68,7 +68,7 @@ mkdir -p "$tree"
 log "staging $(git rev-parse --short HEAD)$([[ $dirty == 1 ]] && echo ' + local changes')"
 # dashboards/home.yaml is only an export of the UI-edited main dashboard (see
 # scripts/dashboard.sh). HA doesn't read it, so it would only cause restarts.
-git ls-files -co --exclude-standard homeassistant esphome backup immich assistant mdns camera-cloud firewall dnsmasq caddy frigate voice compose.yaml \
+git ls-files -co --exclude-standard homeassistant esphome backup immich files assistant mdns camera-cloud firewall dnsmasq caddy frigate voice compose.yaml \
   ':!homeassistant/dashboards/home.yaml' | tar -cT - | tar -x -C "$tree"
 # The secrets.yaml files, the compose .env, backup/secrets/ dnsmasq/*.conf and
 # caddy/sites.caddy.
@@ -91,6 +91,7 @@ owner="$(nas id -u)"
 ha_before="$(nas "$DOCKER inspect -f '{{.Id}}' homeassistant 2>/dev/null || true")"
 backup_before="$(nas "$DOCKER inspect -f '{{.Id}}' backup 2>/dev/null || true")"
 immich_before="$(nas "$DOCKER inspect -f '{{.Id}}' immich 2>/dev/null || true")"
+files_before="$(nas "$DOCKER inspect -f '{{.Id}}' files 2>/dev/null || true")"
 frigate_before="$(nas "$DOCKER inspect -f '{{.Id}}' frigate 2>/dev/null || true")"
 dnsmasq_before="$(nas "$DOCKER inspect -f '{{.Id}}' dnsmasq 2>/dev/null || true")"
 caddy_before="$(nas "$DOCKER inspect -f '{{.Id}}' caddy 2>/dev/null || true")"
@@ -102,10 +103,11 @@ out="$(tar -C "$stage" -cz . | nas "$DOCKER run --rm -i --network none \
   echo "$out"
   exit 1
 }
-echo "$out" | grep -vE '^(HA|BACKUP|IMMICH|FRIGATE|DNSMASQ|CADDY|INCUBATOR)_CHANGED='
+echo "$out" | grep -vE '^(HA|BACKUP|IMMICH|FILES|FRIGATE|DNSMASQ|CADDY|INCUBATOR)_CHANGED='
 ha_changed="$(sed -n 's/^HA_CHANGED=//p' <<<"$out")"
 backup_changed="$(sed -n 's/^BACKUP_CHANGED=//p' <<<"$out")"
 immich_changed="$(sed -n 's/^IMMICH_CHANGED=//p' <<<"$out")"
+files_changed="$(sed -n 's/^FILES_CHANGED=//p' <<<"$out")"
 frigate_changed="$(sed -n 's/^FRIGATE_CHANGED=//p' <<<"$out")"
 dnsmasq_changed="$(sed -n 's/^DNSMASQ_CHANGED=//p' <<<"$out")"
 caddy_changed="$(sed -n 's/^CADDY_CHANGED=//p' <<<"$out")"
@@ -119,6 +121,7 @@ nas "cd $STACK_DIR && $DOCKER compose pull -q --ignore-buildable && $DOCKER comp
 ha_after="$(nas "$DOCKER inspect -f '{{.Id}}' homeassistant")"
 backup_after="$(nas "$DOCKER inspect -f '{{.Id}}' backup")"
 immich_after="$(nas "$DOCKER inspect -f '{{.Id}}' immich")"
+files_after="$(nas "$DOCKER inspect -f '{{.Id}}' files")"
 frigate_after="$(nas "$DOCKER inspect -f '{{.Id}}' frigate")"
 dnsmasq_after="$(nas "$DOCKER inspect -f '{{.Id}}' dnsmasq")"
 caddy_after="$(nas "$DOCKER inspect -f '{{.Id}}' caddy")"
@@ -137,6 +140,11 @@ fi
 if [[ "$immich_changed" == 1 && "$immich_before" == "$immich_after" ]]; then
   log "Immich config changed: restarting it"
   nas "$DOCKER restart immich" >/dev/null
+fi
+# FileBrowser reads files/config.yaml when it starts.
+if [[ "$files_changed" == 1 && "$files_before" == "$files_after" ]]; then
+  log "FileBrowser config changed: restarting it"
+  nas "$DOCKER restart files" >/dev/null
 fi
 # Frigate reads frigate/config.yml when it starts.
 if [[ "$frigate_changed" == 1 && "$frigate_before" == "$frigate_after" ]]; then

@@ -1,0 +1,32 @@
+# FileBrowser Quantum (docs/services.md, "Files"). The admin login comes from
+# the environment, from the files item in 1Password.
+server:
+  disableUpdateCheck: true
+  # Thumbnails and uploads in progress, on disk next to the database.
+  cacheDir: /home/filebrowser/data/cache
+  cacheDirCleanup: true
+  logging:
+    - levels: "info|warning|error"
+  sources:
+    - path: /data
+      name: documents
+      config:
+        # No share links.
+        private: true
+        # Hide Synology's thumbnails, recycle bin and macOS's folder files.
+        rules:
+          - folderName: "@eaDir"
+          - folderName: "#recycle"
+          - fileName: ".DS_Store"
+auth:
+  # A week, instead of 2 hours. Caddy asks for the device's certificate too.
+  tokenExpirationHours: 168
+  methods:
+    password:
+      enabled: true
+      adminUsername: ${FILES_USERNAME}
+      adminPassword: ${FILES_PASSWORD}
+http:
+  port: 8080
+  # Files are reached through the web interface only.
+  disableWebDAV: true

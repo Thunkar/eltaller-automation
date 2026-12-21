@@ -70,6 +70,9 @@ default:
       - /source/docker/immich/thumbs
       - /source/docker/immich/encoded-video
       - /source/docker/immich/redis
+      # FileBrowser's database and cache. Its settings are in git, its login
+      # in 1Password, and the files in archive/documents.
+      - /source/docker/files
     exclude-caches: true
     extended-status: true
     schedule: "*-*-* 03:00"

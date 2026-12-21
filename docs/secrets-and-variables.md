@@ -125,7 +125,7 @@ compose instead of turning a data path into `/something`.
 ### Names
 
 - Environment names: `UPPER_SNAKE`, prefixed by what they belong to: `NAS_`,
-  `HA_`, `ESPHOME_`, `SHELLY_`, `WIFI_`, `PORTAINER_`, `IMMICH_`, `WEBDAV_`,
+  `HA_`, `ESPHOME_`, `SHELLY_`, `WIFI_`, `PORTAINER_`, `IMMICH_`, `FILES_`,
   `BACKUP_`, `HETZNER_`, `CADDY_`.
 - 1Password: vault `eltaller`. Item titles and field labels in kebab case,
   so references never need quoting: `op://eltaller/home-assistant/latitude`.

@@ -633,11 +633,15 @@ services:
     # (assistant/voice.py), which uses this project's network.
 
   # --- Files -----------------------------------------------------------------
-  # WebDAV access to archive/documents, for file apps on the phones
-  # (Owlfiles). The login is the webdav item in 1Password.
-  webdav:
-    image: rclone/rclone:1.76.0@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466
-    container_name: webdav
+  # FileBrowser Quantum: a web file manager for archive/documents
+  # (docs/services.md, "Files"). The login is the files item in 1Password.
+  files:
+    image: gtstef/filebrowser:2.1.0-stable-slim@sha256:1396300152b59316f30edb468115acd3b8eaa3fc442dee1b5d8194b7be9b2fae
+    container_name: files
+    # Only Caddy reaches it, through the internal network files. It can't
+    # reach the internet, the LAN or the NAS, and it has no port on the NAS.
+    networks:
+      - files
     user: "${NAS_UID:?}:${NAS_GID:?}"
     # administrators: the archive shared folder's ACL gives access to this
     # group, not to the user.
@@ -650,25 +654,24 @@ services:
     cap_drop:
       - ALL
     environment:
-      RCLONE_USER: ${WEBDAV_USERNAME:?}
-      RCLONE_PASS: ${WEBDAV_PASSWORD:?}
-    # Hide Synology's thumbnails, recycle bin and macOS's folder files.
-    command:
-      - serve
-      - webdav
-      - /data
-      - --addr=:8080
-      - --exclude=@eaDir/**
-      - --exclude=#recycle/**
-      - --exclude=.DS_Store
-    ports:
-      - 8080:8080 # WebDAV (http)
+      FILEBROWSER_CONFIG: /config/config.yaml
+      FILES_USERNAME: ${FILES_USERNAME:?}
+      FILES_PASSWORD: ${FILES_PASSWORD:?}
     volumes:
+      - ./files/config.yaml:/config/config.yaml:ro
+      # The database and the cache. The NAS user must own the folder.
+      - ${NAS_DOCKER_DIR:?}/files:/home/filebrowser/data
       - type: bind
         source: ${NAS_ARCHIVE_DIR:?}/documents
         target: /data
         bind:
           create_host_path: false
+    # The image's own check asks port 80.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 3s
+      start_period: 10s
 
   # --- Backup ----------------------------------------------------------------
   # Offsite backup to a Hetzner Storage Box: restic, scheduled by resticprofile
@@ -809,6 +812,7 @@ services:
       lan:
         ipv4_address: ${CADDY_HOST:?}
       caddy:
+      files:
     healthcheck:
       test: ["CMD", "nc", "-z", "127.0.0.1", "8443"]
       interval: 30s
@@ -895,6 +899,9 @@ networks:
       config:
         - subnet: 172.30.0.0/24
           gateway: 172.30.0.1
+  # Between Caddy and FileBrowser only.
+  files:
+    internal: true
   # Frigate and its MQTT broker, apart from the other services.
   frigate:
 

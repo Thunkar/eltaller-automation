@@ -28,7 +28,7 @@ which `scripts/deploy.sh` never touches.
 | Speech-to-text (`stt`) | none: `127.0.0.1:10300`, used by HA only | `/volume2/docker/stt` (models, downloaded again if lost) | git (`compose.yaml`). See `docs/assistant.md` |
 | Text-to-speech (`tts`) | none: used by HA only, through the assistant's router on `127.0.0.1:10201` | `/volume2/docker/tts` (voices, downloaded again if lost) | git (`compose.yaml`) + HA UI (each pipeline's voice) |
 | Voice Incubator | http://voiceincubator.local (port 8099), on the LAN only, with no login | `/volume2/docker/voice-incubator` (commands, names, sessions, models downloaded again if lost) | Voice Incubator UI + git (`compose.yaml`, `esphome/voice-livingroom.yaml`). See `docs/assistant.md` |
-| WebDAV | http://webdav.local (port 8080) | none: serves `/volume1/archive/documents` | git (`compose.yaml`) |
+| Files (FileBrowser) | http://files.local (no port on the NAS: only Caddy reaches it) | `/volume2/docker/files` (database and cache, rebuilt if lost); serves `/volume1/archive/documents` | git (`files/config.yaml`) + 1Password (the login) |
 | Portainer | http://portainer.local (port 9000) | `/volume2/docker/portainer` | Portainer UI |
 | mDNS names (`mdns`) | none: announces the `.local` names, from `192.168.1.252` | none | git (`mdns/`, `caddy/local/`). See "Local names" below |
 | DNS and DHCP (`dnsmasq`) | none: `192.168.1.181`, port 53 | leases, in the Docker volume `eltaller_dnsmasq` | git (`config/`). See "DNS and DHCP" below |
@@ -177,7 +177,9 @@ app.sub.example.com {
 }
 ```
 
-`service` takes the service's port on the NAS.
+`service` takes the service's port on the NAS. A service on an internal
+Docker network that Caddy shares has no port on the NAS. Its block uses
+`reverse_proxy <container>:<port>` instead.
 
 - **Path.** The router forwards port 443 to Caddy's port 8443
   (`CADDY_HOST`).
@@ -460,28 +462,37 @@ iOS), on one shared account. Its login is in 1Password.
    turn on backup for the camera folder. Set the app's battery use to
    *Unrestricted*, or Android stops the background backup.
 
-## WebDAV
+## Files
 
-Access to `archive/documents`, for file apps on the phones such as
-Owlfiles, with uploads. It runs `rclone serve webdav`. The rest of
-`archive` isn't served.
+FileBrowser Quantum, a web file manager for `archive/documents`. It can
+upload, download, rename, move and delete. The rest of `archive` isn't
+served. Phones and the Mac use it in the browser, which sends the device's
+certificate. It replaced a WebDAV server on 2026-12-21.
 
+- **Login:** the Login item `files` in 1Password, one login for everyone.
+  It is the admin account. FileBrowser sets its password again from
+  1Password at each start. A session lasts a week.
+- **Isolated:** it is on the internal Docker network `files`, with Caddy
+  only. It can't reach the internet, the LAN or the NAS, and it has no
+  port on the NAS.
 - **Deletes** skip Synology's recycle bin. Restore a deleted file from
   the backup (see *Restoring* under Backup).
 - **Hidden:** Synology's `@eaDir` thumbnails, the `#recycle` bin and
   `.DS_Store` files.
-- **Login:** the Login item `webdav` in 1Password. One login for both
-  phones.
-- **New files** show up within 5 minutes, which is rclone's directory
-  cache time.
+- **Off:** share links and FileBrowser's own WebDAV server.
+- **Image:** the `slim` one, without ffmpeg and the PDF reader. There are no
+  thumbnails for videos and PDFs.
 
 ### Setting it up
 
-1. Add a Login item `webdav` to the `eltaller` vault, with a username and
-   a password. The password can't contain `'`. Deploy.
-2. Add WebDAV to Caddy, port 8080 (*Access from outside*).
-3. In Owlfiles, add a WebDAV connection with Caddy's URL (https) and
-   the login.
+1. Add a Login item `files` to the `eltaller` vault, with a username and
+   a password.
+2. Create `/volume2/docker/files`, owned by the NAS user. Deploy.
+3. Add it to Caddy with `import client-cert-optional` and
+   `reverse_proxy files:8080` (*Access from outside*).
+4. On each device, open Caddy's URL in the browser. Choose the device's
+   certificate and log in. In Chrome on Android, choose *Add to home
+   screen* in the menu.
 
 ## Sonarr, Radarr and Prowlarr
 
