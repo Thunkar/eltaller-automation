@@ -31,8 +31,16 @@ The UIs keep what the file doesn't hold: Voice Incubator's satellites, wake
 words and Piper voices, the HA pipeline, and Music Assistant's other player
 settings.
 
-The Echo's *Finished speaking detection* is *default*: HA ends a turn after
-about 0.7 s of silence. *Relaxed* (1.25 s) added 0.55 s to every request.
+The Echo's *Finished speaking detection*, a select on its device in HA, is
+*relaxed* since 2026-12-22: HA ends a turn after 1.25 s of silence. HA's
+speech detector often misses high voices, and counts what it misses as
+silence. With *default* (0.7 s) it stopped some requests while the person
+still spoke. On that day's recordings it knew 27% of the loud speech in one
+high voice, and 79% in low voices. More volume made no difference. *Relaxed*
+adds 0.55 s to every request.
+
+Keep *End of request*, on the Echo's settings page, off. It can only end a
+request sooner than HA does.
 
 The Echo's *Wake word in request* (its settings page, Voice → Requests) is
 on. The Echo then sends "Alexa" to HA with the command. Without it, the Echo
