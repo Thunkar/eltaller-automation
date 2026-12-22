@@ -12,11 +12,13 @@
 #   GPIO33  reed on the rail: closed to GND when the carriage is fully open
 # docs/devices.md has the wiring.
 #
-# PB moves the door one step: open, stop, close, stop... The board's reaction
-# to a press while the door moves isn't documented, so the cover doesn't rely
-# on it. It pulses, waits for the door to stop, and pulses again (3 at most)
-# until the door reaches the target end. A close never retries from the open
-# end: that is where the opener's obstacle reversal leaves the door.
+# PB moves the door one step: open, stop, close, stop... Tested on 2026-12-22:
+# a press while the door opens stops it, and the next press closes it. A full
+# close takes about 19 s. A press while the door closes is untested, so the
+# cover doesn't rely on what it does. It pulses, waits for the door to stop,
+# and pulses again (3 at most) until the door reaches the target end. A close
+# never retries from the open end: that is where the opener's obstacle
+# reversal leaves the door.
 #
 # The reeds give the ends. In between, the door is open at an unknown
 # position, and the direction is a guess: the opposite of the last move.

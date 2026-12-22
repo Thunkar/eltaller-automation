@@ -593,7 +593,7 @@ answers on 192.168.1.108, Dahua's factory address, with the same MAC.
   2026-12-17. If a firmware update changes the protocol, the camera starts
   to drop again. The camera can't update its firmware without the cloud.
 
-## Garage door (ESPHome `garage-door`) 🔧
+## Garage door (ESPHome `garage-door`) ✅🔧
 
 The garage's tilting door, on springs. A Leroy Merlin "Motor puerta
 basculante 800" (ref. 15281364) drives it on a chain. Obramat sells the same
@@ -621,6 +621,15 @@ The file header explains how the cover drives the step-by-step input.
   by hand still reads right. It connects GPIO32 to GND. The open-end reed
   sits on the rail, at the carriage's open stop, and connects GPIO33 to
   GND. The reeds are QWORK MC-38, sold as normally open.
+- Board MAC `48:af:f3:c6:61:60`. Flashed over serial and added to HA on
+  2026-12-22. It browns out and boot-loops on a weak supply, such as a USB
+  adapter's 3V3 pin or 5 V into the screw terminal. Bench power is
+  12-24 V on the screw terminal or 5 V on the 5V pin.
+- Tested on the door on 2026-12-22, without the reeds: the relay drives PB,
+  and "Moving" follows the motor. A press while the door opens stops it,
+  and the next press closes it. A full close takes about 19 s.
+- Until both reeds are in, use only the "Push button" entity. The cover
+  can't see the ends, so its open and close would press up to 3 times.
 - The cover isn't exposed to Assist.
 - The opener has no photocell yet. Its force limit reverses the door on an
   obstacle. Add a photocell before any automation closes the door.
