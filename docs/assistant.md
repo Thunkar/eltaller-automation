@@ -308,9 +308,14 @@ Soniox entry is *Soniox (European Union)*.
   `stt.soniox_speech_to_text`, run *always, as you speak*.
   Soniox hears every request while it is said, so its text is ready when
   the speaker stops. Asked only after the speaker stopped, it took
-  2.3–3.8 s. For the Voice PE, Voice Incubator still matches commands in
-  the audio. A doubtful match runs only when Soniox's text agrees, and with
-  no match, it matches Soniox's text.
+  2.3–3.8 s. For the Voice PE, `voice/incubator_echo.py` matches Soniox's
+  text first. The text decides when it explains every word of a command, or
+  when it matches none and has more than 5 words: then Claude gets it. The
+  app's own model hears the rest, with the audio, because a short sentence
+  that matches nothing may be a misheard command ("paga las cruces"). On 56
+  saved calls, this gave the same outcome as the model alone. The time from
+  the end of the command to a decision fell from 1.0 to 0.4 s for
+  commands, and from 2.4 to 0.4 s for requests to Claude.
 - **The Echo and the phones** use HA's pipeline *Español: Soniox, Voice
   Incubator, Claude*. Its speech-to-text is Voice Incubator's
   (`stt.voice_incubator`), which streams the audio to Soniox as it comes and

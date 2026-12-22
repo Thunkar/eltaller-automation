@@ -42,6 +42,11 @@ nothing. Commands from the Echo now start with "Alexa".
 `voice/incubator-patch.py` leaves it out before the app matches the command.
 With it in front, longer commands matched nothing and went to Claude.
 
+For a sentence that matches no command, the app compared its meaning with
+every command's, to suggest one. That took about 1 s, and Claude answers
+those sentences anyway. The patch skips it, except for sentences with a word
+such as "nada" or "déjalo", which may mean "never mind".
+
 The Echo's wake word is *Alexa (es-ES)*, Amazon's model trained on Spanish
 speakers, since 2026-12-18. The model in the firmware was trained on English
 and missed many wake words. The Echo's settings page (Models → Download from

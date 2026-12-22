@@ -15,6 +15,14 @@
    speech-to-text timing in their sessions. voice/incubator_echo.py does the
    work: this script copies it into the app as eltaller.py, and adds the calls
    to it in server.py.
+5. The Voice PE's commands are matched on the speech-to-text's words first.
+   The app's own model, which takes over a second, hears only the unclear
+   ones. from_text() in voice/incubator_echo.py decides.
+6. For a sentence that matches no command, the app compared its meaning with
+   every command's, for a hint such as "it looks like you're trying to...".
+   That took about a second, and Claude answers those sentences anyway. It now
+   compares only sentences with a word such as "nada" or "déjalo": the
+   comparison is what takes "nada, olvídalo" as "never mind".
 
 Each change is skipped if the file already has it: a restarted container
 keeps its files. If the image no longer has the text a change replaces,
@@ -55,6 +63,14 @@ HASS_TIMER_BARE = (
 MERIDIEM = "        text = _MERIDIEM_DOTS.sub(lambda m: m.group(1) + m.group(2), text)\n"
 WAKE_WORD = '        text = re.sub(r"^\\W*alexa\\W+(?=\\w)", "", text, flags=re.IGNORECASE)\n'
 
+HINT = "        if recognizer_has_meaning(self):\n            texts = "
+CANCELS = r"\b(?:nada|olv[ií]d|d[eé]ja|cancel|igual|importa)"
+HINT_CANCELS = (
+    "        if recognizer_has_meaning(self) and re.search(\n"
+    f'            r"{CANCELS}", recognition.tdt_transcript or recognition.transcript or "", re.IGNORECASE\n'
+    "        ):\n            texts = "
+)
+
 IMPORT = "from . import night as night_mode\n"
 
 STREAM_ENDS = """            hearing.stream.finish()
@@ -94,10 +110,24 @@ RING_HASS = """        if alarm:
             _LOGGER.warning("%s is due, but no satellite of %s is connected", event.summary, place)
 """
 
+RECOGNIZE = """        async with self._model_lock:
+            assert self.engine is not None
+            if asked is not None:
+                # No wake word in it: all of it is the answer.
+"""
+RECOGNIZE_TEXT = """        quick = await eltaller.from_text(self, call, satellite)
+        async with self._model_lock:
+            assert self.engine is not None
+            if quick is not None:
+                decision, split = quick, None
+            elif asked is not None:
+                # No wake word in it: all of it is the answer.
+"""
+
 EDITS = {
     "languages/es/reading.py": [(BAND, SOUNDTRACK + BAND)],
     "music.py": [(SIMILARITY, SIMILARITY_FULL), (RATIO, BARE + RATIO)],
-    "engine.py": [(MERIDIEM, WAKE_WORD + MERIDIEM)],
+    "engine.py": [(MERIDIEM, WAKE_WORD + MERIDIEM), (HINT, HINT_CANCELS)],
     "server.py": [
         (HASS_TIMER, HASS_TIMER_BARE),
         (IMPORT, IMPORT + "from . import eltaller\n"),
@@ -107,6 +137,7 @@ EDITS = {
         (HASS_TIMER_ASKED, HASS_ALARM_ASKED + HASS_TIMER_ASKED),
         (FINISH, FINISH_AUDIO),
         (NO_SATELLITE, RING_HASS),
+        (RECOGNIZE, RECOGNIZE_TEXT),
     ],
 }
 

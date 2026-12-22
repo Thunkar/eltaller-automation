@@ -1,5 +1,5 @@
-"""What Voice Incubator lacks for the Echo, a satellite of Home Assistant's
-own. voice/incubator-patch.py copies this file into the app as
+"""What Voice Incubator lacks for this house's satellites: the Echo, which is
+Home Assistant's own, and the Voice PE. voice/incubator-patch.py copies this file into the app as
 voice_incubator/eltaller.py, and adds the calls to it in server.py.
 
 - Alarms. The app keeps alarms on its calendar in HA, but rings them only on
@@ -9,6 +9,9 @@ voice_incubator/eltaller.py, and adds the calls to it in server.py.
 - Sessions. The app ran its own model over the Echo's audio, which added
   1.3 s to each request. ``transcribed`` returns the STT entity's words at
   once. ``spoken`` gives their audio and timing to the request's session.
+- The Voice PE's speed. The app ran its own model over each command, even with
+  the STT entity's words there. ``from_text`` matches those words first, and
+  leaves only the unclear ones to the model.
 """
 
 from __future__ import annotations
@@ -28,6 +31,13 @@ ALARMS = ("alarm", "cancel_alarm", "alarm_status")
 NO_ALARMS_HERE = "Desde aquí no puedo poner alarmas. Pídesela al altavoz de la habitación."
 RETRY = 10.0
 """Seconds between tries to ring while HA can't be reached."""
+
+STT_WAIT = 1.5
+"""Seconds to wait for the STT entity's words before the app's model runs."""
+SHORT = 5
+"""Words. A sentence this short that matches no command may be a misheard one
+("paga las cruces"), so the app's model hears it too. A longer one goes to
+Claude at once."""
 
 HASS_ERRORS = (HassError, ConnectionError, OSError, TimeoutError)
 
@@ -59,6 +69,39 @@ def spoken(text: str, satellite_id: str | None) -> Heard | None:
     """The audio (``audio``, as PCM) and the STT entity (``transcriber``) that
     gave ``text`` a moment ago. None: it was typed."""
     return _SPOKEN.take(text, satellite_id)
+
+
+# -------------------------------------------------------- the Voice PE's speed
+
+
+async def from_text(app: Any, call: Any, satellite: Any) -> Any:
+    """What the STT entity's words for a Voice PE's command come to. None: they
+    aren't there, or aren't clear, so the app's model hears the command."""
+    stream = call.stt
+    if stream is None or call.speaker_end is not None:  # someone else's words may be in it
+        return None
+    text = await stream.result(STT_WAIT)
+    if text is None or not text.strip():
+        return None
+    async with app._model_lock:
+        decision = await asyncio.to_thread(app.engine.recognize_text, text, satellite)
+    if not clear(decision, text, answer=call.follow_up is not None):
+        return None
+    stream.asked, stream._text, stream.seconds = True, text, stream.waited
+    decision.text_source = stream.entity_id
+    return decision
+
+
+def clear(decision: Any, text: str, answer: bool) -> bool:
+    """Whether the words alone decide. A command must explain each of them:
+    "pon cama live, depende de luz en el salón" matches the lights, and leaves
+    three words over. ``answer``: they answer a question, which reads the words
+    themselves."""
+    if decision.refused is not None or decision.instead is not None:
+        return False
+    if decision.command is not None:
+        return decision.intent is None or not decision.intent.unexplained
+    return answer or decision.answer is not None or len(text.split()) > SHORT
 
 
 # -------------------------------------------------------------------- alarms
