@@ -103,3 +103,14 @@ tests:
   - {say: "cancela todos los temporizadores", expect: cancel_all_timers}
   - {say: "añade 2 minutos al temporizador", expect: add_time}
   - {say: "pausa el temporizador", expect: pause_timer}
+  # Alarms. The one said on the Echo first went to Claude, which has none.
+  - {say: "Alexa, pon una alarma a las 9 y media.", expect: set_alarm}
+  - {say: "Alexa, ponme una alarma mañana a las 6 y media de la mañana", expect: set_alarm}
+  - {say: "Alexa, cancela todas las alarmas", expect: cancel_alarm}
+  - {say: "pon una alarma mañana a las siete", expect: set_alarm}
+  - {say: "Alexa, despiértame a las 8", expect: set_alarm}
+  - {say: "pon una alarma todos los días laborables a las 7 y cuarto", expect: set_alarm}
+  - {say: "¿qué alarmas tengo?", expect: alarm_status}
+  - {say: "Alexa, ¿qué alarmas hay puestas?", expect: alarm_status}
+  - {say: "cancela la alarma de las 9 y media", expect: cancel_alarm}
+  - {say: "Alexa, para la alarma", expect: cancel_alarm}

@@ -67,7 +67,8 @@ if [[ -d "$DEPLOYED/caddy" ]] && diff -rq "$DEPLOYED/caddy" "$NEW/caddy" >/dev/n
   caddy_changed=0
 fi
 incubator_changed=1
-if cmp -s "$DEPLOYED/voice/incubator-patch.py" "$NEW/voice/incubator-patch.py"; then
+if cmp -s "$DEPLOYED/voice/incubator-patch.py" "$NEW/voice/incubator-patch.py" &&
+  cmp -s "$DEPLOYED/voice/incubator_echo.py" "$NEW/voice/incubator_echo.py"; then
   incubator_changed=0
 fi
 

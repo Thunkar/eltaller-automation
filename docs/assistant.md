@@ -312,15 +312,15 @@ Soniox entry is *Soniox (European Union)*.
   the audio. A doubtful match runs only when Soniox's text agrees, and with
   no match, it matches Soniox's text.
 - **The Echo and the phones** use HA's pipeline *Español: Soniox, Voice
-  Incubator, Claude*. Since 2026-12-18 its speech-to-text is
-  `stt.soniox_speech_to_text` itself, and Voice Incubator is its
-  conversation agent, so the app matches Soniox's text only. Before, the
-  pipeline sent the audio to Voice Incubator (`stt.voice_incubator`). The
-  app ran its own model over the whole recording after the audio ended and
-  matched it twice, which added about 1.3 s to each request. In 28 Echo
-  requests, its model changed the outcome twice, both before the Echo sent
-  its wake word.
-- **App commands:** 80 of the 108 are on. Off, and so left to Claude:
+  Incubator, Claude*. Its speech-to-text is Voice Incubator's
+  (`stt.voice_incubator`), which streams the audio to Soniox as it comes and
+  returns Soniox's text. The app matches that text only. Its own model would
+  run over the whole recording after the audio ended, and add about 1.3 s to
+  each request, so `voice/incubator_echo.py` skips it. In 28 Echo requests,
+  that model changed the outcome twice, both before the Echo sent its wake
+  word. From 2026-12-18 to 2026-12-22 the pipeline used
+  `stt.soniox_speech_to_text` itself, and the app's sessions had no audio.
+- **App commands:** 84 of the 112 are on. Off, and so left to Claude:
   the queue, repeat and shuffle, a blind position by area,
   scripts, light colour and thermostat mode. With HA Cloud's text, the
   music and blind-position commands acted wrongly. "Pausa" pauses and
