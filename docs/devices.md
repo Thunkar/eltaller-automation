@@ -627,7 +627,18 @@ The file header explains how the cover drives the step-by-step input.
   12-24 V on the screw terminal or 5 V on the 5V pin.
 - Tested on the door on 2026-12-22, without the reeds: the relay drives PB,
   and "Moving" follows the motor. A press while the door opens stops it,
-  and the next press closes it. A full close takes about 19 s.
+  and the next press closes it. A full close takes about 19 s, and a full
+  open about 15 s.
+- The first board died on 2026-12-23, during the reed wiring. At 11:20
+  GPIO32 latched low and stayed low with nothing connected to it. After a
+  power cycle the board stayed dark: with 24 V in, its 5 V rail read
+  1.2-1.5 V and its 3V3 rail 0.5 V. The likely cause is a reed wire that
+  touched +24V or FLASH while the board was powered. Solder the reed
+  wires with the board off the 24 V, and tape their bare ends until they
+  go into the reeds. The remote works without the ESP.
+- A replacement board has a new MAC. Flash it over serial with the same
+  config. If HA rejects the new MAC, delete the "Garage door" entry and
+  add the device again.
 - Until both reeds are in, use only the "Push button" entity. The cover
   can't see the ends, so its open and close would press up to 3 times.
 - The cover isn't exposed to Assist.
