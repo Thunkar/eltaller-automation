@@ -52,6 +52,9 @@ http://echo-kitchen.local {
 http://echo-mainbedroom.local {
 	reverse_proxy 192.168.1.118:28931
 }
+http://echo-attic.local {
+	reverse_proxy 192.168.1.76:28931
+}
 # DSM itself. Its certificate is for another name.
 http://dsm.local {
 	reverse_proxy https://172.30.0.1:5001 {

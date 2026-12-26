@@ -50,6 +50,7 @@ tests:
   - {say: "pon Estopa en el Echo del salón", expect: play_music_place}
   - {say: "pon Estopa en la cocina", expect: play_music_place}
   - {say: "pon Estopa en el dormitorio", expect: play_music_place}
+  - {say: "pon Estopa en el ático", expect: play_music_place}
   - {say: "pausa", expect: pause_music_here}
   - {say: "pausa la música del ordenador", expect: pause_music_device, entity: media_player.pc}
   - {say: "para la música", expect: stop_music_here}
@@ -72,6 +73,7 @@ tests:
   - {say: "pasa el podcast al Echo del salón", expect: move_music_device, entity: media_player.echo_aeocz_f367e0}
   - {say: "pasa la música al Echo de la cocina", expect: move_music_device, entity: media_player.echo_dot_5_1707f7}
   - {say: "pasa la música al Echo del dormitorio", expect: move_music_device, entity: media_player.echo_dot_4_04991f}
+  - {say: "pasa la música al Echo del ático", expect: move_music_device, entity: media_player.echo_pop_0a6534}
   - {say: "lleva esto al PC", expect: move_music_device, entity: media_player.pc}
   - {say: "pasa la música al salón", expect: move_music_place}
   - {say: "pasa la canción", expect: claude}

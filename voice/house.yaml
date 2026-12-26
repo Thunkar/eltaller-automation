@@ -268,7 +268,7 @@ entities:
       - lámpara del estudio
     area: studio
   media_player.echo_aeocz_f367e0:
-    note: The house's main music speaker. Play music here when the person names no room or player and doesn't speak from the kitchen or the main bedroom.
+    note: The house's main music speaker. Play music here when the person names no room or player and doesn't speak from the kitchen, the main bedroom or the attic.
     device_name: Living room Echo
     own_name_alias: true
     aliases: [Echo salón, Echo]
@@ -285,6 +285,12 @@ entities:
     own_name_alias: true
     aliases: [Echo cocina, Echo]
     area: cocina
+  media_player.echo_pop_0a6534:
+    note: Play music here when the person asks for the attic or for this speaker, or speaks from the attic and names no other room or player.
+    device_name: Attic Echo
+    own_name_alias: true
+    aliases: [Echo ático, Echo]
+    area: attic
   media_player.living_room_tv:
     device_name: Living room TV
     own_name_alias: true
@@ -450,6 +456,18 @@ entities:
     device_name: Kitchen Echo
     own_name_alias: true
     area: cocina
+  switch.echo_pop_0a6534_bluetooth_pairing:
+    device_name: Attic Echo
+    own_name_alias: true
+    area: attic
+  switch.echo_pop_0a6534_do_not_disturb:
+    device_name: Attic Echo
+    own_name_alias: true
+    area: attic
+  switch.echo_pop_0a6534_mute:
+    device_name: Attic Echo
+    own_name_alias: true
+    area: attic
   switch.model_3_auto_seat_climate_left:
     device_name: Model 3
     own_name_alias: true
@@ -574,6 +592,7 @@ voice_incubator:
     cocina:
       music_player: media_player.echo_dot_5_1707f7
     attic:
+      music_player: media_player.echo_pop_0a6534
       climate: climate.thermostat_attic
     bedroom_a:
       climate: climate.thermostat_bedroom_a
