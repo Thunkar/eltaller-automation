@@ -27,6 +27,10 @@ set -euo pipefail
 source "$(dirname "$0")/lib/env.sh"
 cd "$(dirname "$0")/.."
 
+# On a Mac, tar adds a ._name file next to every file that has extended
+# attributes. HA read them as its config and did not start (2026-12-26).
+export COPYFILE_DISABLE=1
+
 NAS="$NAS_SSH_USER@$NAS_HOST"
 STACK_DIR="$NAS_STACK_DIR"
 DOCKER=/usr/local/bin/docker # Synology keeps docker out of the ssh PATH
