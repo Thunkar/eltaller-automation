@@ -23,10 +23,11 @@ the single source of truth for:
                              else apply and test. With --force, apply anyway.
 
 --apply also unexposes the entities that the file doesn't list: HA exposes
-new entities by default. After --apply and --pull, the NAS keeps what was
-applied in $NAS_DOCKER_DIR/voice-sync/applied.json, so --deploy can tell a UI
-edit from a change in the file. The tests run as Voice Incubator's test
-runs (/api/try), which change nothing.
+new entities by default. It leaves to-do lists that the file doesn't list:
+the assistant creates those when the family asks. After --apply and --pull,
+the NAS keeps what was applied in $NAS_DOCKER_DIR/voice-sync/applied.json, so
+--deploy can tell a UI edit from a change in the file. The tests run as Voice
+Incubator's test runs (/api/try), which change nothing.
 """
 
 import argparse
@@ -539,6 +540,17 @@ def keep_offline(live: dict, model: dict) -> dict:
     return live
 
 
+def without_new_lists(model: dict, file: dict) -> dict:
+    """``model`` without the to-do lists that the file doesn't name. The
+    family creates lists by voice (create_list in assistant/house.py), so
+    they are no difference, and --apply must not unexpose them."""
+    named = file.get("entities") or {}
+    entities = model.get("entities") or {}
+    for e in [e for e in entities if e.startswith("todo.") and e not in named]:
+        del entities[e]
+    return model
+
+
 async def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     g = p.add_mutually_exclusive_group()
@@ -559,7 +571,7 @@ async def main() -> int:
             live = await read_live(ha, app, ma, lib)
             if args.pull:
                 doc = yaml().load(HOUSE.read_text("utf-8")) if HOUSE.exists() else CommentedMap()
-                live = keep_offline(live, plain(doc))
+                live = without_new_lists(keep_offline(live, plain(doc)), plain(doc))
                 doc = merge(doc, pulled(doc, live), sort_new_keys=True)
                 out = io.StringIO()
                 yaml().dump(doc, out)
@@ -568,7 +580,7 @@ async def main() -> int:
                 print(f"wrote {HOUSE.relative_to(ROOT)}")
                 return 0
             _, want = load_file()
-            live = keep_offline(live, want)
+            live = without_new_lists(keep_offline(live, want), want)
             diffs = changes(comparable(want), comparable(live))
             if not (args.apply or args.deploy):
                 if diffs:
@@ -579,7 +591,7 @@ async def main() -> int:
                 return 0
             if args.deploy and not args.force:
                 record = read_record()
-                drift = changes(record, comparable(live)) if record is not None else []
+                drift = changes(without_new_lists(record, want), comparable(live)) if record is not None else []
                 if drift:
                     print("The live voice settings changed since the last apply or pull (a UI edit?):")
                     report(drift, "applied", "live now")
@@ -590,7 +602,7 @@ async def main() -> int:
                 await apply_app(app, want["voice_incubator"], live["voice_incubator"], lib)
                 await apply_soniox(ha, want["soniox"], live["soniox"])
                 await apply_ma(ma, want["music_assistant"], live["music_assistant"])
-                live = keep_offline(await read_live(ha, app, ma, lib), want)
+                live = without_new_lists(keep_offline(await read_live(ha, app, ma, lib), want), want)
                 left = changes(comparable(want), comparable(live))
                 if left:
                     print("Still different after applying:")

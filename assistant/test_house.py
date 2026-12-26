@@ -1,4 +1,4 @@
-"""Tests for house.py's checks: the automations and notes Claude may and may not save.
+"""Tests for house.py's checks: the automations, notes and list names Claude may and may not save.
 
 CI runs it in the assistant's image (.github/workflows/main.yaml):
     docker run --rm -v "$PWD/assistant/test_house.py:/app/test_house.py:ro" assistant python test_house.py
@@ -74,5 +74,16 @@ mem_cases = {
 for name, ok in mem_cases.items():
     fails += not ok
     print(("PASS" if ok else "FAIL"), "memory", name)
+list_cases = {
+    "names tidied": house.list_names("  Camping ", ["Lista  de camping", "camping", "lista de camping"]) == ("Camping", ["lista de camping"]),
+    "no aliases": house.list_names("Regalos", []) == ("Regalos", []),
+    "empty name refused": isinstance(house.list_names("  ", []), str),
+    "emoji name refused": isinstance(house.list_names("🎁", []), str),
+    "long name refused": isinstance(house.list_names("x" * (house.MAX_LIST_NAME_CHARS + 1), []), str),
+    "empty alias refused": isinstance(house.list_names("Regalos", [" "]), str),
+}
+for name, ok in list_cases.items():
+    fails += not ok
+    print(("PASS" if ok else "FAIL"), "list", name)
 print("FAILS", fails)
 sys.exit(1 if fails else 0)

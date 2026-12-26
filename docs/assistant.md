@@ -42,7 +42,7 @@ and back (see "Soniox speech").
 - Seerr, through its API key: search, status and new requests. The key
   could also change Seerr's settings, but the tools only search, read and
   request.
-- The lists exposed to Assist (see "Lists").
+- The lists exposed to Assist, and new ones (see "Lists").
 - The web, through WebSearch only (see "The web"). The container turns off
   every other built-in tool of the Claude Code CLI: no shell, no files and
   no WebFetch. Its other tools are HA's, the three Seerr tools, and the
@@ -76,7 +76,7 @@ the room. On 2026-12-17 that command turned on the Echo's ring.
   The waiting process uses a few hundred MB of memory, and the app replaces
   it every hour, so its list of HA's tools stays current.
 - `assistant/house.py`: the sensor tool, the automation tools, the
-  calendar tools and the notes.
+  calendar tools, the notes and the tool that creates lists.
 - `assistant/media.py`: the Seerr tools.
 - `homeassistant/packages/assistant.yaml`: scripts for actions that
   Assist has no intent for, such as the car's charge limit. Expose each
@@ -99,8 +99,8 @@ with `assistant_`, and each description says who asked for it and when.
 The dashboard's *Assistant* tab lists them.
 
 HA lets only admins create automations. The tools use the token of the HA
-user *Assistant automations*, an admin. Nothing else in the container uses
-it. Before HA saves an automation, the tool checks it:
+user *Assistant automations*, an admin. Besides the automation tools, only
+the reading of what is exposed and `create_list` (see "Lists") use it. Before HA saves an automation, the tool checks it:
 
 - Each step either acts on entities exposed to Assist, notifies the
   phones, waits, or is a condition.
@@ -181,9 +181,14 @@ compra" and "Compra". HA's To-do lists panel shows it.
 - Claude uses HA's list tools: it reads a list, adds items, marks items
   done and removes them. HA's MCP server offers these tools only while a
   list is exposed to Assist.
-- Claude can't create lists. To add a list, go to *Settings → Devices &
-  services → Add integration → Local To-do*. Then add its Spanish aliases
-  and expose it to Assist.
+- Claude creates a list when someone asks for one, with `create_list` in
+  `assistant/house.py`. The tool adds a Local To-do entry with the admin
+  token, gives the list its Spanish aliases and exposes it to Assist. The
+  phones get a notification. Claude can add items to it in the same turn.
+- Claude can't delete or rename a list. Do that in *Settings → Devices &
+  services → Local To-do*. Deleting a list deletes its items.
+- `voice/house.yaml` need not name a list. The voice sync leaves the lists
+  that it doesn't name as they are (docs/voice.md).
 
 ## The web
 

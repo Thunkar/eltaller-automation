@@ -7,8 +7,8 @@ the Agent SDK, with the user's Claude subscription. Its only tools are Home
 Assistant's MCP server for Assist (/api/mcp/assist), which reaches only the
 exposed entities, the film and show tools in media.py, which use Seerr, and
 house.py's tools, which read any sensor, manage Claude's own automations,
-add calendar events and keep the family's notes (memories). The only
-built-in tool is WebSearch. Search results come from strangers, so after a
+add calendar events, create to-do lists and keep the family's notes
+(memories). The only built-in tool is WebSearch. Search results come from strangers, so after a
 search the turn may only read (after_search). WebFetch stays off: a fetched
 URL could carry the house's data out. Each turn's prompt lists the notes.
 

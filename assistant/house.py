@@ -1,5 +1,5 @@
 """Claude's own tools for Home Assistant: read any sensor, manage the
-automations that Claude creates, and add calendar events.
+automations that Claude creates, add calendar events and create to-do lists.
 
 HA's MCP server for Assist reaches only the exposed entities. find_sensors
 reads every sensor and binary sensor, with the assistant's own token, which
@@ -18,6 +18,12 @@ HA's MCP server reads the exposed calendars, but only for today or the
 coming week, and can't add events. find_events reads the exposed calendars
 over any range up to a year, and create_event adds an event to one. Both use
 the assistant's own token. The phones get a notification for each event.
+
+HA's MCP server reads and changes the items of the exposed to-do lists, but
+can't create a list. create_list adds one through the config flow of HA's
+Local To-do integration, which only admins may use, so it takes the second
+token. It then exposes the list to Assist. The phones get a notification.
+Claude can't delete a list.
 
 Memories are notes that the family asks Claude to keep, such as how a device
 really works. Every turn's prompt lists them. HA holds them in the
@@ -75,6 +81,8 @@ MAX_EVENTS = 100
 MAX_MEMORIES = 40
 MAX_MEMORY_CHARS = 300
 MEMORY_ID = "^[0-9]{1,3}$"
+MAX_LISTS = 30
+MAX_LIST_NAME_CHARS = 40
 
 
 class HAError(Exception):
@@ -103,9 +111,10 @@ class HA:
     async def states(self) -> list[dict]:
         return await self.call("GET", "/api/states")
 
-    async def ws(self, *commands: str) -> list[Any]:
-        """The results of WebSocket commands, as admin. Some data, such as
-        what is exposed to Assist, has no REST API."""
+    async def ws(self, *commands: str | dict) -> list[Any]:
+        """The results of WebSocket commands, as admin: each a type, or a
+        dict with the type and its fields. Some data, such as what is exposed
+        to Assist, has no REST API."""
         results = []
         async with (
             aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as s,
@@ -116,7 +125,8 @@ class HA:
             if (await ws.receive_json())["type"] != "auth_ok":
                 raise HAError("the admin token was refused")
             for n, command in enumerate(commands, 1):
-                await ws.send_json({"id": n, "type": command})
+                fields = {"type": command} if isinstance(command, str) else command
+                await ws.send_json({"id": n, **fields})
                 reply = await ws.receive_json()
                 if not reply.get("success"):
                     raise HAError(str(reply.get("error")))
@@ -133,6 +143,28 @@ class HA:
                 if r["platform"] == "mobile_app" and r["entity_id"].startswith("notify.")
             },
         )
+
+    async def add_list(self, name: str) -> str:
+        """Create a Local To-do list. Returns its config entry's id."""
+        flow = "/api/config/config_entries/flow"
+        form = await self.call("POST", flow, admin=True, json={"handler": "local_todo"})
+        if form.get("type") != "form":
+            raise HAError(f"the Local To-do integration answered {form.get('reason') or form.get('type')}")
+        done = await self.call("POST", f"{flow}/{form['flow_id']}", admin=True, json={"todo_list_name": name})
+        if done.get("type") != "create_entry":
+            reason = done.get("reason") or done.get("errors")
+            raise HAError("a list with that name exists" if reason == "already_configured" else str(reason))
+        return done["result"]["entry_id"]
+
+    async def list_entity(self, entry_id: str) -> str:
+        """The entity of a new list. HA may add it just after the entry."""
+        for _ in range(10):
+            (registry,) = await self.ws("config/entity_registry/list")
+            for r in registry:
+                if r["config_entry_id"] == entry_id and r["entity_id"].startswith("todo."):
+                    return r["entity_id"]
+            await asyncio.sleep(0.5)
+        raise HAError("the new list has no entity")
 
     async def tell_phones(self, phones: set[str], message: str) -> str:
         """Notify the phones of a change Claude made, so nothing changes
@@ -193,6 +225,18 @@ def add_memory(items: list[dict], note: str, by: str, today: date) -> list[dict]
         return f"You already keep {MAX_MEMORIES} notes: forget one first."
     new_id = str(max((int(m["id"]) for m in items), default=0) + 1)
     return items + [{"id": new_id, "text": note, "by": by, "date": today.isoformat()}]
+
+
+def list_names(name: str, aliases: list[str]) -> tuple[str, list[str]] | str:
+    """A new list's name and other names, tidied, or why they can't be used."""
+    name, *others = (" ".join(n.split()) for n in [name, *aliases])
+    for n in [name, *others]:
+        if not any(c.isalnum() for c in n):
+            return "A list's name needs letters or digits."
+        if len(n) > MAX_LIST_NAME_CHARS:
+            return f"«{n}» is longer than {MAX_LIST_NAME_CHARS} characters: shorten it."
+    unique = {n.casefold(): n for n in others if n.casefold() != name.casefold()}
+    return name, list(unique.values())
 
 
 def text(s: str, error: bool = False) -> dict:
@@ -614,6 +658,66 @@ def build_server(ha: HA, memories: Memories):
         note = await ha.tell_phones(await phones(), f"He borrado la nota «{gone['text']}»")
         return text(f"Note {args['id']} deleted.{note}")
 
+    @tool(
+        "create_list",
+        "Create an empty to-do list, such as one for a trip or for presents. Only "
+        "when the person asks for a new list. Then add items with the to-do tools, "
+        "by the list's name. The phones are told.",
+        {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "A short name in the person's language, without 'list': 'Regalos', 'Camping'",
+                },
+                "aliases": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "maxItems": 5,
+                    "description": "Other names people may say, in Spanish, such as 'Lista de regalos'",
+                },
+                "requested_by": {"type": "string", "description": "The name of the person who asked"},
+            },
+            "required": ["name", "aliases", "requested_by"],
+        },
+    )
+    async def create_list(args: dict) -> dict:
+        names = list_names(args["name"], args.get("aliases") or [])
+        if isinstance(names, str):
+            return text(names, error=True)
+        name, aliases = names
+        try:
+            lists = {
+                s["attributes"].get("friendly_name", "").casefold()
+                for s in await ha.states() if s["entity_id"].startswith("todo.")
+            }
+            if name.casefold() in lists:
+                return text(f"There is already a list named {name}.", error=True)
+            if len(lists) >= MAX_LISTS:
+                return text(f"There are already {MAX_LISTS} lists.", error=True)
+            entry_id = await ha.add_list(name)
+        except (HAError, aiohttp.ClientError, TimeoutError) as e:
+            return text(f"Home Assistant refused it: {e}", error=True)
+        note = await ha.tell_phones(await phones(), f"He creado la lista «{name}», para {args['requested_by']}.")
+        try:
+            entity_id = await ha.list_entity(entry_id)
+            await ha.ws(
+                {
+                    "type": "homeassistant/expose_entity",
+                    "assistants": ["conversation"],
+                    "entity_ids": [entity_id],
+                    "should_expose": True,
+                },
+                # None stands for the entity's own name.
+                {"type": "config/entity_registry/update", "entity_id": entity_id, "aliases": [None, *aliases]},
+            )
+        except (HAError, aiohttp.ClientError, TimeoutError) as e:
+            return text(
+                f"Created the list {name}, but it could not be set up for voice: {e}. Don't create it again. "
+                f"Someone must expose it to Assist in Home Assistant.{note}", error=True,
+            )
+        return text(f"Created the list {name} ({entity_id}). It is empty, and you can add items now.{note}")
+
     async def phones() -> set[str]:
         try:
             return (await ha.targets())[1]
@@ -624,6 +728,6 @@ def build_server(ha: HA, memories: Memories):
         name="house",
         tools=[
             find_sensors, list_automations, create_automation, delete_automation, find_events, create_event,
-            remember, forget,
+            remember, forget, create_list,
         ],
     )

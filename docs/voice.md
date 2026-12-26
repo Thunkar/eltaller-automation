@@ -12,7 +12,10 @@ and why each setting is what it is.
 - **HA's entities:** every entity that Assist sees, with its name, Spanish
   aliases, device name and area. `--apply` unexposes any entity that the
   file doesn't list. HA exposes new entities by default, and an exposed
-  Echo light ring once came on with "enciende las luces del salón".
+  Echo light ring once came on with "enciende las luces del salón". To-do
+  lists are the exception: the family creates them by voice, so the sync
+  leaves a list that the file doesn't name as it is. `--pull` doesn't add
+  it to the file either, because the repo is public.
 - **Notes for Claude:** an entity's `note` goes to Claude with each turn,
   such as which speaker plays music by default. Only the assistant reads
   it: compose.yaml mounts `voice/` into the assistant's container.
