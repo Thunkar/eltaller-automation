@@ -59,6 +59,11 @@ nothing. Commands from the Echo now start with "Alexa".
 `voice/incubator-patch.py` leaves it out before the app matches the command.
 With it in front, longer commands matched nothing and went to Claude.
 
+Soniox's context names "¿qué hora es?" since 2026-12-26. In the kitchen's
+noise, Soniox heard the phrase as "gracias" when it was said fast. On the
+recordings of that day, the hint corrected 4 of 6 such requests, and a real
+"gracias" in the same noise stayed "gracias".
+
 For a sentence that matches no command, the app compared its meaning with
 every command's, to suggest one. That took about 1 s, and Claude answers
 those sentences anyway. The patch skips it, except for sentences with a word

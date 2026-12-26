@@ -505,7 +505,8 @@ soniox:
         Una persona da órdenes cortas en español al asistente de voz de su casa: luces,
         persianas, temperatura, música y el coche. Las luces del salón son la lámpara, la
         lámpara 2, los leds, la luz ambiente y las luces de Navidad. Puede decir nombres de
-        canciones o artistas en inglés.
+        canciones o artistas en inglés. También pregunta la hora («¿qué hora es?»), el
+        tiempo que hace, y pone temporizadores y alarmas.
       terms:
         - persiana
         - persianas
@@ -522,6 +523,7 @@ soniox:
         - aspiradora
         - Jeffrey
         - Okay Nabu
+        - qué hora es
     stt_context_home: false
     tts_model: tts-rt-v2
     tts_voice: Maya
