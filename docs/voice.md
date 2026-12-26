@@ -31,16 +31,29 @@ The UIs keep what the file doesn't hold: Voice Incubator's satellites, wake
 words and Piper voices, the HA pipeline, and Music Assistant's other player
 settings.
 
-The Echo's *Finished speaking detection* is *default*: HA ends a turn after
-about 0.7 s of silence. *Relaxed* (1.25 s) added 0.55 s to every request.
+The Echo's *Finished speaking detection*, a select on its device in HA, is
+*relaxed* since 2026-12-22: HA ends a turn after 1.25 s of silence. HA's
+speech detector often misses high voices, and counts what it misses as
+silence. With *default* (0.7 s) it stopped some requests while the person
+still spoke. On that day's recordings it knew 27% of the loud speech in one
+high voice, and 79% in low voices. More volume made no difference. *Relaxed*
+adds 0.55 s to every request.
+
+Keep *End of request*, on the Echo's settings page, off. It can only end a
+request sooner than HA does.
 
 The Echo's *Wake word in request* (its settings page, Voice → Requests) is
 on. The Echo then sends "Alexa" to HA with the command. Without it, the Echo
 cut the audio where it guessed the wake word ended. When the person spoke
 straight on, it often cut off the start of the command, and Soniox heard
-nothing. Commands from the Echo now start with "Alexa". Keyword commands
-match with it in front. A command matched by its whole example sentence,
-such as "para", needs an example with "alexa" in front.
+nothing. Commands from the Echo now start with "Alexa".
+`voice/incubator-patch.py` leaves it out before the app matches the command.
+With it in front, longer commands matched nothing and went to Claude.
+
+For a sentence that matches no command, the app compared its meaning with
+every command's, to suggest one. That took about 1 s, and Claude answers
+those sentences anyway. The patch skips it, except for sentences with a word
+such as "nada" or "déjalo", which may mean "never mind".
 
 The Echo's wake word is *Alexa (es-ES)*, Amazon's model trained on Spanish
 speakers, since 2026-12-18. The model in the firmware was trained on English
@@ -52,8 +65,28 @@ near misses are visible.
 The Echo's timers are HA's own, on its `timer_list` entity. Voice Incubator's
 timer commands match the request, and Voice Incubator hands the sentence to
 HA's own agent, which sets the timer. HA's sentences don't match with "Alexa"
-in front, so `voice/incubator-patch.py` removes it first. Alarms aren't on:
-Voice Incubator rings them only on its own satellites.
+in front either, so the patch removes it there too.
+
+Alarms are Voice Incubator's, for the Echo and the Voice PE alike: "pon una
+alarma a las 9 y media", "¿qué alarmas tengo?", "cancela la alarma". Each
+alarm is an event on HA's *Voice Incubator* calendar, so it survives a
+restart and can repeat. It belongs to the room where it was set, and rings on
+that room's speakers. The app itself rings only the Voice PE. For the Echo,
+`voice/incubator_echo.py` starts a one-second timer on the Echo's
+`timer_list` when the alarm is due, and the Echo rings. "Alexa, para" and
+"Alexa, para la alarma" stop the ring, and an alarm that repeats stays set.
+The Echo rings for as long as its settings page says (*Voice → Timers →
+Timers ring for*, 1 minute by default). A phone is in no room, so there the
+app answers that it can't set alarms.
+
+## Sessions
+
+Voice Incubator's *Sessions* page shows each request, from the Voice PE, the
+Echo and the phones. It keeps the audio of the last 200, on the NAS only.
+For the Echo and the phones, a session holds the command's audio, Soniox's
+text and timing, the match and the answer. A request in which Soniox heard
+nothing is there too. The Echo's wake word isn't: the Echo checks it itself,
+and its own page has the wake clips.
 
 ## Run the sync
 

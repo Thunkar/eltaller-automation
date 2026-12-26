@@ -151,8 +151,9 @@ The `mdns` service reads that file and announces each name with Caddy's
 address. Devices resolve the names over mDNS, not over DNS. It runs its own
 Avahi at `192.168.1.252`, apart from DSM's.
 
-- Each name also has an IPv6 address, the one of `mdns`, where nothing
-  listens. Without it, each lookup waits ~7 s.
+- Each name has Caddy's IPv4 address only. Linux clients keep only one of
+  an IPv4 and an IPv6 answer, so an IPv6 address where nothing listens made
+  their connections fail at random.
 - `http://dsm.local` opens DSM. DSM announces its own name, `vault.local`,
   by itself, and that name doesn't go through Caddy.
 
@@ -200,17 +201,19 @@ too.
 
 ### Client certificates
 
-A service can ask each device for a certificate of its own, before the
-service's login page. Caddy refuses the connection if the house's authority
-didn't sign the certificate. The `.local` names never ask.
+HA, Immich and FileBrowser require a certificate of each device, before
+their login pages. Without one, Caddy refuses the connection. Jellyfin and
+the game don't ask, and the `.local` names never ask.
 
 - `caddy/clients/ca.pem` is the authority. Its key is in the `client-ca` item
   in 1Password.
 - `caddy/clients/devices/` has one certificate for each device. The device's
   own file, with its key, is in the item `client-cert-<device>`.
-- To turn it on for a service, add `import client-cert-optional` to its block
-  in `sites`. This mode also lets in devices without a certificate. Caddy's
-  log shows which devices have one.
+- Caddy accepts a certificate only if the authority signed it and its file
+  is in `caddy/clients/devices/`. To shut out a lost device, delete its file
+  and deploy.
+- To require certificates for a service, add `import client-cert` to its
+  block in `sites`.
 
 To add a device, run `scripts/client-cert.sh <device>`, commit the new file
 and deploy. Then install the certificate on the device. On Android:
@@ -219,8 +222,12 @@ and deploy. Then install the certificate on the device. On Android:
    save the `.p12` file to the phone.
 2. In Android's settings, search for *Install a certificate*. Choose *VPN & app
    user certificate*, then the file, and paste the password.
-3. Open the app. When it asks for a certificate, choose `eltaller <device>`.
+3. Open the app or the browser. When it asks for a certificate, choose
+   `eltaller <device>`.
 4. Delete the `.p12` file from the phone.
+
+On a Mac, open the `.p12` file to add it to the login keychain, then
+choose the certificate in Safari when it asks.
 
 Device certificates last 5 years. `openssl x509 -enddate -noout -in <file>`
 shows the last day.
@@ -493,7 +500,7 @@ certificate. It replaced a WebDAV server on 2026-12-21.
 1. Add a Login item `files` to the `eltaller` vault, with a username and
    a password.
 2. Create `/volume2/docker/files`, owned by the NAS user. Deploy.
-3. Add it to Caddy with `import client-cert-optional` and
+3. Add it to Caddy with `import client-cert` and
    `reverse_proxy files:8080` (*Access from outside*).
 4. On each device, open Caddy's URL in the browser. Choose the device's
    certificate and log in. In Chrome on Android, choose *Add to home

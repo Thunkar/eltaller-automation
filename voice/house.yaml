@@ -549,6 +549,7 @@ voice_incubator:
       disabled: true
     add_to_queue_place:
       disabled: true
+    alarm_status: {}
     any_lights_on_device: {}
     any_lights_on_here:
       require:
@@ -583,6 +584,7 @@ voice_incubator:
       require:
         - [sube, súbele, aumenta, más]
         - [luz, luces, brillo]
+    cancel_alarm: {}
     cancel_all_timers: {}
     cancel_timer: {}
     cover_position_here:
@@ -823,6 +825,7 @@ voice_incubator:
     script:
       disabled: true
     sensor_value: {}
+    set_alarm: {}
     set_brightness_device: {}
     set_brightness_here:
       require:
@@ -899,12 +902,6 @@ voice_incubator:
         - apágala
         - silencio
         - cállate
-        - alexa para
-        - alexa para ya
-        - alexa stop
-        - alexa basta
-        - alexa detente
-        - alexa apaga la música
     stop_music_place: {}
     subtract_time: {}
     thermostat: {}
