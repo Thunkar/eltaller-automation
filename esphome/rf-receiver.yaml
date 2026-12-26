@@ -1,6 +1,6 @@
 # 433 MHz receiver: a bench tool that decodes the ceiling fans' remotes.
 #
-# The studio fan's codes (studio.yaml) came from an earlier version of this,
+# The studio fan's codes (fan-studio.yaml) came from an earlier version of this,
 # on an ESP32. It isn't a house device: it stays on USB, has no WiFi and no
 # secrets, and only logs.
 #

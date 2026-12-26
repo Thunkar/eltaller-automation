@@ -1,0 +1,23 @@
+# Studio ceiling fan and light, driven as its 433 MHz remote.
+# common/ceiling-fan.yaml has the protocol. This is the original, from 2024.
+#
+# Hardware: NodeMCU v2 (ESP8266) with a 433 MHz transmitter on D1 (GPIO5).
+substitutions:
+  name: fan-studio # it was "studio" until 2026-12-26
+  friendly_name: Studio
+  api_key: !secret api_key_fan_studio
+  fan_bits: "24"
+  fan_address: "0xD666"
+  fan_pulse: "330"
+  fan_sync: "31"
+
+packages:
+  base: !include common/base.yaml
+  fan: !include common/ceiling-fan.yaml
+
+esp8266:
+  board: nodemcuv2
+
+remote_transmitter:
+  pin: GPIO5 # D1
+  carrier_duty_percent: 100% # 433 MHz OOK: no carrier

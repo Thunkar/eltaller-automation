@@ -1,5 +1,6 @@
 # Bedroom A (Amelia's room) ceiling fan and light, driven as its 433 MHz
-# remote. common/ceiling-fan.yaml has the hardware and the protocol.
+# remote. common/ceiling-fan.yaml has the protocol, and
+# common/ceiling-fan-c3.yaml the hardware.
 #
 # This fan receives well. With 4 repeats, one press of the light sometimes
 # turned it on and off again, so it starts with 1.
@@ -15,3 +16,4 @@ substitutions:
 packages:
   base: !include common/base.yaml
   fan: !include common/ceiling-fan.yaml
+  board: !include common/ceiling-fan-c3.yaml

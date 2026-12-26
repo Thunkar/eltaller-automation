@@ -80,16 +80,19 @@ Local fallback if the API ever goes away: an ESP32 next to the car running
 controls charging over Bluetooth, and only the car adapter section would
 change.
 
-## Studio ceiling fan and light (ESPHome `studio`) ✅
+## Studio ceiling fan and light (ESPHome `fan-studio`) ✅
 
-`esphome/studio.yaml`. A NodeMCU v2 (ESP8266, MAC C8C9A369B32B) with a
-433 MHz transmitter replays the codes cloned from the fan's remote: light
-toggle, fan off and speeds 1-6. The file header lists the codes.
+`esphome/fan-studio.yaml`. A NodeMCU v2 (ESP8266, MAC C8C9A369B32B) with a
+433 MHz transmitter acts as the fan's remote: light toggle, fan off and
+speeds 1-6. All the fans share `esphome/common/ceiling-fan.yaml`, which has
+the protocols and the sending code.
 
+- Named `studio` until 2026-12-26. Its API key is still the 1Password field
+  `api-key-studio`.
 - Moved to the new WiFi through its old fallback hotspot, then updated over
   the air. Added to HA on 2026-12-04 as `light.studio_ceiling_light` and
   `fan.studio_ceiling_fan`.
-- HA finds it by name (`studio.local`), so it needs no fixed address.
+- HA finds it by name (`fan-studio.local`), so it needs no fixed address.
 
 - The remote is one-way, so HA shows the state it last commanded, not the
   fan's real state.
@@ -112,8 +115,7 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
 
 The same make and model as the studio's, from other years. An ESP32-C3
 SuperMini with a 433 MHz transmitter goes inside each fan's housing and acts
-as its remote. `esphome/common/ceiling-fan.yaml` has the hardware, the two
-protocols the remotes use, and the sending code.
+as its remote. `esphome/common/ceiling-fan-c3.yaml` has the hardware.
 
 - `esphome/rf-receiver.yaml` is the bench tool that decodes a remote: a
   second ESP32-C3 with a 433 MHz receiver, read over USB. Both bedroom
@@ -124,7 +126,9 @@ protocols the remotes use, and the sending code.
   housing.
 - 🔧 Bedroom A (Amelia's room): MAC 50787D9112E8, 32-bit protocol, address
   0x020C0. Added to HA on 2026-12-26 as `light.bedroom_a_ceiling_light` and
-  `fan.bedroom_a_ceiling_fan`. Not yet tested on the fan.
+  `fan.bedroom_a_ceiling_fan`. The fan responds to it. With 4 sends per
+  command, the light sometimes went on and off again, so its *Command
+  repeats* starts at 1. The other fans need 4. Not yet fitted in the housing.
 - As in the studio, the remote is one-way: HA shows the state it last
   commanded.
 - To do: replace each wall switch with a Sonoff Matter relay with L Out

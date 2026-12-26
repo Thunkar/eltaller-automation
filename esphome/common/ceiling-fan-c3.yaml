@@ -1,0 +1,16 @@
+# The board inside the bedroom fans: an ESP32-C3 SuperMini with a 433 MHz
+# transmitter on GPIO3. Include it next to ceiling-fan.yaml.
+#
+# On these boards avoid GPIO4 (also RST) and GPIO2 (tied to the supply through
+# a voltage divider). GPIO8 and GPIO9 must not be low at power-up, or the
+# board does not start.
+esp32:
+  variant: esp32c3
+
+logger:
+  hardware_uart: USB_SERIAL_JTAG
+
+remote_transmitter:
+  pin: GPIO3
+  carrier_duty_percent: 100% # 433 MHz OOK: no carrier
+  non_blocking: true
