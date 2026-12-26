@@ -14,7 +14,9 @@ URL could carry the house's data out. Each turn's prompt lists the notes.
 
 Some entities carry a note for Claude in voice/house.yaml, such as which
 speaker plays music by default. compose.yaml mounts voice/ read-only at
-/config, and each turn lists the notes of the exposed entities.
+/config, and each turn lists the notes of the exposed entities. The same file
+gives the Spanish name of the room that the person speaks from: the area of
+the device that Home Assistant names in the payload. A phone has none.
 
 Each turn runs in its own Claude Code process. One process always waits,
 started in advance (Spare), so a turn doesn't wait the 0.7 s that a start
@@ -99,18 +101,33 @@ def media_line(attributes: dict) -> str:
     return " — ".join(x for x in (title, by) if x)
 
 
-def entity_notes(path: Path = HOUSE_FILE) -> dict[str, str]:
-    """The note for Claude of each entity in voice/house.yaml that has one."""
+def house_file(path: Path = HOUSE_FILE) -> dict:
+    """voice/house.yaml, or nothing when it can't be read."""
     try:
-        data = yaml.safe_load(path.read_text("utf-8")) or {}
-    except (OSError, yaml.YAMLError) as e:  # answer without them, rather than not at all
+        return yaml.safe_load(path.read_text("utf-8")) or {}
+    except (OSError, yaml.YAMLError) as e:  # answer without it, rather than not at all
         log.warning("could not read %s: %s", path, e)
         return {}
+
+
+def entity_notes(data: dict) -> dict[str, str]:
+    """The note for Claude of each entity in voice/house.yaml that has one."""
     return {
         entity_id: str(e["note"])
         for entity_id, e in (data.get("entities") or {}).items()
         if isinstance(e, dict) and e.get("note")
     }
+
+
+def room(payload: dict, data: dict) -> str | None:
+    """The room of the device that heard the person: its Spanish name, and
+    the English one that the entity list uses. None: a phone, or no area."""
+    area_id = (payload.get("device_info") or {}).get("area_id")
+    if not area_id:
+        return None
+    area = (data.get("areas") or {}).get(area_id) or {}
+    name = area.get("name") or area_id
+    return f"{area['aliases'][0]} ({name})" if area.get("aliases") else name
 
 
 def build_prompt(
@@ -119,15 +136,17 @@ def build_prompt(
     memories: list[dict],
     media: dict[str, str] | None = None,
     notes: dict[str, str] | None = None,
+    room: str | None = None,
 ) -> str:
-    """The turn as Claude reads it: time, speaker, the family's notes,
-    entities and their notes, history, message. `media` maps a media player
-    to what it plays."""
+    """The turn as Claude reads it: time, speaker and their room, the family's
+    notes, entities and their notes, history, message. `media` maps a media
+    player to what it plays."""
     entities = exposed(payload)
     media = media or {}
     lines = [
         f"Fecha y hora: {WEEKDAYS[now.weekday()]} {now:%Y-%m-%d %H:%M}",
         f"Habla: {payload.get('user_name') or 'desconocido'}",
+        f"Habla desde: {room or 'desconocida'}",
     ]
     if memories:
         lines += ["", "Notas que la familia te pidió guardar (id | nota):"]
@@ -303,8 +322,14 @@ class Assistant:
         except Exception as e:  # answer without the notes, rather than not at all
             log.warning("could not read the notes: %s", e)
             memories = []
+        data = house_file()
         prompt = build_prompt(
-            payload, datetime.now(self.tz), memories, await self.media(payload), entity_notes()
+            payload,
+            datetime.now(self.tz),
+            memories,
+            await self.media(payload),
+            entity_notes(data),
+            room(payload, data),
         )
         texts, before = [], []
         async with self.slots, asyncio.timeout(TIMEOUT_S):

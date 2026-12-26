@@ -268,13 +268,13 @@ entities:
       - lámpara del estudio
     area: studio
   media_player.echo_aeocz_f367e0:
-    note: The house's main music speaker. Play music here when the person names no room or player.
+    note: The house's main music speaker. Play music here when the person names no room or player and doesn't speak from the kitchen.
     device_name: Living room Echo
     own_name_alias: true
     aliases: [Echo salón, Echo]
     area: salon
   media_player.echo_dot_5_1707f7:
-    note: Play music here only when the person asks for the kitchen or for this speaker.
+    note: Play music here when the person asks for the kitchen or for this speaker, or speaks from the kitchen and names no other room or player.
     device_name: Kitchen Echo
     own_name_alias: true
     aliases: [Echo cocina, Echo]

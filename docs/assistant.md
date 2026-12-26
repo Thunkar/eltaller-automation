@@ -14,8 +14,10 @@ and back (see "Soniox speech").
 3. Anything else goes to the conversation agent *Claude*, from the
    `webhook_conversation` integration. It POSTs the turn to the `assistant`
    container on `127.0.0.1:8094`. The turn holds the message, the
-   conversation so far, the person's name, and the exposed entities with
-   their states.
+   conversation so far, the person's name, the speaker that heard them, and
+   the exposed entities with their states. Claude gets the speaker's room
+   ("Habla desde: cocina"), from its area in HA. "Pon algo tranquilo" in the
+   kitchen then plays on the kitchen's Echo. A phone has no room.
 4. The container asks Claude, with the Claude subscription. Claude answers
    from the entity list, or acts through HA's MCP server for Assist
    (`/api/mcp/assist`). For films and shows, it uses Seerr (see "Films and
