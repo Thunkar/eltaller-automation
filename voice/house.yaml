@@ -227,15 +227,11 @@ entities:
     area: studio
   fan.bedroom_a_ceiling_fan:
     own_name_alias: true
-    aliases:
-      - ventilador del cuarto de Amelia
-      - ventilador de la habitación de Amelia
+    aliases: [ventilador, ventilador de techo]
     area: bedroom_a
   fan.bedroom_l_ceiling_fan:
     own_name_alias: true
-    aliases:
-      - ventilador del cuarto de Lucas
-      - ventilador de la habitación de Lucas
+    aliases: [ventilador, ventilador de techo]
     area: bedroom_l
   fan.studio_ceiling_fan:
     own_name_alias: true
