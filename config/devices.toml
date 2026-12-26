@@ -47,6 +47,18 @@ ip = "192.168.1.68"
 internet = false
 why = "tuya_local connects to this address"
 
+[echo-livingroom]
+mac = "AC:41:6A:F3:67:E0"
+ip = "192.168.1.7"
+internet = true
+why = "The living room's Echo Dot with clock: HA, Music Assistant and Caddy (echo-livingroom.local) connect to this address"
+
+[echo-kitchen]
+mac = "98:CC:F3:17:07:F7"
+ip = "192.168.1.229"
+internet = true
+why = "The kitchen's Echo Dot: HA, Music Assistant and Caddy (echo-kitchen.local) connect to this address"
+
 [printer]
 mac = "4C:82:A9:E9:1B:73"
 ip = "192.168.1.93"

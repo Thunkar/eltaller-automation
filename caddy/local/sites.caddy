@@ -42,6 +42,13 @@ http://files.local {
 http://portainer.local {
 	reverse_proxy portainer:9000
 }
+# The Echos' settings pages, at the addresses in config/devices.toml.
+http://echo-livingroom.local {
+	reverse_proxy 192.168.1.7:28931
+}
+http://echo-kitchen.local {
+	reverse_proxy 192.168.1.229:28931
+}
 # DSM itself. Its certificate is for another name.
 http://dsm.local {
 	reverse_proxy https://172.30.0.1:5001 {

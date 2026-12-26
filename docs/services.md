@@ -154,6 +154,9 @@ Avahi at `192.168.1.252`, apart from DSM's.
 - Each name has Caddy's IPv4 address only. Linux clients keep only one of
   an IPv4 and an IPv6 answer, so an IPv6 address where nothing listens made
   their connections fail at random.
+- `http://echo-livingroom.local` and `http://echo-kitchen.local` open the
+  Echos' settings pages. Each browser logs in once per address, with the
+  Echo's action button.
 - `http://dsm.local` opens DSM. DSM announces its own name, `vault.local`,
   by itself, and that name doesn't go through Caddy.
 
