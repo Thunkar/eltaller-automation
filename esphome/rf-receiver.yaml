@@ -1,0 +1,108 @@
+# 433 MHz receiver: a bench tool that decodes the ceiling fans' remotes.
+#
+# The studio fan's codes (studio.yaml) came from an earlier version of this,
+# on an ESP32. It isn't a house device: it stays on USB, has no WiFi and no
+# secrets, and only logs.
+#
+# Hardware: ESP32-C3 with a 433 MHz OOK receiver module.
+#   module VCC   3V3
+#   module GND   GND
+#   module DATA  GPIO3
+# On these SuperMini boards, avoid GPIO4 (also RST) and GPIO2 (tied to the
+# supply through a voltage divider).
+# The C3's pins take only 3.3 V. If the module needs 5 V, put a divider on
+# DATA (10 kΩ in series, 20 kΩ to GND).
+#
+# Flash it and read the log, from the repo's root:
+#   uvx --python 3.13 esphome@2026.11.2 run esphome/rf-receiver.yaml | tee rf.log
+#
+# Test the receiver first with codes we know: change the studio fan's speed
+# in HA, and its 0xD666.. code must show up. Speed 1 is 0xD66603.
+#
+# Then hold each remote button for about a second. A press logs one line:
+#   [remote] 0xD66602  24 bits  short 330 us  long 990 us  gap 10230 us
+# In the transmitter that is code 0xD66602, pulse_length 330 (short), zero
+# and one [1, 3] and [3, 1] (long / short), sync [1, 31] (gap / short). The
+# gap is only good to about 1 ms. Ignore a negative gap: those frames waited in
+# the buffer, so their arrival times are wrong.
+#
+# It logs a code only when two frames in a row carry it: remotes repeat their
+# frame while the button is down, and noise doesn't repeat. The [remote.raw]
+# lines are every pulse received, noise included. They are for a weak
+# receiver, whose noise breaks most frames: the code can still be worked out
+# from many damaged repeats in rf.log.
+
+esphome:
+  name: rf-receiver
+  friendly_name: RF receiver
+
+esp32:
+  variant: esp32c3
+
+logger:
+  hardware_uart: USB_SERIAL_JTAG
+
+remote_receiver:
+  pin:
+    number: GPIO3
+    mode:
+      input: true
+      pullup: true
+  dump: raw
+  # Short pulses can be about 200 us: a filter near that merges bits.
+  filter: 80us
+  tolerance: 50%
+  # Shorter than the gap between frames, so each frame arrives on its own.
+  idle: 4ms
+  # Noise can fill the gaps and join frames: keep room for about ten.
+  receive_symbols: 512
+  # Drop the shortest noise. A 24-bit frame has 25 symbols.
+  filter_symbols: 10
+  on_raw:
+    then:
+      - lambda: |-
+          static uint64_t last_code = 0;
+          static size_t last_bits = 0;
+          static uint32_t last_us = 0;
+          static uint32_t repeats = 0;
+          const uint32_t now = micros();
+
+          // A frame is one mark and one space per bit, then the mark that
+          // starts the gap, then the idle time.
+          if (x.size() < 18 || x[0] < 0) return;
+          const size_t bits = (x.size() - 1) / 2;
+          if (bits > 64) return;
+          int32_t total = 0;
+          for (size_t i = 0; i < bits * 2; i++) total += std::abs(x[i]);
+          const int32_t period = total / (int32_t) bits;
+
+          // Every bit lasts the same: a long mark is a 1, a long space a 0.
+          uint64_t code = 0;
+          int32_t shorts = 0, longs = 0;
+          for (size_t i = 0; i < bits; i++) {
+            const int32_t mark = std::abs(x[2 * i]);
+            const int32_t space = std::abs(x[2 * i + 1]);
+            const int32_t lo = std::min(mark, space), hi = std::max(mark, space);
+            if (std::abs(mark + space - period) > period * 3 / 10 || hi * 10 < lo * 13) return;
+            code = (code << 1) | (mark > space ? 1 : 0);
+            shorts += lo;
+            longs += hi;
+          }
+
+          const uint32_t since = now - last_us;
+          last_us = now;
+          if (code != last_code || bits != last_bits || since > 300000) {
+            last_code = code;
+            last_bits = bits;
+            repeats = 1;
+            return;
+          }
+          if (++repeats != 2) return;
+
+          std::string hex;
+          for (int i = (int) (bits + 3) / 4 - 1; i >= 0; i--)
+            hex += "0123456789ABCDEF"[(code >> (4 * i)) & 15];
+          const int32_t mark = x.size() > bits * 2 + 1 ? x[bits * 2] : 0;
+          ESP_LOGI("remote", "0x%s  %d bits  short %d us  long %d us  gap %d us", hex.c_str(), (int) bits,
+                   (int) (shorts / (int32_t) bits), (int) (longs / (int32_t) bits),
+                   (int) ((int32_t) since - total - mark));

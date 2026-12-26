@@ -546,11 +546,85 @@ views:
           left: 38.2%
           top: 16.1%
           width: 14.8%
+      - type: state-icon
+        entity: light.bedroom_a_ceiling_light
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 69.3%
+          top: 83.3%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: fan.bedroom_a_ceiling_fan
+        tap_action:
+          action: more-info
+        hold_action:
+          action: more-info
+        style:
+          left: 77.5%
+          top: 83.3%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: light.bedroom_l_ceiling_light
+        tap_action:
+          action: toggle
+        hold_action:
+          action: more-info
+        style:
+          left: 22.3%
+          top: 83.3%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
+      - type: state-icon
+        entity: fan.bedroom_l_ceiling_fan
+        tap_action:
+          action: more-info
+        hold_action:
+          action: more-info
+        style:
+          left: 30.5%
+          top: 83.3%
+          --mdc-icon-size: 36px
+          --state-icon-color: var(--disabled-text-color)
     - type: custom:expander-card
-      title: Blinds
+      title: Lights and blinds
       storage-id: lights-first-floor
       expanded: false
       cards:
+      - type: heading
+        heading: Lights
+        heading_style: subtitle
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+        - type: tile
+          entity: light.bedroom_a_ceiling_light
+          name: Bedroom A light
+          tap_action:
+            action: toggle
+        - type: tile
+          entity: fan.bedroom_a_ceiling_fan
+          name: Bedroom A fan
+          tap_action:
+            action: more-info
+        - type: tile
+          entity: light.bedroom_l_ceiling_light
+          name: Bedroom L light
+          tap_action:
+            action: toggle
+        - type: tile
+          entity: fan.bedroom_l_ceiling_fan
+          name: Bedroom L fan
+          tap_action:
+            action: more-info
+      - type: heading
+        heading: Blinds
+        heading_style: subtitle
       - type: grid
         columns: 1
         square: false

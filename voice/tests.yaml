@@ -99,6 +99,8 @@ tests:
   # Fans
   - {say: "enciende el ventilador del estudio", expect: turn_on_device, entity: fan.studio_ceiling_fan}
   - {say: "apaga el ventilador de techo", expect: turn_off_device, entity: fan.studio_ceiling_fan}
+  - {say: "enciende el ventilador del cuarto de Lucas", expect: turn_on_device, entity: fan.bedroom_l_ceiling_fan}
+  - {say: "apaga el ventilador del cuarto de Amelia", expect: turn_off_device, entity: fan.bedroom_a_ceiling_fan}
   # Timers. HA sets the Echo's timers: Voice Incubator hands it the sentence
   # without the "Alexa" in front (voice/incubator-patch.py).
   - {say: "pon un temporizador de 7 minutos", expect: start_timer}

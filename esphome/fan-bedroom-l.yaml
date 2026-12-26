@@ -1,0 +1,13 @@
+# Bedroom L (Lucas' room) ceiling fan and light, driven as its 433 MHz
+# remote. common/ceiling-fan.yaml has the hardware and the protocol.
+substitutions:
+  name: fan-bedroom-l
+  friendly_name: Bedroom L
+  api_key: !secret api_key_fan_bedroom_l
+  fan_bits: "24"
+  fan_address: "0x3CEE"
+  fan_sync: "38"
+
+packages:
+  base: !include common/base.yaml
+  fan: !include common/ceiling-fan.yaml

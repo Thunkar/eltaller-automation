@@ -225,10 +225,36 @@ entities:
     own_name_alias: true
     aliases: [persiana 1 del estudio, persiana 1]
     area: studio
+  fan.bedroom_a_ceiling_fan:
+    own_name_alias: true
+    aliases:
+      - ventilador del cuarto de Amelia
+      - ventilador de la habitación de Amelia
+    area: bedroom_a
+  fan.bedroom_l_ceiling_fan:
+    own_name_alias: true
+    aliases:
+      - ventilador del cuarto de Lucas
+      - ventilador de la habitación de Lucas
+    area: bedroom_l
   fan.studio_ceiling_fan:
     own_name_alias: true
     aliases: [ventilador del estudio, ventilador de techo]
     area: studio
+  light.bedroom_a_ceiling_light:
+    own_name_alias: true
+    aliases:
+      - luz del cuarto de Amelia
+      - luz de la habitación de Amelia
+      - lámpara del cuarto de Amelia
+    area: bedroom_a
+  light.bedroom_l_ceiling_light:
+    own_name_alias: true
+    aliases:
+      - luz del cuarto de Lucas
+      - luz de la habitación de Lucas
+      - lámpara del cuarto de Lucas
+    area: bedroom_l
   light.living_room_ambient_light:
     own_name_alias: true
     aliases: [luz ambiente, luz ambiental]

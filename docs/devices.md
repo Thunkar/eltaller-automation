@@ -108,6 +108,28 @@ toggle, fan off and speeds 1-6. The file header lists the codes.
     nothing, and Claude turned the light on or off through it by mistake.
     Claude uses the light itself.
 
+## Bedroom ceiling fans (ESPHome `fan-bedroom-l`, `fan-bedroom-a`) 🔧
+
+The same make and model as the studio's, from other years. An ESP32-C3
+SuperMini with a 433 MHz transmitter goes inside each fan's housing and acts
+as its remote. `esphome/common/ceiling-fan.yaml` has the hardware, the two
+protocols the remotes use, and the sending code.
+
+- `esphome/rf-receiver.yaml` is the bench tool that decodes a remote: a
+  second ESP32-C3 with a 433 MHz receiver, read over USB. Both bedroom
+  remotes were decoded with it on 2026-12-26.
+- 🔧 Bedroom L (Lucas's room): MAC 50787D9112C8, 24-bit protocol, address
+  0x3CEE. Added to HA on 2026-12-26 as `light.bedroom_l_ceiling_light` and
+  `fan.bedroom_l_ceiling_fan`. The fan responds to it. Not yet fitted in the
+  housing.
+- 🔧 Bedroom A (Amelia's room): MAC 50787D9112E8, 32-bit protocol, address
+  0x020C0. Added to HA on 2026-12-26 as `light.bedroom_a_ceiling_light` and
+  `fan.bedroom_a_ceiling_fan`. Not yet tested on the fan.
+- As in the studio, the remote is one-way: HA shows the state it last
+  commanded.
+- To do: replace each wall switch with a Sonoff Matter relay with L Out
+  empty, as in the studio, so the fan always has power.
+
 ## Living room speaker: Home Assistant Voice PE (ESPHome `voice-livingroom`) ✅
 
 `esphome/voice-livingroom.yaml`. A Home Assistant Voice Preview Edition
