@@ -59,6 +59,12 @@ ip = "192.168.1.229"
 internet = true
 why = "The kitchen's Echo Dot: HA, Music Assistant and Caddy (echo-kitchen.local) connect to this address"
 
+[echo-mainbedroom]
+mac = "44:D5:CC:04:99:1F"
+ip = "192.168.1.118"
+internet = true
+why = "The main bedroom's Echo Dot: HA, Music Assistant and Caddy (echo-mainbedroom.local) connect to this address"
+
 [printer]
 mac = "4C:82:A9:E9:1B:73"
 ip = "192.168.1.93"

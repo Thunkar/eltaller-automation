@@ -154,9 +154,9 @@ Avahi at `192.168.1.252`, apart from DSM's.
 - Each name has Caddy's IPv4 address only. Linux clients keep only one of
   an IPv4 and an IPv6 answer, so an IPv6 address where nothing listens made
   their connections fail at random.
-- `http://echo-livingroom.local` and `http://echo-kitchen.local` open the
-  Echos' settings pages. Each browser logs in once per address, with the
-  Echo's action button.
+- `http://echo-livingroom.local`, `http://echo-kitchen.local` and
+  `http://echo-mainbedroom.local` open the Echos' settings pages. Each
+  browser logs in once per address, with the Echo's action button.
 - `http://dsm.local` opens DSM. DSM announces its own name, `vault.local`,
   by itself, and that name doesn't go through Caddy.
 
@@ -352,22 +352,23 @@ a media player.
 
 - Runs as the NAS user, with host networking. Players fetch the music from
   its stream server on port 8097.
-- **Players:** the two Echos are Sendspin players at `192.168.1.7:28928`
-  (living room) and `192.168.1.229:28928` (kitchen), which are set under
-  the Sendspin provider's manual IP addresses. Music Assistant must be
-  paired with an Echo before it can play there. Pair it with the Echo's
-  token: in HA, the diagnostic entity *Sendspin pairing token* of the Echo,
+- **Players:** the three Echos are Sendspin players at `192.168.1.7:28928`
+  (living room), `192.168.1.229:28928` (kitchen) and `192.168.1.118:28928`
+  (main bedroom), which are set under the Sendspin provider's manual IP
+  addresses. Music Assistant must be paired with an Echo before it can
+  play there. Pair it with the Echo's token: in HA, the diagnostic entity *Sendspin pairing token* of the Echo,
   which is disabled by default. Leave the Echo's setting *Music
   Assistant without pairing* off: with it on, anything on the network can
   play on the Echo.
 - **Echo player settings:** *Volume Control* and *Mute Control* follow
-  the Sendspin player, on both Echos. Without that, HA's Echo player has
+  the Sendspin player, on every Echo. Without that, HA's Echo player has
   no volume, and "sube el volumen" goes to the TV. *Don't stop the music*
-  is on for both queues, so similar songs follow a request.
-- **Names:** the Echos are *Living room Echo* and *Kitchen Echo* in Music
-  Assistant and HA. Their HA players have the aliases *Echo salón* and
-  *Echo cocina*, and both have *Echo*. Voice Incubator pairs *Echo* with
-  "del salón" or "de la cocina".
+  is on for the three queues, so similar songs follow a request.
+- **Names:** the Echos are *Living room Echo*, *Kitchen Echo* and *Main
+  bedroom Echo* in Music Assistant and HA. Their HA players have the
+  aliases *Echo salón*, *Echo cocina* and *Echo dormitorio*, and all have
+  *Echo*. Voice Incubator pairs *Echo* with "del salón", "de la cocina" or
+  "del dormitorio".
 - **PC:** the web player of Firefox on the PC is exposed to HA as
   `media_player.pc`, with the alias *ordenador*. Its HA device is renamed
   *PC*, and the entity has no name of its own: with one, HA puts the
@@ -383,9 +384,10 @@ a media player.
   AirPlay, Chromecast or DLNA. HA's `media_player.smart_tv_pro` is Music
   Assistant's dashboard cast to the TV, not a player, and is disabled.
   The Voice PE is disabled in Music Assistant: its speaker is too poor for
-  music. Besides the PC, three Music Assistant players are exposed to
+  music. Besides the PC, four Music Assistant players are exposed to
   Assist: the living room Echo's, `media_player.echo_aeocz_f367e0`, the
-  kitchen Echo's, `media_player.echo_dot_5_1707f7`, and the TV's,
+  kitchen Echo's, `media_player.echo_dot_5_1707f7`, the main bedroom
+  Echo's, `media_player.echo_dot_4_04991f`, and the TV's,
   `media_player.smart_tv_pro_2`. The TV's is named *Living room TV
   music*, with the alias *música de la tele*, apart from the TV itself
   (`media_player.living_room_tv`, *Tele*). It has no area, so "pon

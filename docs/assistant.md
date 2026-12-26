@@ -230,7 +230,7 @@ The containers were removed on 2026-12-21.
 ## Speaking to Assist
 
 - In the studio, say "Okay Nabu" to the Voice PE (docs/devices.md). In the
-  living room and the kitchen, say "Alexa" to the Echo Dot.
+  living room, the kitchen and the main bedroom, say "Alexa" to the Echo Dot.
 - In the HA app, open Assist from the top bar and tap the microphone.
 - On Android, set HA as the digital assistant app: *Settings → Apps →
   Default apps → Digital assistant app → Home Assistant*. A long press on
@@ -357,8 +357,8 @@ Soniox entry is *Soniox (European Union)*.
   where. The script `script.move_music` (`packages/assistant.yaml`) lets it
   move the music with Music Assistant's `transfer_queue`.
 - **Music in the app:** "pon …" and "algo parecido" play without Claude,
-  on the room's Echo in the salón and the kitchen, and on the living room
-  Echo from the studio (each area's *music player*). The app searches Music Assistant, scores the results against
+  on the room's Echo in the salón, the kitchen and the main bedroom, and on
+  the living room Echo from the studio (each area's *music player*). The app searches Music Assistant, scores the results against
   what was heard, and plays the closest, or says it found nothing. Device
   words in the sentence ("modo", "tele", "ventilador", "aspiradora",
   "coche"…) are excluded from the play commands, so "pon el modo cine"

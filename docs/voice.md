@@ -31,10 +31,11 @@ The UIs keep what the file doesn't hold: Voice Incubator's satellites, wake
 words and Piper voices, the HA pipeline, and Music Assistant's other player
 settings.
 
-The house has two Echo Dots (5th generation), with the same voice settings:
-the living room's has a clock, and the kitchen's doesn't. "The Echo" below
-means each of them. Both run hassmic on rooted Fire OS, without Amazon's
-cloud. When both hear "Alexa", they agree on the one that answers.
+The house has three Echo Dots, with the same voice settings: the living
+room's (5th generation, with a clock), the kitchen's (5th generation) and the
+main bedroom's (4th generation). "The Echo" below means each of them. They
+run hassmic on rooted Fire OS, without Amazon's cloud. When several hear
+"Alexa", they agree on the one that answers.
 
 The clock Echo runs our own build of hassmic, from pull request 417 of
 echo-dot-assist. A build with `STUBS=1`, which is how the project's CI
