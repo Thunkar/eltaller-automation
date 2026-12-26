@@ -7,6 +7,8 @@
 #   fan_address   the remote's address
 #   fan_sync      the gap between frames, in pulses
 #   fan_pulse     optional: the length of a pulse in us (256)
+#   fan_power_cut C++: true when the board starts after a power cut (the board
+#                 file sets it)
 #   fan_repeats   optional: how many times to send each code, before anyone
 #                 changes "Command repeats" in HA (4)
 #
@@ -28,19 +30,41 @@
 # queue waits "Command delay" between codes, and sends each one "Command
 # repeats" times. The 24-bit fans miss many codes, so they need the repeats.
 #
-# The remote is one-way, so the device can't read the fan's real state. After
-# a reboot it assumes the light and fan are off, and sends nothing.
+# The remote is one-way, so the device can't read the fan's real state. It
+# keeps the last state it commanded, and never sends a code when it starts:
+#   - after a restart (an update, or 15 minutes without HA) it restores that
+#     state, because the fan kept its own;
+#   - after a power cut the fan starts with its light on and its blades
+#     stopped, and so does the device. They must share the same supply.
 substitutions:
   fan_repeats: "4"
   fan_pulse: "256"
 
+esphome:
+  on_boot:
+    priority: -100 # after everything has restored its state
+    then:
+      - lambda: |-
+          if (${fan_power_cut}) {
+            id(light_is_on) = true;
+            if (id(ceiling_fan).state) id(ceiling_fan).turn_off().perform();
+          }
+          if (id(light_is_on)) id(ceiling_light).turn_on().perform();
+          else id(ceiling_light).turn_off().perform();
+          id(started) = true;
+
 globals:
+  # Nothing is sent before this: restoring a state is not a command.
+  - id: started
+    type: bool
+    initial_value: "false"
   # Buttons to press: 0 off, 1 light, 2-7 speed 1-6.
   - id: rf_queue
     type: std::vector<uint8_t>
   - id: light_is_on
     type: bool
-    initial_value: "false"
+    restore_value: true
+    initial_value: "true" # nothing saved: as after a power cut
   # The 32-bit protocol's press counter.
   - id: press_counter
     type: uint8_t
@@ -81,11 +105,13 @@ script:
     parameters:
       button: int
     then:
-      - lambda: id(rf_queue).push_back(button);
+      - lambda: if (id(started)) id(rf_queue).push_back(button);
       - if:
           condition:
-            not:
-              script.is_running: rf_sender
+            and:
+              - lambda: return !id(rf_queue).empty();
+              - not:
+                  script.is_running: rf_sender
           then:
             - script.execute: rf_sender
 
@@ -134,7 +160,7 @@ output:
     write_action:
       - if:
           condition:
-            lambda: return state != id(light_is_on);
+            lambda: return id(started) && state != id(light_is_on);
           then:
             - lambda: id(light_is_on) = state;
             - script.execute:
@@ -146,14 +172,14 @@ light:
     id: ceiling_light
     name: Ceiling light
     output: light_output
-    restore_mode: ALWAYS_OFF
+    restore_mode: ALWAYS_OFF # on_boot restores it, from light_is_on
 
 fan:
   - platform: template
     id: ceiling_fan
     name: Ceiling fan
     speed_count: 6
-    restore_mode: ALWAYS_OFF
+    restore_mode: RESTORE_DEFAULT_OFF
     on_turn_off:
       - script.execute:
           id: press

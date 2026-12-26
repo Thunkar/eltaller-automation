@@ -95,7 +95,8 @@ the protocols and the sending code.
 - HA finds it by name (`fan-studio.local`), so it needs no fixed address.
 
 - The remote is one-way, so HA shows the state it last commanded, not the
-  fan's real state.
+  fan's real state. The board restores that state when it restarts. After a
+  power cut it assumes the light on and the blades stopped, as the fan does.
 - ✅ Studio wall switch (`switch.studio_wall_switch`): a Sonoff MINIR4M,
   Matter node 4 at 192.168.1.78, paired 2026-12-07, in switch A's box. Each
   flip toggles the light through `packages/studio.yaml`. It never cuts the

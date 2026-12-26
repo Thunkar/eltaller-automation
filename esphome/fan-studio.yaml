@@ -10,6 +10,7 @@ substitutions:
   fan_address: "0xD666"
   fan_pulse: "330"
   fan_sync: "31"
+  fan_power_cut: ESP.getResetInfoPtr()->reason == REASON_DEFAULT_RST
 
 packages:
   base: !include common/base.yaml

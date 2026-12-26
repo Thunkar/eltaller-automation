@@ -4,6 +4,13 @@
 # On these boards avoid GPIO4 (also RST) and GPIO2 (tied to the supply through
 # a voltage divider). GPIO8 and GPIO9 must not be low at power-up, or the
 # board does not start.
+substitutions:
+  fan_power_cut: esp_reset_reason() == ESP_RST_POWERON
+
+esphome:
+  includes:
+    - <esp_system.h>
+
 esp32:
   variant: esp32c3
 
