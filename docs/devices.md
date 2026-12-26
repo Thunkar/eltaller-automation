@@ -206,8 +206,8 @@ they keep working.
   RemoveFabric command, so HA's fabric is the only one. Never delete the
   device in HA instead: that removes HA's fabric, the last one.
 - The phone must be on the home WiFi. The relay only supports 2.4 GHz.
-- The Amazon Echos at 192.168.1.5 and .7 are Matter controllers with their
-  own fabrics. Don't pair the relays with Alexa: that adds a cloud path.
+- An Amazon Echo with its own firmware is a Matter controller with its own
+  fabric. Don't pair the relays with Alexa: that adds a cloud path.
 
 ## Blinds: Sonoff MINI-RBS (Matter) ✅
 

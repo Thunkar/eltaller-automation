@@ -48,6 +48,7 @@ tests:
   - {say: "pon música de Estopa en el ordenador", expect: play_music_device, entity: media_player.pc}
   - {say: "pon Estopa en el PC", expect: play_music_device, entity: media_player.pc}
   - {say: "pon Estopa en el Echo del salón", expect: play_music_place}
+  - {say: "pon Estopa en la cocina", expect: play_music_place}
   - {say: "pausa", expect: pause_music_here}
   - {say: "pausa la música del ordenador", expect: pause_music_device, entity: media_player.pc}
   - {say: "para la música", expect: stop_music_here}
@@ -67,7 +68,8 @@ tests:
   - {say: "¿qué está sonando?", expect: whats_playing_here}
   - {say: "pon algo parecido", expect: play_similar_here}
   - {say: "mueve la música al ordenador", expect: move_music_device, entity: media_player.pc}
-  - {say: "pasa el podcast al Echo del salón", expect: move_music_device, entity: media_player.echo_dot_5_1707f7}
+  - {say: "pasa el podcast al Echo del salón", expect: move_music_device, entity: media_player.echo_aeocz_f367e0}
+  - {say: "pasa la música al Echo de la cocina", expect: move_music_device, entity: media_player.echo_dot_5_1707f7}
   - {say: "lleva esto al PC", expect: move_music_device, entity: media_player.pc}
   - {say: "pasa la música al salón", expect: move_music_place}
   - {say: "pasa la canción", expect: claude}

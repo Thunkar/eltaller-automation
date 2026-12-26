@@ -31,6 +31,15 @@ The UIs keep what the file doesn't hold: Voice Incubator's satellites, wake
 words and Piper voices, the HA pipeline, and Music Assistant's other player
 settings.
 
+The house has two Echo Dots (5th generation), with the same voice settings:
+the living room's has a clock, and the kitchen's doesn't. "The Echo" below
+means each of them. Both run hassmic on rooted Fire OS, without Amazon's
+cloud. When both hear "Alexa", they agree on the one that answers.
+
+The clock Echo runs our own build of hassmic, from pull request 417 of
+echo-dot-assist. A build with `STUBS=1`, which is how the project's CI
+builds, leaves the clock blank. Keep *online updates* off on that Echo.
+
 The Echo's *Finished speaking detection*, a select on its device in HA, is
 *relaxed* since 2026-12-22: HA ends a turn after 1.25 s of silence. HA's
 speech detector often misses high voices, and counts what it misses as

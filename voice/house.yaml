@@ -267,12 +267,18 @@ entities:
       - luz del techo del estudio
       - lámpara del estudio
     area: studio
-  media_player.echo_dot_5_1707f7:
+  media_player.echo_aeocz_f367e0:
     note: The house's main music speaker. Play music here when the person names no room or player.
     device_name: Living room Echo
     own_name_alias: true
     aliases: [Echo salón, Echo]
     area: salon
+  media_player.echo_dot_5_1707f7:
+    note: Play music here only when the person asks for the kitchen or for this speaker.
+    device_name: Kitchen Echo
+    own_name_alias: true
+    aliases: [Echo cocina, Echo]
+    area: cocina
   media_player.living_room_tv:
     device_name: Living room TV
     own_name_alias: true
@@ -402,18 +408,30 @@ entities:
     own_name_alias: true
     aliases: [humedad del estudio]
     area: studio
+  switch.echo_aeocz_f367e0_bluetooth_pairing:
+    device_name: Living room Echo
+    own_name_alias: true
+    area: salon
+  switch.echo_aeocz_f367e0_do_not_disturb:
+    device_name: Living room Echo
+    own_name_alias: true
+    area: salon
+  switch.echo_aeocz_f367e0_mute:
+    device_name: Living room Echo
+    own_name_alias: true
+    area: salon
   switch.echo_dot_5_1707f7_bluetooth_pairing:
-    device_name: Living room Echo
+    device_name: Kitchen Echo
     own_name_alias: true
-    area: salon
+    area: cocina
   switch.echo_dot_5_1707f7_do_not_disturb:
-    device_name: Living room Echo
+    device_name: Kitchen Echo
     own_name_alias: true
-    area: salon
+    area: cocina
   switch.echo_dot_5_1707f7_mute:
-    device_name: Living room Echo
+    device_name: Kitchen Echo
     own_name_alias: true
-    area: salon
+    area: cocina
   switch.model_3_auto_seat_climate_left:
     device_name: Model 3
     own_name_alias: true
@@ -528,11 +546,13 @@ voice_incubator:
     tdt_model: own
   areas:
     studio:
-      music_player: media_player.echo_dot_5_1707f7
+      music_player: media_player.echo_aeocz_f367e0
       climate: climate.thermostat_studio
     salon:
-      music_player: media_player.echo_dot_5_1707f7
+      music_player: media_player.echo_aeocz_f367e0
       climate: climate.thermostat_living_room
+    cocina:
+      music_player: media_player.echo_dot_5_1707f7
     attic:
       climate: climate.thermostat_attic
     bedroom_a:

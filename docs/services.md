@@ -352,20 +352,22 @@ a media player.
 
 - Runs as the NAS user, with host networking. Players fetch the music from
   its stream server on port 8097.
-- **Players:** the Echo Dot 5 is a Sendspin player at
-  `192.168.1.229:28928`, which is set under the Sendspin provider's manual
-  IP addresses. Music Assistant must be paired with it before it can play
-  there. Pair it with the Echo's token: in HA, the diagnostic entity
-  *Sendspin pairing token* of the Echo. Leave the Echo's setting *Music
+- **Players:** the two Echos are Sendspin players at `192.168.1.7:28928`
+  (living room) and `192.168.1.229:28928` (kitchen), which are set under
+  the Sendspin provider's manual IP addresses. Music Assistant must be
+  paired with an Echo before it can play there. Pair it with the Echo's
+  token: in HA, the diagnostic entity *Sendspin pairing token* of the Echo,
+  which is disabled by default. Leave the Echo's setting *Music
   Assistant without pairing* off: with it on, anything on the network can
   play on the Echo.
 - **Echo player settings:** *Volume Control* and *Mute Control* follow
-  the Sendspin player. Without that, HA's Echo player has no volume, and
-  "sube el volumen" goes to the TV. *Don't stop the music* is on for its
-  queue, so similar songs follow a request.
-- **Names:** the Echo is *Living room Echo* in Music Assistant and HA. Its
-  HA player has the aliases *Echo salón* and *Echo*. Voice Incubator pairs
-  *Echo* with "del salón".
+  the Sendspin player, on both Echos. Without that, HA's Echo player has
+  no volume, and "sube el volumen" goes to the TV. *Don't stop the music*
+  is on for both queues, so similar songs follow a request.
+- **Names:** the Echos are *Living room Echo* and *Kitchen Echo* in Music
+  Assistant and HA. Their HA players have the aliases *Echo salón* and
+  *Echo cocina*, and both have *Echo*. Voice Incubator pairs *Echo* with
+  "del salón" or "de la cocina".
 - **PC:** the web player of Firefox on the PC is exposed to HA as
   `media_player.pc`, with the alias *ordenador*. Its HA device is renamed
   *PC*, and the entity has no name of its own: with one, HA puts the
@@ -381,13 +383,14 @@ a media player.
   AirPlay, Chromecast or DLNA. HA's `media_player.smart_tv_pro` is Music
   Assistant's dashboard cast to the TV, not a player, and is disabled.
   The Voice PE is disabled in Music Assistant: its speaker is too poor for
-  music. Besides the PC, two Music Assistant players are exposed to
-  Assist: the Echo's, `media_player.echo_dot_5_1707f7`, and the TV's,
+  music. Besides the PC, three Music Assistant players are exposed to
+  Assist: the living room Echo's, `media_player.echo_aeocz_f367e0`, the
+  kitchen Echo's, `media_player.echo_dot_5_1707f7`, and the TV's,
   `media_player.smart_tv_pro_2`. The TV's is named *Living room TV
   music*, with the alias *música de la tele*, apart from the TV itself
   (`media_player.living_room_tv`, *Tele*). It has no area, so "pon
-  música en el salón" plays only on the Echo. Claude plays on the TV
-  only when asked.
+  música en el salón" plays only on the living room Echo. Claude plays on
+  the TV only when asked.
 - **Voice:** Voice Incubator's commands play music without Claude: "pon
   Bomba Estéreo", "pon el disco Mapas en el salón", "pausa", "siguiente",
   "pon el volumen al 25" (`docs/assistant.md`). Claude handles the rest
