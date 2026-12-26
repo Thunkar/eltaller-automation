@@ -9,6 +9,8 @@
 #   fan_bits      the remote's protocol, 24 or 32 (below)
 #   fan_address   the remote's address
 #   fan_sync      the gap between frames, in pulses of 256 us
+#   fan_repeats   optional: how many times to send each code, before anyone
+#                 changes "Command repeats" in HA (4)
 #
 # The remotes were decoded with rf-receiver.yaml on 2026-12-26. Same make and
 # model, but the protocol depends on the fan's year:
@@ -25,10 +27,14 @@
 #        checked on one remote only (020C0)
 #
 # Codes go through a queue: the fan misses codes sent back to back, so the
-# queue waits "Command delay" between codes, and sends each one 4 times.
+# queue waits "Command delay" between codes, and sends each one "Command
+# repeats" times. The older fans miss many codes, so they need the repeats.
 #
 # The remote is one-way, so the device can't read the fan's real state. After
 # a reboot it assumes the light and fan are off, and sends nothing.
+substitutions:
+  fan_repeats: "4"
+
 esp32:
   variant: esp32c3
 
@@ -61,6 +67,18 @@ number:
     max_value: 1000
     step: 50
     unit_of_measurement: ms
+    mode: box
+  - platform: template
+    id: code_repeats
+    name: Command repeats
+    icon: mdi:repeat
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: ${fan_repeats}
+    min_value: 1
+    max_value: 10
+    step: 1
     mode: box
 
 script:
@@ -111,7 +129,7 @@ script:
                   one: [3, 1]
                   inverted: false
                 repeat:
-                  times: 4
+                  times: !lambda return id(code_repeats).state;
                   wait_time: 0us
             - delay: !lambda return id(queue_delay).state;
 

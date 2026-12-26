@@ -1,5 +1,8 @@
 # Bedroom A (Amelia's room) ceiling fan and light, driven as its 433 MHz
 # remote. common/ceiling-fan.yaml has the hardware and the protocol.
+#
+# This fan receives well. With 4 repeats, one press of the light sometimes
+# turned it on and off again, so it starts with 1.
 substitutions:
   name: fan-bedroom-a
   friendly_name: Bedroom A
@@ -7,6 +10,7 @@ substitutions:
   fan_bits: "32"
   fan_address: "0x020C0"
   fan_sync: "34"
+  fan_repeats: "1"
 
 packages:
   base: !include common/base.yaml
