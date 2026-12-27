@@ -93,6 +93,17 @@ jobs:
       - run: docker run --rm assistant python -c 'import app'
       - run: docker run --rm -v "$PWD/assistant/test_house.py:/app/test_house.py:ro" assistant python test_house.py
 
+  agent:
+    name: Build the agent
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The classic builder, as on the NAS.
+      - run: DOCKER_BUILDKIT=0 docker build -t agent agent
+      - run: docker run --rm -v "$PWD/agent/test_agent.py:/app/test_agent.py:ro" agent /app/.venv/bin/python test_agent.py
+
   deployer:
     name: Build the deployer
     runs-on: ubuntu-26.04

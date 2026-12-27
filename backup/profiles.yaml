@@ -72,6 +72,8 @@ default:
       - /source/docker/files
       # The deployer's checkout, and its copy of secrets that are in 1Password.
       - /source/docker/deployer
+      # Packages that the agent's scripts download again.
+      - /source/docker/agent/.cache
     exclude-caches: true
     extended-status: true
     schedule: "*-*-* 03:00"

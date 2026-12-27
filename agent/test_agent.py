@@ -1,0 +1,296 @@
+"""Tests of the core, with no network: a stand-in for Claude and for Telegram.
+
+docker run --rm -v "$PWD/agent/test_agent.py:/app/test_agent.py:ro" agent /app/.venv/bin/python test_agent.py
+"""
+
+import asyncio
+import os
+import tempfile
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+os.environ["WORKSPACE"] = tempfile.mkdtemp()
+import agent as a  # noqa: E402
+
+TZ = ZoneInfo("Europe/Madrid")
+W = a.WORKSPACE
+
+
+class FakeTelegram(a.Telegram):
+    def __init__(self):
+        super().__init__("token", 7, -5)
+        self.sent, self.updates, self.to = [], [], []
+
+    async def call(self, method, **data):
+        if method == "sendMessage":
+            self.sent.append(data["text"])
+            self.to.append(data["chat_id"])
+        if method == "getUpdates":
+            if not self.updates:
+                await asyncio.sleep(3600)
+            return [self.updates.pop(0)]
+
+
+def fresh():
+    """An agent with an empty workspace, whose Claude repeats its prompt."""
+    for p in sorted(W.rglob("*"), reverse=True):
+        p.rmdir() if p.is_dir() else p.unlink()
+    agent = a.Agent(FakeTelegram(), TZ)
+    agent.prompts = []
+
+    async def claude(prompt, model="sonnet", session=None):
+        agent.prompts.append((prompt, model, session))
+        if isinstance(agent.answer, Exception):
+            raise agent.answer
+        return agent.answer, "session-1"
+
+    agent.answer, agent.claude = "answer", claude
+    return agent
+
+
+def job(name, toml, check=None, instructions=None):
+    path = W / "jobs" / name
+    path.mkdir(parents=True, exist_ok=True)
+    (path / "job.toml").write_text(toml)
+    if check:
+        (path / "check").write_text(f"#!/bin/sh\n{check}\n")
+        (path / "check").chmod(0o755)
+    if instructions:
+        (path / "instructions.md").write_text(instructions)
+    return path
+
+
+async def due(agent, path):
+    """Run the job as if its last run was a day ago."""
+    agent.state.setdefault("jobs", {}).setdefault(path.name, {})["last"] = (agent.now() - timedelta(days=1)).isoformat()
+    await agent.look(path)
+
+
+def private(text):
+    return a.Message("private", "Ana", text)
+
+
+def group(text, voice=None):
+    return a.Message("group", "Leo", text, voice)
+
+
+async def chat(agent, *messages):
+    task = asyncio.create_task(agent.chat())
+    for message in messages:
+        await agent.receive(message)
+    await asyncio.sleep(0.05)
+    task.cancel()
+
+
+async def test_schedule():
+    at = lambda *t: datetime(2026, 12, *t, tzinfo=TZ)  # noqa: E731
+    daily = a.Job("j", W, schedule="0 9 * * *")
+    assert not daily.due(at(27, 9, 0), at(28, 8, 59))
+    assert daily.due(at(27, 9, 0), at(28, 9, 0))
+    assert daily.due(at(20, 9, 0), at(28, 12, 0))  # missed runs: once
+    once = a.Job("j", W, at=at(28, 9, 0))
+    assert not once.due(None, at(28, 8, 59)) and once.due(None, at(28, 9, 1))
+    assert not once.due(at(28, 9, 1), at(29, 9, 0))
+
+
+async def test_new_job_waits_for_its_schedule():
+    agent = fresh()
+    path = job("j", 'schedule = "* * * * *"', check="echo hi")
+    await agent.look(path)
+    assert agent.telegram.sent == [] and "last" in agent.state["jobs"]["j"]
+
+
+async def test_check_without_instructions():
+    agent = fresh()
+    await due(agent, job("price", 'schedule = "0 * * * *"', check="echo it costs 10"))
+    assert agent.telegram.sent == ["[price] it costs 10"] and agent.prompts == []
+    await due(agent, job("price", 'schedule = "0 * * * *"', check="true"))
+    assert len(agent.telegram.sent) == 1
+
+
+async def test_check_wakes_claude_only_with_news():
+    agent = fresh()
+    path = job("ci", 'schedule = "0 * * * *"\nmodel = "opus"', check="true", instructions="Repair it")
+    await due(agent, path)
+    assert agent.prompts == []
+    job("ci", 'schedule = "0 * * * *"\nmodel = "opus"', check="echo red")
+    await due(agent, path)
+    prompt, model, session = agent.prompts[0]
+    assert "red" in prompt and "Repair it" in prompt and model == "opus" and session is None
+    agent.answer = "NOTHING"
+    await due(agent, path)
+    assert agent.telegram.sent == ["[ci] answer"]
+
+
+async def test_failing_check_is_told_once():
+    agent = fresh()
+    path = job("j", 'schedule = "0 * * * *"', check="echo bad >&2; exit 3")
+    await due(agent, path)
+    await due(agent, path)
+    assert len(agent.prompts) == 1 and "bad" in agent.prompts[0][0]
+    job("j", 'schedule = "0 * * * *"', check="true")
+    await due(agent, path)
+    job("j", 'schedule = "0 * * * *"', check="exit 1")
+    await due(agent, path)
+    assert len(agent.prompts) == 2
+
+
+async def test_check_has_no_tokens():
+    agent = fresh()
+    os.environ |= {"CLAUDE_CODE_OAUTH_TOKEN": "x1", "TELEGRAM_BOT_TOKEN": "x2", "SONIOX_API_KEY": "TOKEN"}
+    await due(agent, job("j", 'schedule = "0 * * * *"', check="env | grep -c TOKEN || true"))
+    assert agent.telegram.sent == ["[j] 0"]
+
+
+async def test_check_that_hangs():
+    agent, a.CHECK_TIMEOUT_S = fresh(), 0.2
+    code, _ = await agent.check(job("j", 'schedule = "0 * * * *"', check="sleep 60 & sleep 60"))
+    a.CHECK_TIMEOUT_S = 300
+    assert code == 124
+
+
+async def test_broken_job_is_told_once():
+    agent = fresh()
+    path = job("j", 'schedule = "nope"', check="true")
+    await agent.look(path)
+    await agent.look(path)
+    assert len(agent.telegram.sent) == 1 and "can't run" in agent.telegram.sent[0]
+    for toml in ("schedule = '0 0 30 2 *'", "not toml", "color = 'red'", "at = 2026-01-01T09:00:00\nmodel = 'gpt'", "at = 2026-01-01T09:00:00\nchat = 'x'"):
+        await agent.look(job("j", toml, check="true"))
+    assert len(agent.telegram.sent) == 6
+
+
+async def test_jobs_wait_when_the_subscription_is_nearly_used():
+    agent = fresh()
+    path = job("j", 'schedule = "0 * * * *"', instructions="x")
+    agent.state["limit"] = {"used": 0.9, "resets": agent.now().timestamp() + 60}
+    await due(agent, path)
+    assert agent.prompts == []
+    agent.state["limit"]["resets"] = agent.now().timestamp() - 1
+    await agent.look(path)
+    assert len(agent.prompts) == 1
+
+
+async def test_chat_continues_and_knows_what_jobs_told():
+    agent = fresh()
+    await agent.tell("price", "it costs 10")
+    session = W / ".state/claude/projects/x/session-1.jsonl"
+    session.parent.mkdir(parents=True)
+    session.touch()
+    await chat(agent, private("buy?"), private("and now?"))
+    assert "[price] it costs 10" in agent.prompts[0][0] and agent.prompts[0][2] is None
+    assert agent.prompts[1][0] == "and now?" and agent.prompts[1][2] == "session-1"
+    # Another process continues the same conversation.
+    again = a.Agent(FakeTelegram(), TZ)
+    assert again.state["sessions"] == {"private": "session-1"}
+    await agent.receive(private("/new"))
+    assert agent.state["sessions"] == {}
+
+
+async def test_chat_failure_keeps_the_news():
+    agent = fresh()
+    await agent.tell("price", "it costs 10")
+    agent.answer = RuntimeError("limit reached")
+    await chat(agent, private("hi"))
+    assert "limit reached" in agent.telegram.sent[-1] and len(agent.state["told"]["private"]) == 1
+
+
+async def test_stop():
+    agent = fresh()
+
+    async def slow(*_, **__):
+        await asyncio.sleep(60)
+
+    agent.claude = slow
+    task = asyncio.create_task(agent.chat())
+    await agent.receive(private("hi"))
+    await asyncio.sleep(0.05)
+    await agent.receive(group("/stop@the_bot"))
+    await asyncio.sleep(0.05)
+    assert agent.telegram.sent == ["Stopped.", "That failed: stopped"] and not task.done()
+    task.cancel()
+
+
+async def test_only_its_two_chats():
+    telegram, got = FakeTelegram(), []
+
+    async def receive(message):
+        got.append((message.chat, message.sender, message.text, message.voice))
+
+    def update(chat, **message):
+        return {"update_id": 1, "message": {"from": {"id": 8, "first_name": "Leo"}, "chat": {"id": chat}, **message}}
+
+    telegram.updates = [
+        update(8, text="stranger"), update(-6, text="another group"), {"update_id": 1},
+        update(7, text="hi"), update(-5, text="hello"),
+        update(-5, voice={"file_id": "v"}), update(7, audio={"file_id": "a"}, caption="what is this?"),
+        update(-5, photo=[]), update(-5, new_chat_members=[]),
+    ]
+    task = asyncio.create_task(telegram.listen(receive))
+    await asyncio.sleep(0.05)
+    assert got == [
+        ("private", "Leo", "hi", None), ("group", "Leo", "hello", None),
+        ("group", "Leo", "", "v"), ("private", "Leo", "what is this?", "a"),
+    ] and telegram.sent == []
+    telegram.updates = [update(7, photo=[]), update(-5, photo=[], caption="look"), update(-5, migrate_to_chat_id=-100)]
+    task.cancel()
+    task = asyncio.create_task(telegram.listen(receive))
+    await asyncio.sleep(0.05)
+    task.cancel()
+    assert telegram.to == [7, -5, 7] and "-100" in telegram.sent[2] and len(got) == 4
+
+
+async def test_group():
+    agent = fresh()
+    await agent.tell("price", "it costs 10")
+    await due(agent, job("ours", 'schedule = "0 * * * *"\nchat = "group"', check="echo news"))
+    await chat(agent, group("hi"), private("hi"))
+    assert "[ours] news" in agent.prompts[0][0] and agent.prompts[0][0].endswith("[group] Leo: hi")
+    assert "[price]" not in agent.prompts[0][0] and "[price]" in agent.prompts[1][0]
+    assert agent.telegram.to == [7, -5, -5, 7] and set(agent.state["sessions"]) == {"group", "private"}
+    agent.answer = "NOTHING"
+    await chat(agent, group("dinner at 9?"))
+    assert len(agent.telegram.sent) == 4
+    # It tells the group about a problem once, not after each message.
+    agent.answer = RuntimeError("limit reached")
+    await chat(agent, group("one"), group("two"), private("three"), private("four"))
+    assert agent.telegram.to[4:] == [-5, 7, 7]
+    agent.answer = "answer"
+    await chat(agent, group("five"))
+    agent.answer = RuntimeError("limit reached")
+    await chat(agent, group("six"))
+    assert agent.telegram.sent[-2:] == ["answer", "That failed: limit reached"]
+
+
+async def test_voice_message():
+    agent, real = fresh(), a.transcribe
+
+    async def download(file_id):
+        return file_id.encode()
+
+    async def transcribe(http, audio):
+        return {b"v": "qué hora es", b"silence": ""}[audio]
+
+    agent.telegram.download, a.transcribe = download, transcribe
+    await chat(agent, group("", "v"), group("and this", "silence"), group("", "broken"))
+    a.transcribe = real
+    assert agent.prompts[0][0] == "[group] Leo: (voice message) qué hora es"
+    assert agent.prompts[1][0] == "[group] Leo: (voice message) (no words)\nand this"
+    assert len(agent.prompts) == 2 and agent.telegram.sent[-1].startswith("That failed")
+
+
+async def test_long_messages():
+    telegram = FakeTelegram()
+    text = "\n".join(f"line {i}" for i in range(2000))
+    await telegram.send(text, "private")
+    assert max(map(len, telegram.sent)) <= 4000 and "\n".join(telegram.sent) == text
+    telegram.sent.clear()
+    await telegram.send("x" * 9000, "private")
+    assert "".join(telegram.sent) == "x" * 9000
+
+
+for name, test in list(globals().items()):
+    if name.startswith("test_"):
+        asyncio.run(asyncio.wait_for(test(), 20))
+        print("ok", name)

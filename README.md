@@ -73,6 +73,8 @@ heat-pump-gate/         the heat pump's gateway: it reaches Midea's cloud only
                         for 5 minutes after the pump starts (docs/devices.md)
 voice/                  the voice settings of HA, Voice Incubator, Soniox and
                         Music Assistant, and the voice tests (docs/voice.md)
+agent/                  the personal agent: Claude in Telegram, with its own jobs
+                        (docs/agent.md)
 deployer/               deploys main to the NAS when it changes
 backup/                 offsite backup: restic profiles, ssh settings, HA report,
                         the export of DSM's settings
@@ -85,6 +87,7 @@ scripts/                deploy, checks, rendering, flashing, terraform,
 docs/devices.md         devices and their local-control plan
 docs/services.md        services: ports, data folders, notes; backup setup and restore
 docs/assistant.md       the house assistant: how it works, setup, the Claude token
+docs/agent.md           the personal agent: how it works, what it can reach, setup
 docs/updates.md         the Updates tab: what is tracked, and how to add to it
 docs/voice.md           voice settings: voice/house.yaml, the sync, tests, adding a device
 site/                   public web folder (GitHub Pages, car.anothercoffeefor.me): Tesla key
