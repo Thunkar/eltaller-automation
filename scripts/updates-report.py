@@ -63,7 +63,8 @@ def main(path):
     config = check_updates.load()
     copied = {e["repo"]: (folder, e) for folder, e in config["vendored"].items()}
     repository = next(iter(json.loads(Path(path).read_text())["repositories"].values()))
-    items, problems, seen = {}, [], set()
+    firmware = {f["repo"]: (key, f) for key, f in config["firmware"].items()}
+    items, devices, problems, seen = {}, {}, [], set()
 
     for manager, files in repository.get("packageFiles", {}).items():
         for file in files:
@@ -72,7 +73,7 @@ def main(path):
                 seen.add(name)
                 where = file["packageFile"]
                 if name in config["own"] or dep.get("depType") == "indirect" or skip == "unspecified-version" \
-                        or dep.get("datasource") == "python-version":
+                        or dep.get("datasource") == "python-version" or dep.get("depType") == "required_version":
                     continue
                 note = config["follows"].get(name)
                 if skip and not (skip == "disabled" and note):
@@ -80,6 +81,10 @@ def main(path):
                     continue
                 problems += [f"{name} ({where}): {w['message']}" for w in dep.get("warnings", [])]
                 installed, latest, update = versions(dep)
+                if name in firmware:
+                    key, entry = firmware[name]
+                    devices[key] = {"latest": latest, "url": link(dep, update), "note": entry["note"]}
+                    continue
                 key = f"{dep['datasource']}:{name}"
                 if key in items:  # the same image in another Dockerfile
                     item = items[key]
@@ -97,7 +102,8 @@ def main(path):
                 elif manager == "docker-compose":
                     title = name.split("/", 1)[1] if name.count("/") > 1 else name
                 items[key] = {
-                    "id": re.sub(r"[^a-z0-9]+", "_", f"{group}_{name}".lower()).strip("_"),
+                    # The last part of the name: caddy, for github.com/caddyserver/caddy/v2.
+                    "id": re.sub(r"[^a-z0-9]+", "_", f"{group}_{re.sub(r'/v[0-9]+$', '', name).rsplit('/', 1)[-1]}".lower()),
                     "name": title, "group": group, "installed": installed, "latest": latest,
                     "url": link(dep, update or {"newDigest": dep.get("currentDigest") or ""}),
                     "note": note, "files": [where],
@@ -107,7 +113,7 @@ def main(path):
     for file, image in check_updates.images():
         if (name := image.split("@")[0].rsplit(":", 1)[0]) not in seen:
             problems.append(f"{name} ({file}): Renovate did not see it")
-    problems += [f"{repo} ({folder}): Renovate did not see it" for repo, (folder, _) in copied.items() if repo not in seen]
+    problems += [f"{repo} ({folder}): Renovate did not see it" for repo, (folder, _) in (copied | firmware).items() if repo not in seen]
 
     ids = [i["id"] for i in items.values()]
     problems += [f"{i}: two components have this id" for i in sorted({i for i in ids if ids.count(i) > 1})]
@@ -115,6 +121,7 @@ def main(path):
         "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "commit": subprocess.run([ROOT / "scripts/deployed-commit.sh"], check=True, capture_output=True, text=True).stdout.strip(),
         "items": sorted(items.values(), key=lambda i: (i["group"], i["name"])),
+        "firmware": devices,
         "problems": sorted(set(problems)),
         "manual": {k: v | {"reviewed": v["reviewed"].isoformat()} for k, v in config["manual"].items()},
         "integrations": config["integrations"],

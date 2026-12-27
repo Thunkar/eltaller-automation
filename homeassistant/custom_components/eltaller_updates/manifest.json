@@ -1,0 +1,9 @@
+{
+  "domain": "eltaller_updates",
+  "name": "El Taller updates",
+  "codeowners": [],
+  "after_dependencies": ["esphome", "matter"],
+  "documentation": "https://github.com/Thunkar/eltaller-automation/blob/main/docs/updates.md",
+  "iot_class": "cloud_polling",
+  "version": "1.0.0"
+}

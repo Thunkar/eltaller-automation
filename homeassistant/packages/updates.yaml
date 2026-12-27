@@ -1,0 +1,43 @@
+# Phone messages about updates (docs/updates.md). The entities come from
+# custom_components/eltaller_updates, and from the integrations that have
+# their own.
+automation:
+  - id: updates_weekly_summary
+    alias: Updates weekly summary
+    description: Every Saturday, the updates that are available.
+    triggers:
+      - trigger: time
+        at: "10:00:00"
+    conditions:
+      - condition: time
+        weekday: [sat]
+      - condition: template
+        value_template: "{{ states.update | selectattr('state', 'eq', 'on') | list | count > 0 }}"
+    actions:
+      - variables:
+          names: >-
+            {{ states.update | selectattr('state', 'eq', 'on') | map(attribute='name') | sort | list }}
+      - action: notify.send_message
+        target:
+          entity_id: notify.pixel_8
+        data:
+          title: "Updates available: {{ names | count }}"
+          message: >-
+            {{ names[:8] | join(', ') }}{{ ' and %d more' % (names | count - 8) if names | count > 8 }}.
+            See the Updates tab.
+
+  - id: updates_problem_alert
+    alias: Updates tracking problem
+    description: Something is not tracked, or a source stopped working. One night of failures is no reason to call.
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.update_tracking_problems
+        above: 0
+        for: "24:00:00"
+    actions:
+      - action: notify.send_message
+        target:
+          entity_id: notify.pixel_8
+        data:
+          title: Updates page incomplete
+          message: "{{ (state_attr('sensor.update_tracking_problems', 'problems') or []) | join('. ') | truncate(300) }}"

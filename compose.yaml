@@ -6,7 +6,7 @@
 # and the secrets in 1Password. `:?` makes a missing value an error, so a path
 # can't silently become /something.
 #
-# Images are pinned by tag AND digest. Dependabot opens a PR for each new
+# Images are pinned by tag AND digest. Renovate opens a PR for each new
 # release; CI validates the config against the new image before it can merge.
 #
 # Every container runs with no-new-privileges and without `privileged`.

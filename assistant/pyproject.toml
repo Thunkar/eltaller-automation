@@ -1,5 +1,5 @@
 # The house assistant's Python dependencies. uv.lock pins every package with
-# its hashes; Dependabot keeps both current. Rebuild the lock after editing:
+# its hashes; Renovate keeps both current. Rebuild the lock after editing:
 #   docker run --rm -u "$(id -u):$(id -g)" --tmpfs /tmp:mode=1777 -e UV_CACHE_DIR=/tmp/uv -v "$PWD/assistant:/w" -w /w \
 #     ghcr.io/astral-sh/uv:<the uv version in the Dockerfile>-python3.14-trixie-slim uv lock
 [project]

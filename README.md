@@ -24,13 +24,15 @@ offsite backup to a Hetzner Storage Box.
    every night, and the house assistant sends the requests HA can't answer
    to Claude, and its speech to Soniox for speech-to-text and the spoken
    replies (`docs/assistant.md`). The Roborock vacuum stays on Roborock's cloud, because its firmware closes
-   the local API without it (`docs/devices.md`).
+   the local API without it (`docs/devices.md`). The Updates tab reads its
+   report from GitHub and Matter's public ledger (`docs/updates.md`).
 2. A cloud account may be used **once, for setup**, never on a recurring basis.
 3. **Before reverse engineering anything, look for an existing integration,
    HACS component or ESPHome recipe.**
 4. **Everything is in git.** No credentials in git: they live in 1Password.
 5. **Secure and updatable.** Images are pinned by version and digest, and
-   Dependabot proposes updates that CI validates.
+   Renovate proposes updates that CI validates. HA's Updates tab shows what is
+   behind (`docs/updates.md`).
 
 ## Layout
 
@@ -75,12 +77,14 @@ backup/                 offsite backup: restic profiles, ssh settings, HA report
                         the export of DSM's settings
 terraform/              Hetzner resources: the backup's Storage Box
 config/                 variables.env, secret references, templates (see Secrets),
-                        devices.toml (fixed addresses and internet blocks)
+                        devices.toml (fixed addresses and internet blocks),
+                        updates.toml (what the Updates tab can't discover)
 scripts/                deploy, checks, rendering, flashing, terraform,
                         client certificates
 docs/devices.md         devices and their local-control plan
 docs/services.md        services: ports, data folders, notes; backup setup and restore
 docs/assistant.md       the house assistant: how it works, setup, the Claude token
+docs/updates.md         the Updates tab: what is tracked, and how to add to it
 docs/voice.md           voice settings: voice/house.yaml, the sync, tests, adding a device
 site/                   public web folder (GitHub Pages, car.anothercoffeefor.me): Tesla key
 ```
@@ -118,6 +122,7 @@ Validate locally:
 
 ```sh
 scripts/check-env.sh                         # config/ against its users
+scripts/check-updates.py                     # everything is tracked for updates
 scripts/check-homeassistant.sh
 scripts/check-esphome.sh                     # config validation, fast
 scripts/check-esphome.sh --compile <device>  # full build, slow
@@ -226,11 +231,15 @@ ESPHome needs no proxy entry: HA serves its dashboard (`docs/services.md`,
 
 ## Updates
 
-- **Every image** in `compose.yaml`: once a release has settled for a few
-  days, Dependabot opens a PR. CI checks the HA and ESPHome configs against
-  new versions of those two. Read the release notes for breaking changes,
-  merge, pull, and run `scripts/deploy.sh`. It recreates only the services
-  whose image changed.
+- **What is behind:** the Updates tab of HA's dashboard. `docs/updates.md`
+  says where each version comes from.
+- **Images and packages:** Renovate opens a PR once a release is 3 days old.
+  Click *Approve workflows* on it, so CI checks it. Read the release notes
+  for breaking changes, merge, pull, and run `scripts/deploy.sh`. It recreates
+  only the services whose image changed.
+- **Copied code** (`custom_components/`, `www/`, `esphome/voice-incubator/`):
+  copy the newer release by hand, then change its version in
+  `config/updates.toml`.
 - **Roll back** with `git revert` and redeploy. HA refuses to start on a
   database from a newer version; if that happens, restore a backup.
 - **DSM**: keep auto-updates on for security fixes.

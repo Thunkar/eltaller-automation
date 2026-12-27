@@ -51,6 +51,9 @@ zeroconf:
 # Gives high voices more time to finish speaking (docs/voice.md).
 eltaller_voice:
 
+# One update entity for each component of the house (docs/updates.md).
+eltaller_updates:
+
 # HTTP server settings (reverse proxy, IP bans) are NOT configured here: HA
 # ignores an `http:` block since 2026.x. They live in http.yaml, which
 # scripts/deploy.sh applies through HA's API.

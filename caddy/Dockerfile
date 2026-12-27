@@ -1,5 +1,5 @@
 # Caddy with its plugins (compose.yaml: caddy). scripts/deploy.sh builds it on
-# the NAS, whose Docker has only the classic builder. Dependabot keeps the
+# the NAS, whose Docker has only the classic builder. Renovate keeps the
 # images and go.mod current.
 FROM golang:1.26-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS build
 WORKDIR /src

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Validate the Home Assistant config with HA's own checker, using the exact
-# image pinned in compose.yaml (so a Dependabot bump is tested against it).
+# image pinned in compose.yaml (so a Renovate bump is tested against it).
 #
 #   scripts/check-homeassistant.sh            config from homeassistant/, dummy secrets
 #                                             (config/secrets.dummy.env)

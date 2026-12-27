@@ -462,7 +462,7 @@ iOS), on one shared account. Its login is in 1Password.
   Redis, which Immich rebuilds.
 - **Updates:** read the release notes first. Update the server, Postgres
   and Valkey images together, as the release's `docker-compose.yml` pins
-  them. Dependabot only proposes the server.
+  them. Renovate only proposes the server.
 
 ### Setting it up
 
@@ -590,7 +590,7 @@ the library. Prowlarr holds the indexers and pushes them to both.
   `http://jackett:9117/api/v2.0/indexers/<site>/results/torznab` with
   Jackett's API key. Jackett uses FlareSolverr (*Jackett → FlareSolverr
   API URL* `http://flaresolverr:8191`, timeout 120000 ms).
-- These sites change domains every few weeks. Dependabot's Jackett update
+- These sites change domains every few weeks. Renovate's Jackett update
   brings the new domains, and Jackett's own updater stays off. Between
   updates, pick a working domain in the indexer's *Site Link* in Jackett.
 - Their titles often lack the year, such as `Primos.DVD.XviD.avi`. Radarr

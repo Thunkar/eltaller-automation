@@ -9,7 +9,7 @@ machineLearning:
   enabled: false
 
 # Immich has no internet access (compose.yaml), so it can't look for new
-# releases. Dependabot does.
+# releases. Renovate does.
 newVersionCheck:
   enabled: false
 

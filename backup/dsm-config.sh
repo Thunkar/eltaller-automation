@@ -19,3 +19,6 @@ chmod 600 "$file"
 
 # Keep the 7 newest exports.
 ls -1t "$dir"/dsm-*.dss | tail -n +8 | while read -r old; do rm -f "$old"; done
+
+# For HA's Updates page. The export above matters more: go on if this fails.
+sh "$(dirname "$0")/dsm-updates.sh" || echo "dsm-updates.sh failed" >&2

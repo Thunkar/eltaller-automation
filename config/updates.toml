@@ -65,9 +65,19 @@ branch = "main"
 commit = "578dcc7338ef21b4cdbd55c4f2f5968a20436f7f"
 also = ["esphome/components/loopback", "esphome/components/voice_incubator"]
 
+# --- Firmware that devices run, from a project's releases --------------------
+# The devices say what they run, so `version` stays v0. HA compares
+# (custom_components/eltaller_updates).
+[firmware.hassmic]
+from = "github-releases"
+repo = "Gamer92000/echo-dot-assist"
+version = "v0"
+note = "The living room and attic Echos run our own builds, of its PRs 417 and 448. Use a release only if it has them"
+
 # --- This repo's own code ----------------------------------------------------
 # Folders where the check looks for copied code, and images from our own repos.
 [own]
+"homeassistant/custom_components/eltaller_updates" = "written here"
 "homeassistant/custom_components/eltaller_voice" = "written here"
 "homeassistant/www/floorplan" = "drawn here"
 "esphome/common" = "written here"
