@@ -220,6 +220,8 @@ studio wall switch. The wall switches stay wired to the relay's S1/S2 input, so
 they keep working.
 
 - Matter is local, so no flashing or vendor app is needed.
+- Their firmware is v1.0. Matter's ledger lists v2.0 without a download, so
+  only Sonoff's app can install it. It is skipped in HA (2026-12-27).
 - Pair each relay with the HA app on the phone, which has the Bluetooth the
   NAS lacks: *Settings → Devices & services → Add device → Add Matter
   device*, then scan the code on the relay or its box. The phone sends the

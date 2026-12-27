@@ -10,7 +10,7 @@ so a new one needs no change there. Nothing installs an update by itself.
 |---|---|
 | Images, Dockerfiles, Python and Go packages, Terraform, GitHub Actions | Renovate finds them by itself |
 | Code copied from other projects | Renovate, from `[vendored]` in `config/updates.toml` |
-| Tesla, Meross, Frigate, Shelly | their own integrations' `update` entities |
+| Tesla, Frigate, Shelly | their own integrations' `update` entities |
 | ESPHome boards | the version they were built with, against the ESPHome image in `compose.yaml` |
 | Echos | their hassmic version, against echo-dot-assist's releases |
 | Matter devices | their firmware, against Matter's public ledger (DCL) |

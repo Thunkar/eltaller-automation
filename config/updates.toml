@@ -93,6 +93,12 @@ note = "The living room and attic Echos run our own builds, of its PRs 417 and 4
 # --- Nothing publishes a version that we can read ----------------------------
 # The page asks for a look when `reviewed` is more than `days` ago. After the
 # look, set `reviewed` to that day.
+[manual.attic-thermostat]
+name = "Attic thermostat (Meross MTS215B)"
+how = "Leave it. It has no internet, and an update can close the local control"
+reviewed = 2026-12-27
+days = 365
+
 [manual.camera]
 name = "Garage camera (IMOU)"
 how = "Leave it. It has no internet, and an update can break camera-cloud (docs/devices.md)"
@@ -158,7 +164,7 @@ days = 365
 # without a rule shows as untracked.
 [integrations]
 # HA already has update entities for its devices.
-entity = ["frigate", "meross_lan", "shelly", "tesla_fleet"]
+entity = ["frigate", "shelly", "tesla_fleet"]
 # Boards built here: compared with the ESPHome image. Echos: with hassmic.
 esphome = ["esphome"]
 # Compared with the versions the makers publish in Matter's public ledger.
@@ -166,7 +172,7 @@ matter = ["matter"]
 # No device, or a device that another rule covers.
 software = [
   "analytics", "backup", "bluetooth", "google", "ingress", "local_calendar",
-  "local_todo", "marketplace", "mcp_server", "met", "mobile_app", "mqtt",
+  "local_todo", "marketplace", "mcp_server", "meross_lan", "met", "mobile_app", "mqtt",
   "music_assistant", "radio_browser", "soniox", "sun", "switch_as_x",
   "voice_incubator", "webhook_conversation", "wyoming",
 ]
