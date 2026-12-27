@@ -632,7 +632,7 @@ services:
   # FileBrowser Quantum: a web file manager for archive/documents
   # (docs/services.md, "Files"). The login is the files item in 1Password.
   files:
-    image: gtstef/filebrowser:2.1.0-stable-slim@sha256:1396300152b59316f30edb468115acd3b8eaa3fc442dee1b5d8194b7be9b2fae
+    image: gtstef/filebrowser:2.1.1-stable-slim@sha256:94aa03ec9780cb33f9c3cbfcb4ff1bf307909e8aa77b7cb9945d6c30b8e1b852
     container_name: files
     # Only Caddy reaches it, through the network files. It has no port on the
     # NAS and no way to the internet, the LAN or the NAS.
