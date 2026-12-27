@@ -8,10 +8,16 @@
 #   GPIO16  relay 1: COM/NO across the gate board's START and COM
 #   GPIO17  relay 2: unused
 #   GPIO23  board LED: status
-#   GPIO32  PC817 module output: low while FCC (the closed limit) is open
-#   GPIO33  PC817 module output: low while FCA (the open limit) is open
-# Each PC817 input sits across its limit input and COM, through 22 kOhm, so
-# it barely loads the board's input. docs/devices.md has the wiring.
+#   GPIO32  terminal 7, the closed limit, through 22 kOhm
+#   GPIO33  terminal 8, the open limit, through 22 kOhm
+# The limit inputs are logic level: a limit switch holds its terminal at 0 V
+# until the gate reaches that end, then the board pulls it up to 3.4 V
+# (measured 2026-12-27). Terminal 6 is the limits' common, at 0 V. The ESP
+# shares the gate board's 0V through its power wires, so it reads the
+# terminals directly. Its inputs draw almost nothing, so the board still
+# sees its limits. An optocoupler would need too much current from them.
+# START's common is terminal 2, between START and PED. docs/devices.md has
+# the wiring.
 #
 # The gate has no "moving" signal. A cover command presses START, waits for
 # the target end, and presses again (3 at most) if the gate stopped short. A
@@ -52,9 +58,7 @@ binary_sensor:
     pin:
       number: GPIO32
       mode:
-        input: true
-        pullup: true
-      inverted: true # the PC817 pulls the pin low at the end
+        input: true # no pull-up: the gate board drives the terminal
     filters:
       - delayed_on_off: 100ms
     on_state:
@@ -68,8 +72,6 @@ binary_sensor:
       number: GPIO33
       mode:
         input: true
-        pullup: true
-      inverted: true
     filters:
       - delayed_on_off: 100ms
     on_state:

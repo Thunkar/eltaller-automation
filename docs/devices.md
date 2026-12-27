@@ -670,6 +670,46 @@ The file header explains how the cover drives the step-by-step input.
 - The opener has no photocell yet. Its force limit reverses the door on an
   obstacle. Add a photocell before any automation closes the door.
 
+## Front gate (ESPHome `front-gate`) ✅
+
+The sliding gate at the front: a Nice motor with an aftermarket
+Italian-style board. The board has no maker's name. Its upper terminal
+strip, from the top: START, an unlabelled common, PED, STOP (bridged to the
+next terminal), then the limits and the photocell. The lower block has 24V,
+0V and LAMP. It also has a RADIO card (the YKF06 remote is paired), PROG
+RADIO, OPEN and CLOSE buttons, an 8-way DIP and POWER/SLOW trimmers.
+
+An LC Technology ESP32 relay board (`esphome/front-gate.yaml`, the same model
+as the garage door's) drives it:
+
+| Gate board | ESP relay board |
+|---|---|
+| START (terminal 1) | relay 1 NO (GPIO16) |
+| Terminal 2, between START and PED | relay 1 COM |
+| 24V, lower block | power VCC |
+| 0V, lower block | power GND |
+| Terminal 7, closed limit | GPIO32 |
+| Terminal 8, open limit | GPIO33 |
+
+- The limit inputs are logic level. A limit switch holds its terminal at
+  0 V until the gate reaches that end. Then the board pulls the terminal up
+  to 3.4 V (measured 2026-12-27). Terminal 6 is the limits' common, at 0 V.
+- The ESP reads terminals 7 and 8 directly, with no pull-up. It shares the
+  gate's 0V through its power wires. An optocoupler can't work here: it
+  needs more current than the board's pull-up gives, and it would hide the
+  limit from the board. A 1-47 kOhm resistor in series protects each pin
+  from spikes.
+- Board MAC `c8:8a:7b:8d:64:c8`, at 192.168.1.246 by DHCP. WiFi signal
+  -73 dBm. Flashed over serial and added to HA on 2026-12-27.
+- Tested on 2026-12-27: a START press opens the gate, and a press on an open
+  gate closes it. The cover's close took 22 s from the open limit to the
+  closed limit.
+- The gate has no "moving" signal, so the cover never shows opening or
+  closing. A cover command presses START, waits up to 60 s for the target
+  end, and presses again (3 times at most) if the gate stopped short. A
+  close never retries from the open end.
+- The cover isn't exposed to Assist.
+
 ## Heat pump: Kosner Aquaris MD 12 Integra ✅🔧
 
 A Midea M-Thermal heat pump with a **KJRH-120F** wired controller (model code
