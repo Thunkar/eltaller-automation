@@ -66,12 +66,13 @@ commit = "578dcc7338ef21b4cdbd55c4f2f5968a20436f7f"
 also = ["esphome/components/loopback", "esphome/components/voice_incubator"]
 
 # --- Firmware that devices run, from a project's releases --------------------
-# The devices say what they run, so `version` stays v0.0.0.0. HA compares
+# The devices say what they run, so `version` stays at this low
+# one (Renovate ignores a jump of more than 500 major versions). HA compares
 # (custom_components/eltaller_updates).
 [firmware.hassmic]
 from = "github-releases"
 repo = "Gamer92000/echo-dot-assist"
-version = "v0.0.0.0"
+version = "v2026.0.0.0"
 note = "The living room and attic Echos run our own builds, of its PRs 417 and 448. Use a release only if it has them"
 
 # --- This repo's own code ----------------------------------------------------
