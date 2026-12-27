@@ -819,6 +819,43 @@ services:
       timeout: 30s
       start_period: 10s
 
+  # Deploys main when it changes and its checks passed (README.md, "Deploying").
+  # It controls Docker, so it is as powerful as root on the NAS. It listens on
+  # nothing. Built on the NAS from deployer/.
+  deployer:
+    build: ./deployer
+    container_name: deployer
+    restart: unless-stopped
+    read_only: true
+    # The user that deploys over ssh, with the same access.
+    user: "${NAS_UID:?}:${NAS_GID:?}"
+    group_add:
+      - "${NAS_DOCKER_GID:?}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
+    environment:
+      TZ: ${TZ:?}
+      HOME: ${NAS_DOCKER_DIR:?}/deployer
+      TMPDIR: ${NAS_DOCKER_DIR:?}/deployer/tmp
+      NAS_STACK_DIR: ${NAS_STACK_DIR:?}
+      NAS_DOCKER_GID: ${NAS_DOCKER_GID:?}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:?}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # The NAS's own client. Another version of Compose could recreate every
+      # container.
+      - /var/packages/ContainerManager/target/usr/bin/docker:/usr/local/bin/docker:ro
+      - /var/packages/ContainerManager/target/usr/bin/docker-compose:/usr/local/lib/docker/cli-plugins/docker-compose:ro
+      # The same paths as on the NAS: Docker and Compose resolve them there.
+      - ${NAS_DOCKER_DIR:?}/deployer:${NAS_DOCKER_DIR:?}/deployer
+      - ${NAS_DOCKER_DIR:?}/voice-sync:${NAS_DOCKER_DIR:?}/voice-sync
+      - ${NAS_STACK_DIR:?}:${NAS_STACK_DIR:?}:ro
+
   # The house's DNS and DHCP server (docs/services.md, "DNS and DHCP").
   # Built on the NAS from dnsmasq/.
   dnsmasq:

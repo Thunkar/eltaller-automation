@@ -15,7 +15,7 @@ so a new one needs no change there. Nothing installs an update by itself.
 | Echos | their hassmic version, against echo-dot-assist's releases |
 | Matter devices | their firmware, against Matter's public ledger (DCL) |
 | DSM and its packages | `backup/dsm-updates.sh`, which DSM's nightly task runs as root |
-| This repo | the commit that `scripts/deploy.sh` deployed, against `main` |
+| This repo | the commit that the NAS runs, against `main` |
 | Devices that publish no version | a review by hand, with a date (`[manual]`) |
 
 `.github/workflows/updates.yaml` runs Renovate every day and after each push
@@ -47,7 +47,7 @@ thing is tracked.
 
 ## Do an update
 
-- **An image or a package:** merge Renovate's PR, pull, and deploy. GitHub
+- **An image or a package:** merge Renovate's PR. The NAS then deploys it. GitHub
   runs CI on the PR after you click *Approve workflows*. Before that, the
   PR's green check is only Renovate's, for the release's age.
   Renovate opens at most 8 at a time, and linuxserver's on Mondays. A release

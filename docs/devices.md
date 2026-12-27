@@ -393,8 +393,8 @@ Add a plug:
    login in the app.
 4. Pick the plug. HA searches the LAN for its IP address for up to 20 s.
    Accept the device type that `tuya_local` suggests.
-5. Add it to `config/devices.toml`, with `internet = false`. Run
-   `scripts/deploy.sh` to fix its address, and
+5. Add it to `config/devices.toml`, with `internet = false`. Merge
+   the change to fix its address, and run
    `scripts/router-sync.sh --apply` to block its internet access.
 
 ## Thermostats: Pressman WiFi (Tuya → ESPHome) ✅🔧

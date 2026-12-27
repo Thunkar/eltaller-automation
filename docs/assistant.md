@@ -275,7 +275,7 @@ To replace the token:
 
 1. Run `claude setup-token` on any machine with Claude Code.
 2. Paste the new token into the `api-token` field of the `claude` item.
-3. Run `scripts/deploy.sh`.
+3. Run `scripts/push-secrets.sh --deploy`.
 
 When the token stops working, every reply says that the assistant could not
 answer. `docker logs assistant` shows the error.
@@ -430,7 +430,7 @@ To change the key or the region:
    entry keeps its entities and options.
 3. For another region, change the usage URL in
    `homeassistant/packages/soniox.yaml`.
-4. Run `scripts/deploy.sh`.
+4. Run `scripts/push-secrets.sh`, and merge the change.
 
 ### The soniox integration
 
@@ -484,7 +484,7 @@ changes.
 12. In 1Password, create an item `seerr` in the `eltaller` vault. Add
     Seerr's API key (*Settings → General → API Key*) as field `api-key`.
     Add a random string of letters and digits as field `ha-webhook-id`.
-    Then run `scripts/deploy.sh`.
+    Then run `scripts/push-secrets.sh --deploy`.
 13. In Seerr, go to *Settings → Notifications → Webhook*. Turn it on, and
     set the webhook URL to
     `http://192.168.1.181:8123/api/webhook/<ha-webhook-id>`. Keep the

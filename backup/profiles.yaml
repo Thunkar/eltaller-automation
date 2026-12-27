@@ -70,6 +70,8 @@ default:
       # FileBrowser's database and cache. Its settings are in git, its login
       # in 1Password, and the files in archive/documents.
       - /source/docker/files
+      # The deployer's checkout, and its copy of secrets that are in 1Password.
+      - /source/docker/deployer
     exclude-caches: true
     extended-status: true
     schedule: "*-*-* 03:00"

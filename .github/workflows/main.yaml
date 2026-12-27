@@ -2,8 +2,8 @@ name: Validate
 
 # Validates every push and PR (incl. Renovate's version bumps) against the
 # images pinned in compose.yaml. Uses the dummy secrets in
-# config/secrets.dummy.env, never 1Password; deploying is done from a local
-# machine with scripts/deploy.sh.
+# config/secrets.dummy.env, never 1Password. The NAS deploys a commit of main
+# once this workflow passes (deployer/).
 on:
   push:
     branches: [main]
@@ -92,6 +92,17 @@ jobs:
       - run: DOCKER_BUILDKIT=0 docker build -t assistant assistant
       - run: docker run --rm assistant python -c 'import app'
       - run: docker run --rm -v "$PWD/assistant/test_house.py:/app/test_house.py:ro" assistant python test_house.py
+
+  deployer:
+    name: Build the deployer
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The classic builder, as on the NAS.
+      - run: DOCKER_BUILDKIT=0 docker build -t deployer deployer
+      - run: docker run --rm --entrypoint bash deployer -n /deployer.sh
 
   terraform:
     name: Validate Terraform
