@@ -4,6 +4,8 @@
 #   scripts/check-caddy.sh          render it from config/
 #   scripts/check-caddy.sh <dir>    an already-staged caddy dir (deploy)
 #
+# CADDY_IMAGE=<image> uses that image, already built from caddy/ (CI keeps it).
+#
 # Needs docker.
 set -euo pipefail
 source "$(dirname "$0")/lib/env.sh"
@@ -21,7 +23,7 @@ fi
 
 echo "==> Caddy config"
 # The classic builder, as on the NAS.
-image="$(DOCKER_BUILDKIT=0 docker build -q caddy 2>/dev/null)"
+image="${CADDY_IMAGE:-$(DOCKER_BUILDKIT=0 docker build -q caddy 2>/dev/null)}"
 # As this user, who owns the rendered file.
 docker run --rm --network none --user "$(id -u):$(id -g)" --entrypoint caddy --tmpfs /data:mode=1777 \
   -v "$dir:/etc/caddy:ro" -e CADDY_ZONE -e CADDY_SUBDOMAIN -e CADDY_EXTRA_NAMES \

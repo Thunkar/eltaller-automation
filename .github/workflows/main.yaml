@@ -79,7 +79,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: scripts/check-caddy.sh
+      # Compiling Caddy takes 2 minutes. Keep the image until its sources change.
+      - id: image
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/caddy.tar
+          key: caddy-${{ hashFiles('caddy/Dockerfile', 'caddy/go.mod', 'caddy/go.sum', 'caddy/main.go') }}
+      - if: steps.image.outputs.cache-hit == 'true'
+        run: docker load -i ~/caddy.tar
+      # The classic builder, as on the NAS.
+      - if: steps.image.outputs.cache-hit != 'true'
+        run: DOCKER_BUILDKIT=0 docker build -t caddy-check caddy && docker save -o ~/caddy.tar caddy-check
+      - run: CADDY_IMAGE=caddy-check scripts/check-caddy.sh
 
   assistant:
     name: Build the assistant
