@@ -2,7 +2,8 @@
 # Runs ON the NAS, as root, inside a throwaway container started by
 # scripts/deploy.sh. Applies a staged tree to the stack dir.
 #
-#   remote-apply.sh <staged tree> <stack dir>      env: FORCE=0|1, OWNER=<uid>
+#   remote-apply.sh <staged tree> <stack dir>      env: FORCE=0|1, OWNER=<uid>,
+#                                                COMMIT=<what the tree is>
 #
 # <stack>/.deployed is an exact copy of what was last deployed. Comparing it
 # with the live files shows what was edited on the NAS (UI edits), and which
@@ -90,6 +91,8 @@ for f in "${NAS_OWNED[@]}"; do
 done
 rm -rf "$DEPLOYED"
 cp -a "$NEW" "$DEPLOYED"
+# HA's Updates page compares this with main (docs/updates.md).
+echo "${COMMIT:?}" >"$STACK/homeassistant/.deployed-commit"
 
 # Explicit modes (the NAS's shared-folder ACLs can make copies world-readable).
 # Config is readable by the NAS user (pull-from-nas.sh needs it), secrets are

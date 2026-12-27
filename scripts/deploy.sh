@@ -99,8 +99,10 @@ frigate_before="$(nas "$DOCKER inspect -f '{{.Id}}' frigate 2>/dev/null || true"
 dnsmasq_before="$(nas "$DOCKER inspect -f '{{.Id}}' dnsmasq 2>/dev/null || true")"
 caddy_before="$(nas "$DOCKER inspect -f '{{.Id}}' caddy 2>/dev/null || true")"
 incubator_before="$(nas "$DOCKER inspect -f '{{.Id}}' voice-incubator 2>/dev/null || true")"
+commit="$(scripts/deployed-commit.sh)"
+if [[ $dirty == 1 ]]; then commit+="+local"; fi
 out="$(tar -C "$stage" -cz . | nas "$DOCKER run --rm -i --network none \
-  -v $STACK_DIR:/stack -e FORCE=$force -e OWNER=$owner \
+  -v $STACK_DIR:/stack -e FORCE=$force -e OWNER=$owner -e COMMIT=$commit \
   --entrypoint bash $esphome_image -c \
   'mkdir /in && tar --no-same-owner -xz -C /in && bash /in/remote-apply.sh /in/tree /stack'")" || {
   echo "$out"
@@ -185,10 +187,6 @@ log "waiting for Home Assistant"
 sleep 5
 wait_for_ha
 log "Home Assistant is up: http://$NAS_HOST:8123"
-# The Updates page compares this with main (docs/updates.md).
-deployed="$(scripts/deployed-commit.sh)"
-if [[ $dirty == 1 ]]; then deployed+="+local"; fi
-nas "$DOCKER exec -i homeassistant sh -c 'cat > /config/.deployed-commit'" <<<"$deployed"
 
 # --- 6. HTTP settings (homeassistant/http.yaml) ------------------------------
 # HA keeps these in .storage; apply them through its API. A changed config

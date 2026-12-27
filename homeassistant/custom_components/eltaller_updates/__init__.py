@@ -11,7 +11,6 @@ The versions come from:
 It only reports. Nothing here installs an update.
 """
 
-from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 import json
@@ -82,6 +81,7 @@ class UpdatesCoordinator(DataUpdateCoordinator[dict[str, Component]]):
         self.complete = True
         sources = {
             "Report": self._from_report,
+            "Deployed commit": self._from_deploy,
             "ESPHome": self._from_esphome,
             "Matter": self._from_matter,
             "DSM": self._from_dsm,
@@ -105,7 +105,7 @@ class UpdatesCoordinator(DataUpdateCoordinator[dict[str, Component]]):
         return await self.hass.async_add_executor_job(Path(self.hass.config.path(name)).read_text)
 
     async def _from_report(self) -> dict[str, Component]:
-        """Everything pinned in git, the manual reviews, and the stack itself."""
+        """Everything pinned in git, and the manual reviews."""
         self.report = report = await self._get(REPORT)
         if dt_util.utcnow() - dt_util.parse_datetime(report["generated"], raise_on_error=True) > STALE:
             self.problems.append(f"Report: made on {report['generated'][:10]}. See {REPO}/actions/workflows/updates.yaml")
@@ -115,11 +115,6 @@ class UpdatesCoordinator(DataUpdateCoordinator[dict[str, Component]]):
             i["id"]: Component(i["name"], i["group"], i["installed"], i["latest"], i["url"], i["note"], i["files"])
             for i in report["items"]
         }
-        deployed = (await self._read(".deployed-commit")).strip()
-        found["stack"] = Component(
-            "This repo, on the NAS", "stack", deployed, report["commit"],
-            f"{REPO}/compare/{deployed.removesuffix('+local')}...main", "Run scripts/deploy.sh",
-        )
         for key, item in report["manual"].items():
             due = date.fromisoformat(item["reviewed"]) + timedelta(days=item["days"])
             reviewed = f"reviewed {item['reviewed']}"
@@ -128,6 +123,16 @@ class UpdatesCoordinator(DataUpdateCoordinator[dict[str, Component]]):
                 item["name"], "manual", reviewed, f"review due {due}" if late else reviewed, None, item["how"],
             )
         return found
+
+    async def _from_deploy(self) -> dict[str, Component]:
+        """This repo: what the NAS runs against main."""
+        deployed = (await self._read(".deployed-commit")).strip()
+        return {
+            "stack": Component(
+                "This repo, on the NAS", "stack", deployed, self.report["commit"],
+                f"{REPO}/compare/{deployed.removesuffix('+local')}...main", "Run scripts/deploy.sh",
+            )
+        }
 
     def _devices(self, domain: str) -> list[dr.DeviceEntry]:
         registry = dr.async_get(self.hass)
@@ -161,22 +166,23 @@ class UpdatesCoordinator(DataUpdateCoordinator[dict[str, Component]]):
 
     async def _from_matter(self) -> dict[str, Component]:
         """The firmware of each Matter model against Matter's ledger."""
-        models: Counter = Counter()
+        models: dict[tuple, list[str]] = {}
         for device in self._devices("matter"):
+            name = device.name_by_user or device.name
             if (node := get_node_from_device_entry(self.hass, device)) and (info := node.device_info):
-                models[
-                    (info.vendorID, info.productID, info.softwareVersion),
-                    (f"{info.vendorName} {info.productName}", info.softwareVersionString),
-                ] += 1
+                # HA's device page shows the label too, before the name.
+                model = f"{info.vendorName} {info.productLabel or info.productName}"
+                key = (info.vendorID, info.productID, info.softwareVersion, model, info.softwareVersionString)
+                models.setdefault(key, []).append(name)
             else:
-                self.problems.append(f"{device.name_by_user or device.name}: the Matter server does not know it")
+                self.problems.append(f"{name}: the Matter server does not know it")
         found = {}
-        for ((vendor, product, number), (name, version)), count in models.items():
+        for (vendor, product, number, model, version), names in models.items():
             latest, latest_number = await self._ledger_version(vendor, product)
             found[f"matter_{vendor}_{product}_{number}"] = Component(
-                f"{name} ({count} device{'s' if count > 1 else ''})", "device", version,
+                f"{model} ({len(names)} device{'s' if len(names) > 1 else ''})", "device", version,
                 latest if latest_number > number else version if latest_number else None,
-                None, "docs/services.md, Matter server" if latest_number else "The maker publishes no versions in Matter's ledger",
+                None, ", ".join(sorted(names)),
             )
         return found
 

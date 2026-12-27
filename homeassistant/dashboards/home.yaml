@@ -2382,3 +2382,172 @@ views:
         {% endfor %}'
       grid_options:
         columns: 12
+- title: Updates
+  path: updates
+  icon: mdi:package-up
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Available
+      icon: mdi:package-up
+    - type: markdown
+      grid_options:
+        columns: 12
+      content: '{% set groups = [(''service'', ''Services''), (''copied'', ''Copied code''), (''device'',
+        ''Devices''), (''nas'', ''NAS''), (''build'', ''Build tools and packages''), ('''', ''Their own
+        integrations'')] %}
+
+        {% set ns = namespace(any=false) %}
+
+        {% for group, title in groups %}
+
+        {% set items = states.update | selectattr(''state'', ''eq'', ''on'') | selectattr(''attributes.group'',
+        ''defined'') | selectattr(''attributes.group'', ''eq'', group) | sort(attribute=''name'') | list
+        if group else states.update | selectattr(''state'', ''eq'', ''on'') | rejectattr(''attributes.group'',
+        ''defined'') | sort(attribute=''name'') | list %}
+
+        {% if items %}{% set ns.any = true %}
+
+        **{{ title }}**
+
+
+        | | Installed | Latest |
+
+        |:--|:--|:--|
+
+        {% for u in items -%}
+
+        | {% if u.attributes.release_url %}[{{ u.name }}]({{ u.attributes.release_url }}){% else %}{{
+        u.name }}{% endif %} | {{ u.attributes.installed_version }} | {{ u.attributes.latest_version }}
+        |
+
+        {% endfor %}
+
+        {% endif %}
+
+        {% endfor %}
+
+        {% if not ns.any %}Everything is up to date.{% endif %}'
+    - type: button
+      name: Skip a version
+      icon: mdi:debug-step-over
+      tap_action:
+        action: navigate
+        navigation_path: /config/updates
+      grid_options:
+        columns: 12
+        rows: 1
+  - type: grid
+    cards:
+    - type: heading
+      heading: Needs attention
+      icon: mdi:alert-circle-outline
+    - type: markdown
+      grid_options:
+        columns: 12
+      content: '{% set problems = state_attr(''sensor.update_tracking_problems'', ''problems'') %}
+
+        {% if problems is none %}The updates have not been checked yet.{% elif not problems %}Everything
+        is tracked.{% endif %}
+
+        {% for p in problems or [] -%}
+
+        - {{ p }}
+
+        {% endfor %}
+
+        {% set stack = states.update.eltaller_stack %}
+
+        {% if stack and stack.state == ''on'' %}
+
+        **Not deployed:** the NAS runs {{ stack.attributes.installed_version }}, and [main has {{ stack.attributes.latest_version
+        }}]({{ stack.attributes.release_url }}).
+
+        {% endif %}
+
+        {% set report = state_attr(''sensor.update_tracking_problems'', ''report'') %}
+
+        {% if report %}<sub>Report of {{ as_local(as_datetime(report)).strftime(''%d/%m %H:%M'') }}</sub>{%
+        endif %}'
+    - type: heading
+      heading: Check by hand
+      icon: mdi:eye-outline
+    - type: markdown
+      grid_options:
+        columns: 12
+      content: '{% set items = states.update | selectattr(''attributes.group'', ''defined'') | selectattr(''attributes.group'',
+        ''eq'', ''manual'') | sort(attribute=''name'') | list %}
+
+        {% set due = items | selectattr(''state'', ''eq'', ''on'') | list %}
+
+        {% for u in due -%}
+
+        - **{{ u.name }}**, {{ u.attributes.latest_version }}. {{ u.attributes.release_summary }}.
+
+        {% endfor %}
+
+        <details><summary>{{ items | count - due | count }} reviewed</summary>
+
+
+        {% for u in items if u.state != ''on'' -%}
+
+        - {{ u.name }}, {{ u.attributes.installed_version }}. {{ u.attributes.release_summary }}.
+
+        {% endfor %}
+
+        </details>'
+    - type: heading
+      heading: Everything else
+      icon: mdi:package-variant-closed-check
+    - type: markdown
+      grid_options:
+        columns: 12
+      content: '{% set skipped = states.update | selectattr(''attributes.skipped_version'') | sort(attribute=''name'')
+        | list %}
+
+        {% set unknown = states.update | rejectattr(''state'', ''in'', [''on'', ''off'']) | sort(attribute=''name'')
+        | list %}
+
+        {% set ok = states.update | selectattr(''state'', ''eq'', ''off'') | rejectattr(''attributes.skipped_version'')
+        | rejectattr(''attributes.group'', ''eq'', ''manual'') | sort(attribute=''name'') | list %}
+
+        {% if skipped %}<details><summary>{{ skipped | count }} skipped</summary>
+
+
+        {% for u in skipped -%}
+
+        - {{ u.name }}: {{ u.attributes.installed_version }}, skipped {{ u.attributes.skipped_version
+        }}
+
+        {% endfor %}
+
+        </details>
+
+        {% endif %}
+
+        {% if unknown %}<details><summary>{{ unknown | count }} with no known latest version</summary>
+
+
+        {% for u in unknown -%}
+
+        - {{ u.name }}: {{ u.attributes.installed_version or ''?'' }}
+
+        {% endfor %}
+
+        </details>
+
+        {% endif %}
+
+        <details><summary>{{ ok | count }} up to date</summary>
+
+
+        {% for u in ok -%}
+
+        - {{ u.name }}: {{ u.attributes.installed_version }}
+
+        {% endfor %}
+
+        </details>'
