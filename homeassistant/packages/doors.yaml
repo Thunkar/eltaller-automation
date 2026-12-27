@@ -1,7 +1,11 @@
 # The garage door and the front gate (docs/devices.md, "Garage door" and
-# "Front gate"). Each is an ESPHome cover. Assist sees neither cover, so no
-# voice command can open a door. It sees one open/closed sensor per door and
-# the script that closes the gate (voice/house.yaml).
+# "Front gate"). Each is an ESPHome cover, which Assist never sees.
+#
+# Assist sees a voice-only cover per door instead (voice/house.yaml). Voice
+# Incubator's cover commands take every "puerta" phrase, so the doors must be
+# covers for its local answers to be right. A voice cover mirrors its door's
+# state. The gate's can close the gate and never open it. The garage door's
+# does neither: the opener has no photocell yet.
 
 template:
   - binary_sensor:
@@ -18,18 +22,31 @@ template:
         state: "{{ is_state('binary_sensor.garage_door_closed_sensor', 'off') }}"
         availability: "{{ has_value('binary_sensor.garage_door_closed_sensor') }}"
 
-script:
-  close_front_gate:
-    alias: Close the front gate
-    description: >-
-      Closes the front gate, the sliding gate onto the street. Nothing can
-      open the gate by voice: only the remote opens it.
-    mode: single
-    sequence:
-      - action: cover.close_cover
-        target: { entity_id: cover.front_gate }
+  - cover:
+      - name: Puerta de fuera
+        unique_id: voice_front_gate
+        device_class: gate
+        state: "{{ states('cover.front_gate') }}"
+        availability: "{{ has_value('cover.front_gate') }}"
+        open_cover:
+          - stop: La puerta de fuera solo se abre con el mando.
+            error: true
+        close_cover:
+          - action: cover.close_cover
+            target: { entity_id: cover.front_gate }
+      - name: Puerta del garaje
+        unique_id: voice_garage_door
+        device_class: garage
+        state: "{{ states('cover.garage_door') }}"
+        availability: "{{ has_value('cover.garage_door') }}"
+        open_cover:
+          - stop: La puerta del garaje no se maneja por voz.
+            error: true
+        close_cover:
+          - stop: La puerta del garaje no se maneja por voz.
+            error: true
 
-# Grego's and Cris's phones get a notification when the gate has been open
+# Grego's and Cris's phones get a notification when a door has been open
 # for 10 minutes, then every 30 minutes until it closes, and one when it
 # closes. Acknowledging the alert in HA silences it until the next opening.
 alert:
@@ -47,4 +64,19 @@ alert:
       - mobile_app_pixel_8_cris
     data:
       tag: front-gate-open
+      group: doors
+  garage_door_open:
+    name: Garage door open
+    entity_id: binary_sensor.garage_door
+    state: "on"
+    repeat: [10, 30]
+    skip_first: true
+    title: Garage door
+    message: The garage door has been open for {{ relative_time(states.binary_sensor.garage_door.last_changed) }}
+    done_message: The garage door is closed
+    notifiers:
+      - mobile_app_pixel_8
+      - mobile_app_pixel_8_cris
+    data:
+      tag: garage-door-open
       group: doors

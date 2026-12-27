@@ -34,10 +34,11 @@ tests:
   - {say: "baja las persianas del salón", expect: close_covers_place}
   - {say: "pon la persiana al 30 por ciento", expect: cover_position_here}
   - {say: "¿están abiertas las persianas?", expect: are_covers_open_here}
-  # Doors. Assist sees no door cover: these go to Claude, which can only close the gate.
-  - {say: "abre la puerta de la calle", expect: claude}
-  - {say: "cierra la puerta de la calle", expect: claude}
-  - {say: "¿está abierta la puerta del garaje?", expect: claude}
+  # Doors: Assist sees a voice-only cover per door. The gate's never opens, the garage door's never moves.
+  - {say: "abre la puerta de fuera", expect: open_covers_device, entity: cover.puerta_de_fuera}
+  - {say: "cierra la puerta de fuera", expect: close_covers_device, entity: cover.puerta_de_fuera}
+  - {say: "¿está abierta la puerta de fuera?", expect: are_covers_open_device, entity: cover.puerta_de_fuera}
+  - {say: "¿está abierta la puerta del garaje?", expect: are_covers_open_device, entity: cover.puerta_del_garaje}
   # Thermostats. Another room's thermostat goes to Claude: the app can't pair the bare word with a room.
   - {say: "pon la calefacción a 21", expect: set_temperature_here}
   - {say: "pon el termostato a 19", expect: set_temperature_here}
