@@ -19,10 +19,9 @@
 # START's common is terminal 2, between START and PED. docs/devices.md has
 # the wiring.
 #
-# The gate has no "moving" signal. A cover command presses START, waits for
-# the target end, and presses again (3 at most) if the gate stopped short. A
-# close never retries from the open end: that is where a photocell or an
-# obstacle sends the gate back.
+# The gate has no "moving" signal. A cover command presses START once. It
+# never presses again by itself: a retry on the garage door reopened it on
+# 2026-12-27, when its closed sensor missed the door.
 substitutions:
   name: front-gate
   friendly_name: Front gate
@@ -100,7 +99,7 @@ script:
     parameters:
       opening: bool
     then:
-      - lambda: id(pulses_left) = 3;
+      - lambda: id(pulses_left) = 1; # one press, never a retry
       - while:
           condition:
             lambda: |-

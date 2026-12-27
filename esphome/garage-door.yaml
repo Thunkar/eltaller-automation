@@ -16,11 +16,10 @@
 #
 # PB moves the door one step: open, stop, close, stop... Tested on 2026-12-22:
 # a press while the door opens stops it, and the next press closes it. A full
-# close takes about 19 s. A press while the door closes is untested, so the
-# cover doesn't rely on what it does. It pulses, waits for the door to stop,
-# and pulses again (3 at most) until the door reaches the target end. A close
-# never retries from the open end: that is where the opener's obstacle
-# reversal leaves the door.
+# close takes about 19 s. A cover command presses once, and only if the door
+# isn't already moving that way. It never presses again by itself: on
+# 2026-12-27 a closed reed that missed the door made a retry reopen it while
+# someone worked on it. A door that ends short of the target stays there.
 #
 # The reeds give the ends. In between, the door is open at an unknown
 # position, and the direction is a guess: the opposite of the last move.
@@ -151,7 +150,7 @@ script:
     parameters:
       opening: bool
     then:
-      - lambda: id(pulses_left) = 3;
+      - lambda: id(pulses_left) = 1; # one press, never a retry
       - while:
           condition:
             lambda: |-
