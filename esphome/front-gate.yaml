@@ -1,0 +1,147 @@
+# Front gate: the sliding gate's Nice motor, with an aftermarket Italian-style
+# board (terminals START/PED/STOP/FCC/FCA/CSEG), driven like its wired START
+# button.
+#
+# Hardware: LC Technology ESP32 relay board x2 (LC-Relay-ESP32-2R-D5,
+# ESP32-WROOM-32E, 5-60 V DC input), powered from the gate board's 24 V DC
+# accessory output.
+#   GPIO16  relay 1: COM/NO across the gate board's START and COM
+#   GPIO17  relay 2: unused
+#   GPIO23  board LED: status
+#   GPIO32  PC817 module output: low while FCC (the closed limit) is open
+#   GPIO33  PC817 module output: low while FCA (the open limit) is open
+# Each PC817 input sits across its limit input and COM, through 22 kOhm, so
+# it barely loads the board's input. docs/devices.md has the wiring.
+#
+# The gate has no "moving" signal. A cover command presses START, waits for
+# the target end, and presses again (3 at most) if the gate stopped short. A
+# close never retries from the open end: that is where a photocell or an
+# obstacle sends the gate back.
+substitutions:
+  name: front-gate
+  friendly_name: Front gate
+  api_key: !secret api_key_front_gate
+  # Longer than a full open or close.
+  travel_timeout: 60s
+
+packages:
+  base: !include common/base.yaml
+
+esp32:
+  board: esp32dev
+
+status_led:
+  pin: GPIO23
+
+globals:
+  - id: pulses_left
+    type: int
+    initial_value: "0"
+
+output:
+  - platform: gpio
+    id: start_relay
+    pin: GPIO16
+
+binary_sensor:
+  - platform: gpio
+    id: closed_end
+    name: Closed sensor
+    entity_category: diagnostic
+    device_class: door
+    pin:
+      number: GPIO32
+      mode:
+        input: true
+        pullup: true
+      inverted: true # the PC817 pulls the pin low at the end
+    filters:
+      - delayed_on_off: 100ms
+    on_state:
+      - script.execute: publish_gate
+
+  - platform: gpio
+    id: open_end
+    name: Open sensor
+    entity_category: diagnostic
+    pin:
+      number: GPIO33
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    filters:
+      - delayed_on_off: 100ms
+    on_state:
+      - script.execute: publish_gate
+
+script:
+  - id: publish_gate
+    then:
+      - lambda: |-
+          auto *gate = id(front_gate);
+          if (id(closed_end).state) gate->position = COVER_CLOSED;
+          else if (id(open_end).state) gate->position = COVER_OPEN;
+          else gate->position = 0.5f;
+          gate->current_operation = COVER_OPERATION_IDLE;
+          gate->publish_state();
+
+  # One press of the gate's START button.
+  - id: press
+    mode: single
+    then:
+      - output.turn_on: start_relay
+      - delay: 500ms
+      - output.turn_off: start_relay
+
+  - id: move_to
+    mode: restart
+    parameters:
+      opening: bool
+    then:
+      - lambda: id(pulses_left) = 3;
+      - while:
+          condition:
+            lambda: |-
+              bool there = opening ? id(open_end).state : id(closed_end).state;
+              return !there && id(pulses_left) > 0;
+          then:
+            - lambda: id(pulses_left)--;
+            - script.execute: press
+            - wait_until:
+                condition:
+                  lambda: |-
+                    return opening ? id(open_end).state : id(closed_end).state;
+                timeout: ${travel_timeout}
+            - if:
+                condition:
+                  lambda: return !opening && id(open_end).state;
+                then:
+                  - logger.log:
+                      format: "Close ended at the open end: not retrying"
+                      level: WARN
+                  - lambda: id(pulses_left) = 0;
+
+cover:
+  - platform: template
+    id: front_gate
+    name: None # the entity takes the device name
+    device_class: gate
+    open_action:
+      - script.execute:
+          id: move_to
+          opening: true
+    close_action:
+      - script.execute:
+          id: move_to
+          opening: false
+    stop_action:
+      - script.stop: move_to
+
+button:
+  # The bare START button, as the remote does it. For tests.
+  - platform: template
+    name: Push button
+    entity_category: config
+    on_press:
+      - script.execute: press
