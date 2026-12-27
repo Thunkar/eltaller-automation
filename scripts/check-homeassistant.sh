@@ -36,8 +36,9 @@ out="$(docker run --rm -v "$cfg:/config" --entrypoint python "$image" \
 echo "$out"
 # check_config exits non-zero only for some errors. Invalid automations and
 # scripts are just logged ("ERROR:... could not be validated and has been
-# disabled") with exit code 0, so fail on any logged error too.
-if [[ $rc -ne 0 ]] || grep -qE "^(ERROR|CRITICAL):|Invalid config|Failed config" <<<"$out"; then
+# disabled") with exit code 0, so fail on any logged error too. A component
+# that fails to load is only a warning ("Component error: ...").
+if [[ $rc -ne 0 ]] || grep -qE "^(ERROR|CRITICAL):|Invalid config|Failed config|Component error:" <<<"$out"; then
   echo "Home Assistant config is INVALID" >&2
   exit 1
 fi

@@ -1,0 +1,9 @@
+{
+  "domain": "eltaller_voice",
+  "name": "El Taller voice",
+  "codeowners": [],
+  "dependencies": ["assist_pipeline"],
+  "documentation": "https://github.com/Thunkar/eltaller-automation/blob/main/docs/voice.md",
+  "iot_class": "calculated",
+  "version": "1.0.0"
+}

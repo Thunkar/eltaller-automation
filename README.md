@@ -42,7 +42,8 @@ homeassistant/          HA config dir (/config)
   scripts.yaml …          UI-editable; see "UI edits"
   dashboards/             home.yaml: an export of the UI-edited main
                           dashboard (scripts/dashboard.sh)
-  custom_components/      vendored HACS components, pinned to a release
+  custom_components/      vendored HACS components, pinned to a release,
+                          and our own eltaller_voice
                           (see docs/devices.md for each one's source,
                           docs/assistant.md for webhook_conversation, and
                           docs/services.md for ingress)

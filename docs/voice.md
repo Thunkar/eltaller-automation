@@ -57,6 +57,26 @@ still spoke. On that day's recordings it knew 27% of the loud speech in one
 high voice, and 79% in low voices. More volume made no difference. *Relaxed*
 adds 0.55 s to every request.
 
+*Relaxed* was not enough: on 2026-12-27 HA cut three long requests in the
+kitchen while the person still spoke. The silence adds up over the whole
+sentence, and only 1 s of unbroken speech clears it. HA has no setting for
+this. `homeassistant/custom_components/eltaller_voice` changes two values in
+HA's code, for every pipeline:
+
+| Value | HA | Here |
+|---|---|---|
+| Score that counts as speech during a command | 0.5 | 0.35 |
+| Unbroken speech that clears the silence so far | 1 s | 0.3 s |
+
+In a simulation on the saved recordings, the three requests get 1 to 1.9 s
+more. Requests that end in a true pause take 0.08 s more (median), and 1 s
+more at worst. With a score of 0.3 or less, the kitchen's noise counted as
+speech, and one request ran on for 12 s.
+
+If an HA update changes that code, the component does not load.
+`scripts/check-homeassistant.sh` then fails, and the deploy stops. Check the
+two values against the new code.
+
 Keep *End of request*, on the Echo's settings page, off. It can only end a
 request sooner than HA does.
 
