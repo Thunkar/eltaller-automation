@@ -142,8 +142,8 @@ scripts/voice-sync.sh --test       # run the tests only
 
 `scripts/deploy.sh` runs the sync as its last step. When a setting changed
 in a UI since the last apply or pull, the deploy stops and shows the
-change. Run `--pull`, review the diff, and commit. To undo the UI change
-instead, deploy with `--force`.
+change. Run `--pull`, review the diff, and merge it. To undo the UI change
+instead, run `scripts/deploy.sh --force` from another machine.
 
 The NAS keeps what was last applied in
 `/volume2/docker/voice-sync/applied.json`. The sync compares the live

@@ -34,6 +34,7 @@ which `scripts/deploy.sh` never touches.
 | DNS and DHCP (`dnsmasq`) | none: `192.168.1.181`, port 53 | leases, in the Docker volume `eltaller_dnsmasq` | git (`config/`). See "DNS and DHCP" below |
 | Reverse proxy (`caddy`) | none: `192.168.1.251` | certificates, in the Docker volume `eltaller_caddy` | git (`caddy/`) + 1Password (the names for outside). See "Reverse proxy" below |
 | Firewall | none: keeps Jellyfin off the LAN and the NAS | none | git (`firewall/`, `compose.yaml`) |
+| Deployer | none: watches `main` on GitHub, reports to Telegram | `/volume2/docker/deployer` (checkout, copy of the secrets), not backed up | git (`deployer/`). See *Deploying* in `README.md` |
 | Backup | none: reports to HA | `/volume2/docker/restic` (cache, state) | git (`backup/`, `terraform/`) |
 
 ## Shared folders
@@ -89,9 +90,8 @@ settings are in `config/templates/dnsmasq/dnsmasq.conf.tmpl`.
 - **Internet blocks.** The router blocks the devices with `internet = false`:
   their traffic goes through it, not through the NAS.
 
-To add or change a device, edit `config/devices.toml`. Run
-`scripts/deploy.sh` for its address, and `scripts/router-sync.sh --apply` for
-its block.
+To add or change a device, edit `config/devices.toml`. Merge the
+change for its address, and run `scripts/router-sync.sh --apply` for its block.
 
 **When the NAS is off,** names don't resolve, so the internet looks dead in
 the whole house, and new devices get no address. The NAS starts by itself
@@ -201,7 +201,7 @@ Docker network that Caddy shares has no port on the NAS. Its block uses
   zone.
 
 To add, change or remove a service, edit `sites` in 1Password and run
-`scripts/deploy.sh`. For a name outside the subdomain, edit `extra-names`
+`scripts/push-secrets.sh --deploy`. For a name outside the subdomain, edit `extra-names`
 too.
 
 ### Client certificates
@@ -780,8 +780,9 @@ whole box back to one.
    restore the newest `.dss` file: *Control Panel → Update & Restore →
    Configuration Backup → Restore*.
 3. Restore `/volume2/docker` and `/volume1/archive` from the backup.
-4. Install Container Manager. Then deploy the stack as *Deploying* in
-   `README.md` describes, with `scripts/deploy.sh`.
+4. Install Container Manager. Run `scripts/push-secrets.sh`, which also makes
+   the deployer's folder. Then deploy the stack from another machine, as
+   *Deploying* in `README.md` describes.
 5. Restore HA's history database: in HA, *Settings → System → Backups*,
    restore the newest backup from `homeassistant/backups`.
 6. New hardware has a new MAC address. Change it in `config/devices.toml`.

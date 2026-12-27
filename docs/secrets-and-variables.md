@@ -72,6 +72,19 @@ uses it in place of the app. Every process that runs as you can read the
 file, and with it read every secret in `eltaller`. To stop using the token,
 delete the file. If the token leaks, revoke it in 1Password.
 
+### The NAS's copy
+
+The NAS deploys `main` itself (*Deploying* in `README.md`), and has no access
+to 1Password. A service account can only be limited by vault, and `eltaller`
+also holds logins that no deploy needs. So `scripts/push-secrets.sh` copies only
+the secrets that the templates and `scripts/deploy.sh` use, to
+`/volume2/docker/deployer/secrets.env`. Only the NAS user can read that file.
+The deployer sets `ELTALLER_SECRETS` to its path, and `env.sh` loads it.
+
+The copy doesn't update itself. After you add a secret, run
+`scripts/push-secrets.sh`. After you change a value, add `--deploy`. A deploy that misses a secret stops before it
+changes anything.
+
 ### How a service gets its files
 
 `scripts/render.py <out-dir> [subdir …]` renders the templates from the
@@ -165,7 +178,8 @@ for a few kilobytes, and there is one operator.
 
 - **New secret:** add the field in the 1Password app. Then add its line to
   `secrets.env` and `secrets.dummy.env`, and the placeholder to the
-  template that needs it. Run `scripts/check-env.sh`.
+  template that needs it. Run `scripts/check-env.sh`, and
+  `scripts/push-secrets.sh` before you merge.
 - **New ESPHome device `<name>`:**
   1. In the `esphome` item, add a concealed field `api-key-<name>` holding
      the output of `openssl rand -base64 32`.
@@ -203,9 +217,9 @@ references.
 
 ## Notes
 
-- **The NAS still holds rendered secrets.** `secrets.yaml`, `.env` and
-  `backup/secrets/` are root-only files there. The services need
-  them at runtime, and 1Password doesn't reach the NAS.
+- **The NAS still holds secrets.** `secrets.yaml`, `.env` and
+  `backup/secrets/` are there because the services need them at runtime.
+  `deployer/secrets.env` is there for the deploys.
 - **1Password's SSH agent** can also hold the deploy's ssh key for the NAS.
   Then no private key is left on disk on this machine either.
 - **CI never sees a real secret.** It only uses `secrets.dummy.env`.

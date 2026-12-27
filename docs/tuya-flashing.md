@@ -228,7 +228,7 @@ which has the 1Password CLI.
 3. From then on, `scripts/flash-esphome.sh <name>` works with encrypted OTA.
 4. Add the device to HA. HA discovers it, or use the ESPHome config flow
    with `<name>.local` and the API key.
-5. Commit, push and run `scripts/deploy.sh`.
+5. Merge the change into `main`.
 
 ## TuyaMCU devices
 

@@ -486,10 +486,12 @@ async def run_tests(app: App) -> bool:
 # --- The applied record on the NAS ----------------------------------------------
 
 def nas(command: str, data: str | None = None) -> str:
-    target = f"{env('NAS_SSH_USER')}@{env('NAS_HOST')}"
-    r = subprocess.run(["ssh", "-o", "BatchMode=yes", target, command], input=data, capture_output=True, text=True)
+    shell = ["ssh", "-o", "BatchMode=yes", f"{env('NAS_SSH_USER')}@{env('NAS_HOST')}"]
+    if os.environ.get("NAS_LOCAL") == "1":  # the deploy already runs on the NAS
+        shell = ["bash", "-c"]
+    r = subprocess.run([*shell, command], input=data, capture_output=True, text=True)
     if r.returncode != 0:
-        raise RuntimeError(f"ssh {command}: {r.stderr.strip()}")
+        raise RuntimeError(f"{shell[0]} {command}: {r.stderr.strip()}")
     return r.stdout
 
 

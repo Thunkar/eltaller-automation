@@ -73,6 +73,7 @@ heat-pump-gate/         the heat pump's gateway: it reaches Midea's cloud only
                         for 5 minutes after the pump starts (docs/devices.md)
 voice/                  the voice settings of HA, Voice Incubator, Soniox and
                         Music Assistant, and the voice tests (docs/voice.md)
+deployer/               deploys main to the NAS when it changes
 backup/                 offsite backup: restic profiles, ssh settings, HA report,
                         the export of DSM's settings
 terraform/              Hetzner resources: the backup's Storage Box
@@ -91,13 +92,46 @@ site/                   public web folder (GitHub Pages, car.anothercoffeefor.me
 
 ## Deploying
 
-From this machine (needs docker, jq, python3, uv, the 1Password CLI, and
-key-based ssh to the NAS):
+A change reaches the NAS through a pull request:
+
+1. GitHub checks it, with dummy secrets.
+2. The owner merges it into `main`.
+3. The `deployer` service on the NAS sees the new commit within 2 minutes. It
+   waits for the checks of `main` to pass, and runs `scripts/deploy.sh`.
+4. Telegram gets the result.
+
+The deploy starts at once, and restarts HA if its config changed. A commit that
+changes nothing on the NAS, such as one in `docs/`, starts no deploy.
+
+GitHub has no access to the NAS and holds no secret. The NAS has no access to
+1Password. It keeps a copy of the secrets that a deploy needs, in
+`/volume2/docker/deployer/secrets.env`. After you add a secret, run
+`scripts/push-secrets.sh`, and then merge the change that uses it. After you
+change a value, run `scripts/push-secrets.sh --deploy`.
+
+When a deploy fails:
+
+- **Files or voice settings changed in a UI.** Put them in a pull request (see
+  *UI edits*). Its merge starts a new deploy.
+- **A missing secret.** Run `scripts/push-secrets.sh --deploy`.
+- **Anything else.** Read the whole log with
+  `docker logs eltaller-deploy` on the NAS.
+- **Deploy the same commit again** with
+  `ssh <NAS> touch /volume2/docker/deployer/again`.
+
+### Deploy from another machine
+
+Use this when the NAS can't deploy itself, or to try something out. It needs
+docker, jq, python3, uv, the 1Password CLI, and key-based ssh to the NAS:
 
 ```sh
-git commit … && git push
 scripts/deploy.sh
 ```
+
+If the NAS's DNS is down, the NAS can't download `main`. This way still works,
+because it uses the NAS's address.
+
+### What a deploy does
 
 `scripts/deploy.sh` runs these steps:
 
@@ -105,11 +139,12 @@ scripts/deploy.sh
    `config/templates/`: HA's and ESPHome's `secrets.yaml`, the compose `.env`
    and the backup's keys.
 2. Validates them with the exact images `compose.yaml` pins.
-3. Ships them over ssh. A throwaway root container on the NAS applies them,
+3. Ships them, over ssh from another machine. A throwaway root container on the NAS applies them,
    since HA's config dir is root-owned.
 4. Runs `docker compose up`, and restarts HA if its config changed.
 5. Waits for HA to answer.
 6. Applies `homeassistant/http.yaml` (HTTP server settings) through HA's API.
+7. Applies `voice/house.yaml` and runs the voice tests (docs/voice.md).
 
 It only ever writes files tracked here. HA runtime state (`.storage/`, the
 database, backups) is never touched. Flags: `--dirty` deploys uncommitted
@@ -147,7 +182,7 @@ when a tracked file was changed on the NAS and refuses to overwrite it. To
 bring the edits into git:
 
 ```sh
-scripts/pull-from-nas.sh && git diff && git commit -am "…"
+scripts/pull-from-nas.sh && git diff      # then commit them in a pull request
 ```
 
 Prefer writing anything non-trivial as a package in `homeassistant/packages/`.
@@ -221,7 +256,7 @@ ESPHome needs no proxy entry: HA serves its dashboard (`docs/services.md`,
    in it). `name` is the device's hostname: never change it after deploying.
 2. Give it an API key in 1Password, and add it to `config/`, as
    `docs/secrets-and-variables.md` describes.
-3. Commit, push, `scripts/deploy.sh`.
+3. Run `scripts/push-secrets.sh`, and merge the change into `main`.
 4. Flash it:
    - The first time, over USB: compile it, then flash the `.bin` with
      web.esphome.io. Tuya devices flash over WiFi instead: see
@@ -235,12 +270,12 @@ ESPHome needs no proxy entry: HA serves its dashboard (`docs/services.md`,
   says where each version comes from.
 - **Images and packages:** Renovate opens a PR every night for each new one.
   Click *Approve workflows* on it, so CI checks it. Read the release notes
-  for breaking changes, merge, pull, and run `scripts/deploy.sh`. It recreates
-  only the services whose image changed.
+  for breaking changes, and merge. The deploy recreates only the services whose
+  image changed.
 - **Copied code** (`custom_components/`, `www/`, `esphome/voice-incubator/`):
   copy the newer release by hand, then change its version in
   `config/updates.toml`.
-- **Roll back** with `git revert` and redeploy. HA refuses to start on a
+- **Roll back** with *Revert* on the merged pull request, and merge that. HA refuses to start on a
   database from a newer version; if that happens, restore a backup.
 - **DSM**: keep auto-updates on for security fixes.
 

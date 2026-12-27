@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Deploy this repo to the NAS, from this machine.
+# Deploy this repo to the NAS. The NAS runs this itself when main changes
+# (deployer/deployer.sh, with NAS_LOCAL=1). From another machine, it is for
+# trying things out, and for when the NAS can't do it.
 #
 #   scripts/deploy.sh            deploy the committed config (tree must be clean)
 #   scripts/deploy.sh --force    also overwrite files edited on the NAS (DISCARDS UI edits)
@@ -21,8 +23,9 @@
 #              (scripts/voice-sync.sh). --force also overwrites voice settings
 #              changed in the UIs.
 #
-# Needs: docker, jq, python3, uv and the 1Password CLI locally, and key-based ssh
-# to the NAS. Values come from config/ and 1Password (scripts/lib/env.sh).
+# Needs: docker, jq, python3 and uv. From another machine, also the 1Password
+# CLI and key-based ssh to the NAS. Values come from config/ and 1Password
+# (scripts/lib/env.sh).
 set -euo pipefail
 source "$(dirname "$0")/lib/env.sh"
 source "$(dirname "$0")/lib/deployed.sh"
@@ -47,7 +50,11 @@ for arg in "$@"; do
 done
 
 log() { echo "==> $*"; }
-nas() { ssh -o BatchMode=yes "$NAS" "$@" 2> >(grep -vE 'post-quantum|store now, decrypt later|server may need to be upgraded|openssh.com/pq' >&2); }
+if [[ "${NAS_LOCAL:-}" == 1 ]]; then
+  nas() { bash -c "$*"; }
+else
+  nas() { ssh -o BatchMode=yes "$NAS" "$@" 2> >(grep -vE 'post-quantum|store now, decrypt later|server may need to be upgraded|openssh.com/pq' >&2); }
+fi
 
 if [[ $dirty == 0 && -n "$(git status --porcelain)" ]]; then
   echo "Uncommitted changes. Commit them first (or pass --dirty to try them out)." >&2
@@ -55,6 +62,11 @@ if [[ $dirty == 0 && -n "$(git status --porcelain)" ]]; then
 fi
 if [[ -n "$(git rev-list '@{u}..HEAD' 2>/dev/null)" ]]; then
   echo "warning: HEAD is not pushed yet; push so git stays the source of truth."
+fi
+
+if [[ "${NAS_LOCAL:-}" != 1 && "$(nas "$DOCKER inspect -f '{{.State.Running}}' eltaller-deploy 2>/dev/null || true")" == true ]]; then
+  echo "The NAS is deploying main now. Follow it with: docker logs -f eltaller-deploy" >&2
+  exit 1
 fi
 
 # --- 1. stage ---------------------------------------------------------------
@@ -90,7 +102,7 @@ scripts/check-caddy.sh "$tree/caddy"
 
 # --- 3. ship ----------------------------------------------------------------
 log "applying on $NAS_HOST:$STACK_DIR"
-owner="$(nas id -u)"
+owner="$NAS_UID"
 ha_before="$(nas "$DOCKER inspect -f '{{.Id}}' homeassistant 2>/dev/null || true")"
 backup_before="$(nas "$DOCKER inspect -f '{{.Id}}' backup 2>/dev/null || true")"
 immich_before="$(nas "$DOCKER inspect -f '{{.Id}}' immich 2>/dev/null || true")"

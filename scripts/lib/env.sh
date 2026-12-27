@@ -12,6 +12,8 @@
 #
 #   ELTALLER_SECRETS=dummy   load config/secrets.dummy.env instead, without
 #                            1Password (CI and the checks)
+#   ELTALLER_SECRETS=<file>  load the secrets from this file instead: the copy
+#                            that the NAS keeps (scripts/push-secrets.sh)
 #   ELTALLER_NO_MASKING=1    no masking: op run then leaves the terminal to
 #                            the script, for commands that ask questions
 #
@@ -21,10 +23,14 @@
 if [[ -z "${ELTALLER_ENV:-}" ]]; then
   _eltaller_config="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../config" && pwd)"
   export ELTALLER_ENV=1
-  if [[ "${ELTALLER_SECRETS:-}" == dummy ]]; then
+  if [[ -n "${ELTALLER_SECRETS:-}" ]]; then
     set -a
     source "$_eltaller_config/variables.env"
-    source "$_eltaller_config/secrets.dummy.env"
+    if [[ "$ELTALLER_SECRETS" == dummy ]]; then
+      source "$_eltaller_config/secrets.dummy.env"
+    else
+      source "$ELTALLER_SECRETS"
+    fi
     set +a
   else
     command -v op >/dev/null || {
