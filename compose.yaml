@@ -598,6 +598,8 @@ services:
       CLAUDE_CODE_OAUTH_TOKEN: ${AGENT_CLAUDE_TOKEN:?}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:?}
+      TELEGRAM_GROUP_ID: ${TELEGRAM_GROUP_ID:?}
+      SONIOX_API_KEY: ${SONIOX_API_KEY:?}
     volumes:
       # Its memory, skills, jobs and conversations. The backups hold it.
       - ${NAS_DOCKER_DIR:?}/agent:/workspace
