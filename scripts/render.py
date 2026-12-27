@@ -99,7 +99,9 @@ def render_one(text, where):
     if not m:
         errors.append(f"{where}: a one-value file must hold exactly one placeholder")
         return ""
-    return value(m[1], where, multiline=True).strip("\n") + "\n"
+    # op can return an ssh key with CRLF line ends, which ssh can't load. It did
+    # in a deploy from a Mac, and the backup failed (2026-12-27).
+    return value(m[1], where, multiline=True).replace("\r", "").strip("\n") + "\n"
 
 
 def main():
