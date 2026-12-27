@@ -17,6 +17,11 @@ esp32:
 logger:
   hardware_uart: USB_SERIAL_JTAG
 
+# Save the state within a second. The default waits up to a minute, and an
+# abrupt reset in that time lost the last change.
+preferences:
+  flash_write_interval: 1s
+
 remote_transmitter:
   pin: GPIO3
   carrier_duty_percent: 100% # 433 MHz OOK: no carrier

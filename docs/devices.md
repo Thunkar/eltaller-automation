@@ -121,7 +121,7 @@ as its remote. `esphome/common/ceiling-fan-c3.yaml` has the hardware.
 - `esphome/rf-receiver.yaml` is the bench tool that decodes a remote: a
   second ESP32-C3 with a 433 MHz receiver, read over USB. Both bedroom
   remotes were decoded with it on 2026-12-26.
-- 🔧 Bedroom L (Lucas's room): MAC 50787D9112C8, 24-bit protocol, address
+- 🔧 Bedroom L (Lucas's room): MAC 50787D911A40, 24-bit protocol, address
   0x3CEE. Added to HA on 2026-12-26 as `light.bedroom_l_ceiling_light` and
   `fan.bedroom_l_ceiling_fan`. The fan responds to it. Not yet fitted in the
   housing.
