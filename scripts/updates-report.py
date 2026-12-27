@@ -80,9 +80,15 @@ def main(path):
                     problems.append(f"{name} ({where}): {skip}")
                     continue
                 problems += [f"{name} ({where}): {w['message']}" for w in dep.get("warnings", [])]
+                # Without this field, Renovate did not understand the version. It then
+                # finds no update and gives no warning.
+                if dep["datasource"] != "git-refs" and not note and not dep.get("currentVersion"):
+                    problems.append(f"{name} ({where}): Renovate can't compare its version, {dep.get('currentValue')}")
                 installed, latest, update = versions(dep)
                 if name in firmware:
                     key, entry = firmware[name]
+                    if not update:
+                        problems.append(f"{name} ({where}): no release found")
                     devices[key] = {"latest": latest, "url": link(dep, update), "note": entry["note"]}
                     continue
                 key = f"{dep['datasource']}:{name}"

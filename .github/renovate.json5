@@ -46,6 +46,11 @@
       versioning: "regex:^v?(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?(?:_v[\\d.]+)?-ls\\d+$",
     },
     {
+      description: "Its stable releases, without the betas: v2026.12.08.160405",
+      matchPackageNames: ["Gamer92000/echo-dot-assist"],
+      versioning: "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)$",
+    },
+    {
       description: "A copied release is a folder to copy by hand: the page reports it, with no PR",
       matchManagers: ["custom.regex"],
       matchFileNames: ["config/updates.toml"],
