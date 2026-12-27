@@ -641,13 +641,18 @@ The file header explains how the cover drives the step-by-step input.
 | FLASH | PC817 input (+), through 2.2 kΩ if the module takes 3-5 V |
 
 - The PC817 module's output side: VCC to the ESP board's 3V3, GND to GND,
-  OUT to GPIO25.
+  OUT to GPIO25. The module fitted on 2026-12-27 drives OUT high while
+  FLASH is lit. The first one pulled it low. FLASH blinks about 1.2 s on
+  and 1.2 s off while the door moves, and a few more times after a run.
+- The opener has no limit switches to read. It sets its stops in software
+  from the motor's encoder (manual, section 3.3), so the reeds give the
+  ends.
 - The closed-end reed sits on the door frame, so a door that someone moved
-  by hand still reads right. It connects GPIO32 to GND. The open-end reed
-  sits on the rail, at the carriage's open stop, and connects GPIO33 to
+  by hand still reads right. It connects GPIO33 to GND. The open-end reed
+  sits on the rail, at the carriage's open stop, and connects GPIO32 to
   GND. The reeds are QWORK MC-38, sold as normally open.
-- Board MAC `48:af:f3:c6:61:60`. Flashed over serial and added to HA on
-  2026-12-22. It browns out and boot-loops on a weak supply, such as a USB
+- Board MAC `48:af:f3:c6:67:2c` (the second board), at 192.168.1.223 by
+  DHCP. Flashed over serial and added to HA on 2026-12-27. It browns out and boot-loops on a weak supply, such as a USB
   adapter's 3V3 pin or 5 V into the screw terminal. Bench power is
   12-24 V on the screw terminal or 5 V on the 5V pin.
 - Tested on the door on 2026-12-22, without the reeds: the relay drives PB,
@@ -662,11 +667,16 @@ The file header explains how the cover drives the step-by-step input.
   wires with the board off the 24 V, and tape their bare ends until they
   go into the reeds. The remote works without the ESP.
 - A replacement board has a new MAC. Flash it over serial with the same
-  config. If HA rejects the new MAC, delete the "Garage door" entry and
-  add the device again.
-- Until both reeds are in, use only the "Push button" entity. The cover
-  can't see the ends, so its open and close would press up to 3 times.
-- The cover isn't exposed to Assist.
+  config. HA didn't connect to the second board under the old entry, so
+  delete the "Garage door" entry and add the device again. The entity IDs
+  stay the same. HA then exposes the cover to Assist again: run
+  `scripts/voice-sync.sh --apply` to hide it.
+- Tested with both reeds on 2026-12-27: the cover closes in 19 s and opens
+  in 14 s, and HA shows opening, closing, open and closed.
+- Assist never sees the cover. It sees "Puerta del garaje", a voice-only
+  cover in `homeassistant/packages/doors.yaml` that mirrors the door and
+  refuses to open or close it. Both phones get an alert when the door
+  stays open 10 minutes, then every 30 minutes.
 - The opener has no photocell yet. Its force limit reverses the door on an
   obstacle. Add a photocell before any automation closes the door.
 
@@ -708,7 +718,12 @@ as the garage door's) drives it:
   closing. A cover command presses START, waits up to 60 s for the target
   end, and presses again (3 times at most) if the gate stopped short. A
   close never retries from the open end.
-- The cover isn't exposed to Assist.
+- Assist never sees the cover. It sees "Puerta de fuera", a voice-only
+  cover in `homeassistant/packages/doors.yaml` that mirrors the gate,
+  closes it and refuses to open it. Voice Incubator's cover commands take
+  every "puerta" phrase, so the doors must be covers for its local answers.
+- Both phones get an alert when the gate stays open 10 minutes, then every
+  30 minutes, and a message when it closes.
 
 ## Heat pump: Kosner Aquaris MD 12 Integra ✅🔧
 
