@@ -437,7 +437,7 @@ services:
   # the pinned release. Update the three images together, from the release
   # notes. Immich's settings are in immich/config.yaml.
   immich:
-    image: ghcr.io/immich-app/immich-server:v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
+    image: ghcr.io/immich-app/immich-server:v3.4.3@sha256:28d427a66d98fd2812211fb596639eab213d3450472b458601cf8de8d2e81440
     container_name: immich
     user: "${NAS_UID:?}:${NAS_GID:?}"
     # administrators: the archive shared folder's ACL gives write access to
