@@ -66,7 +66,8 @@ jobs:
   # Actions to create and approve pull requests" must be on.
   pull-requests:
     name: Open pull requests
-    if: github.event_name != 'push' || github.ref_name == 'updates-prs'
+    needs: report # the registries refuse too many requests at once
+    if: ${{ !cancelled() && (github.event_name != 'push' || github.ref_name == 'updates-prs') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -84,6 +85,13 @@ jobs:
           # has a date: most images on ghcr.io have none.
           RENOVATE_FORCE: >-
             {"minimumReleaseAge": "3 days", "minimumReleaseAgeBehaviour": "timestamp-optional", "internalChecksFilter": "strict", "vulnerabilityAlerts": {"enabled": false}}
+        # Renovate gives up when a registry fails, and still exits with 0.
         run: |
-          docker run --rm -e RENOVATE_TOKEN -e RENOVATE_REPOSITORIES -e RENOVATE_FORCE -e RENOVATE_DRY_RUN \
-            -e RENOVATE_PLATFORM=github -e LOG_LEVEL=info "$RENOVATE_IMAGE"
+          set -o pipefail
+          for try in 1 2 3; do
+            [[ $try == 1 ]] || sleep 60
+            docker run --rm -e RENOVATE_TOKEN -e RENOVATE_REPOSITORIES -e RENOVATE_FORCE -e RENOVATE_DRY_RUN \
+              -e RENOVATE_PLATFORM=github "$RENOVATE_IMAGE" | tee "$RUNNER_TEMP/renovate.log"
+            grep -q external-host-error "$RUNNER_TEMP/renovate.log" || exit 0
+          done
+          exit 1
