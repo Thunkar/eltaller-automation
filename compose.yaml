@@ -571,6 +571,44 @@ services:
       timeout: 5s
       retries: 3
 
+  # The personal agent: Claude, reached through Telegram, with jobs that it
+  # makes itself. It writes and runs its own code, so the container is its
+  # limit. The firewall service keeps it off the LAN and the NAS. It listens on
+  # nothing. Built on the NAS from agent/. docs/agent.md explains it.
+  agent:
+    build: ./agent
+    container_name: agent
+    restart: unless-stopped
+    read_only: true
+    user: "${NAS_UID:?}:${NAS_GID:?}"
+    # Reaps the processes that its commands leave behind.
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1536m
+    pids_limit: 512
+    networks:
+      - agent
+    tmpfs:
+      - /tmp
+    environment:
+      TZ: ${TZ:?}
+      CLAUDE_CODE_OAUTH_TOKEN: ${AGENT_CLAUDE_TOKEN:?}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:?}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:?}
+    volumes:
+      # Its memory, skills, jobs and conversations. The backups hold it.
+      - ${NAS_DOCKER_DIR:?}/agent:/workspace
+    healthcheck:
+      # The core touches this file each time Telegram answers.
+      test: ["CMD-SHELL", "find /tmp/alive -mmin -5 | grep -q ."]
+      interval: 60s
+      timeout: 5s
+      start_period: 120s
+      retries: 3
+
   # Voice Incubator (OHF-Voice/voice-incubator): the living room Voice PE's
   # server. The satellite detects the wake word generously; this checks each
   # detection again, recognizes the command in Spanish, and hands questions to
@@ -790,7 +828,7 @@ services:
           create_host_path: false
 
   # --- Admin -----------------------------------------------------------------
-  # Keeps Jellyfin off the LAN and the NAS, but not off the internet
+  # Keeps Jellyfin and the agent off the LAN and the NAS, but not off the internet
   # (firewall/rules.sh). Docker's own networks can't do that: an internal
   # network also blocks the internet. It sets iptables rules on the NAS
   # itself, so it needs host networking and NET_ADMIN. It listens on nothing.
@@ -809,7 +847,7 @@ services:
       - NET_ADMIN
       - NET_RAW # the legacy iptables talks to the kernel over a raw socket
     environment:
-      ISOLATED: docker-jellyfin
+      ISOLATED: docker-jellyfin docker-agent
     volumes:
       # The lock that Docker's and DSM's iptables take, so that no change is lost.
       - /run/xtables.lock:/run/xtables.lock
@@ -988,6 +1026,11 @@ networks:
   jellyfin:
     driver_opts:
       com.docker.network.bridge.name: docker-jellyfin
+  # The personal agent, alone and isolated in the same way: it reads web pages
+  # and runs code that it writes.
+  agent:
+    driver_opts:
+      com.docker.network.bridge.name: docker-agent
   # The home LAN itself (macvlan on the NAS's port), for the addresses of
   # camera-cloud, caddy and mdns. The NAS can't reach them; the rest of the
   # LAN can.

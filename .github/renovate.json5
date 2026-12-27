@@ -54,7 +54,7 @@
       enabled: false,
     },
     {
-      description: "The range in assistant/pyproject.toml: the image in assistant/Dockerfile is the version",
+      description: "The ranges in the pyproject.toml files: the image in each Dockerfile is the version",
       matchDatasources: ["python-version"],
       enabled: false,
     },
