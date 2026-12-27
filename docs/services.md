@@ -704,8 +704,8 @@ Storage Box.
   file) to `/volume2/docker/dsm-config`, which is backed up. It keeps the
   last 7. The export holds the users and groups, shared folders and their
   permissions, network, SSH, firewall, file services and scheduled tasks. It doesn't hold the certificates: issue
-  them again. Nothing alerts when this task fails: check the folder now and
-  then.
+  them again. The script then looks for DSM's updates. If the task stops, the
+  Updates tab says that DSM's check is old (`docs/updates.md`).
 - **Synology files.** `@eaDir` (DSM thumbnails) and `#recycle` are excluded.
 
 ### Setting it up
