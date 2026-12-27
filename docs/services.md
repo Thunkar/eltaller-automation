@@ -463,6 +463,9 @@ iOS), on one shared account. Its login is in 1Password.
 - **Updates:** read the release notes first. Update the server, Postgres
   and Valkey images together, as the release's `docker-compose.yml` pins
   them. Renovate only proposes the server.
+  A new major version of Postgres can't read the old data. Stop Immich and
+  Postgres, and run the same image with the suffix `-upgrade` once on
+  `immich/postgres`. It keeps the old data in `<old version>.bak` there.
 
 ### Setting it up
 

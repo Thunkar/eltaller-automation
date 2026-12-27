@@ -14,7 +14,7 @@
 # DATA (10 kΩ in series, 20 kΩ to GND).
 #
 # Flash it and read the log, from the repo's root:
-#   uvx --python 3.13 esphome@2026.11.2 run esphome/rf-receiver.yaml | tee rf.log
+#   uvx --python 3.13 esphome@2026.12.2 run esphome/rf-receiver.yaml | tee rf.log
 #
 # Test the receiver first with codes we know: change the studio fan's speed
 # in HA, and its 0xD666.. code must show up. Speed 1 is 0xD66603.

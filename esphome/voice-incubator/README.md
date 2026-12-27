@@ -2,11 +2,11 @@
 
 These files come from OHF's
 [firmware-voice-incubator](https://github.com/OHF-Voice/firmware-voice-incubator),
-commit `578dcc7338ef21b4cdbd55c4f2f5968a20436f7f`. They are not changed.
+commit `476944384409826aa65746879bda35de9189a691`. They are not changed.
 
 | Here | Upstream |
 | --- | --- |
-| `voice-pe.yaml` | `voice-pe.yaml` |
+| `voice-pe.yaml` | `devices/voice-pe.yaml` |
 | `PROTOCOL.md` | `PROTOCOL.md` |
 | `LICENSE` | `LICENSE` (Apache 2.0) |
 | `../components/voice_incubator/` | `components/voice_incubator/` |

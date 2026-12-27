@@ -87,13 +87,13 @@ lovelace:
   # Bump ?v= with the file, so browsers don't keep the old copy.
   resource_mode: yaml
   resources:
-    # Week Planner Card v1.14.1, MIT:
-    # https://github.com/FamousWolf/week-planner-card/releases/tag/v1.14.1
-    - url: /local/week-planner-card/week-planner-card.js?v=1.14.1
+    # Week Planner Card v1.15.0, MIT:
+    # https://github.com/FamousWolf/week-planner-card/releases/tag/v1.15.0
+    - url: /local/week-planner-card/week-planner-card.js?v=1.15.0
       type: module
-    # Expander Card v7.5.0, Apache-2.0 (www/expander-card/LICENSE.txt):
-    # https://github.com/MelleD/lovelace-expander-card/releases/tag/7.5.0
-    - url: /local/expander-card/expander-card.js?v=7.5.0
+    # Expander Card v7.5.1, Apache-2.0 (www/expander-card/LICENSE.txt):
+    # https://github.com/MelleD/lovelace-expander-card/releases/tag/7.5.1
+    - url: /local/expander-card/expander-card.js?v=7.5.1
       type: module
 
 # The ESPHome dashboard in the sidebar. HA proxies it for logged-in admins, and

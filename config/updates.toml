@@ -24,7 +24,7 @@ version = "1.4.0"
 [vendored."homeassistant/custom_components/meross_lan"]
 from = "github-releases"
 repo = "nilvanis/meross_lan"
-version = "v6.0.2"
+version = "v6.0.3"
 
 [vendored."homeassistant/custom_components/soniox"]
 from = "github-tags"
@@ -35,12 +35,12 @@ changed = "docs/assistant.md, The soniox integration"
 [vendored."homeassistant/custom_components/tuya_local"]
 from = "github-releases"
 repo = "make-all/tuya-local"
-version = "2026.11.2"
+version = "2026.12.0"
 
 [vendored."homeassistant/custom_components/voice_incubator"]
 from = "github-releases"
 repo = "OHF-Voice/integration-voice-incubator"
-version = "0.3.1"
+version = "0.3.2"
 
 [vendored."homeassistant/custom_components/webhook_conversation"]
 from = "github-releases"
@@ -51,18 +51,18 @@ changed = "docs/assistant.md, The webhook_conversation integration"
 [vendored."homeassistant/www/expander-card"]
 from = "github-releases"
 repo = "MelleD/lovelace-expander-card"
-version = "7.5.0"
+version = "7.5.1"
 
 [vendored."homeassistant/www/week-planner-card"]
 from = "github-releases"
 repo = "FamousWolf/week-planner-card"
-version = "v1.14.1"
+version = "v1.15.0"
 
 [vendored."esphome/voice-incubator"]
 from = "git-refs"
 repo = "OHF-Voice/firmware-voice-incubator"
 branch = "main"
-commit = "578dcc7338ef21b4cdbd55c4f2f5968a20436f7f"
+commit = "476944384409826aa65746879bda35de9189a691"
 also = ["esphome/components/loopback", "esphome/components/voice_incubator"]
 
 # --- Firmware that devices run, from a project's releases --------------------

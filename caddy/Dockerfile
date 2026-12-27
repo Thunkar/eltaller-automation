@@ -1,7 +1,7 @@
 # Caddy with its plugins (compose.yaml: caddy). scripts/deploy.sh builds it on
 # the NAS, whose Docker has only the classic builder. Renovate keeps the
 # images and go.mod current.
-FROM golang:1.26-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS build
+FROM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

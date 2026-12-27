@@ -354,8 +354,8 @@ change the switch mode.
 Older Tuya smart plugs, paired in the Smart Life app. They keep their Tuya
 firmware. HA controls them on the LAN through `tuya_local`, vendored in
 `homeassistant/custom_components/tuya_local` from
-[make-all/tuya-local](https://github.com/make-all/tuya-local) 2026.11.2
-(commit 8d542c9). It needs HA 2026.11 or later. To update it, copy a newer
+[make-all/tuya-local](https://github.com/make-all/tuya-local) 2026.12.0
+(commit 27fbd1a). It needs HA 2026.11 or later. To update it, copy a newer
 release's `custom_components/tuya_local` over it.
 
 - ✅ Living room "Ambient light" (`light.living_room_ambient_light`): the
@@ -457,13 +457,9 @@ control.
     after an off and on cycle.
   - HA reaches that API through `meross_lan`, vendored in
     `homeassistant/custom_components/meross_lan` from
-    [nilvanis/meross_lan](https://github.com/nilvanis/meross_lan) v6.0.2
-    (commit 4efee9f). That fork adds the Summer mode switch. To update it,
-    copy a newer release's `custom_components/meross_lan` over it, and keep
-    the local change unless the release has its own: `helpers/entity.py`
-    imports `UNDEFINED` from `homeassistant.helpers.typing`, because HA
-    2026.12 no longer exports it from `helpers.entity` (every entity failed
-    to load).
+    [nilvanis/meross_lan](https://github.com/nilvanis/meross_lan) v6.0.3
+    (commit 394a4ba), unchanged. That fork adds the Summer mode switch. To
+    update it, copy a newer release's `custom_components/meross_lan` over it.
   - In HA since 2026-12-06 as device "Thermostat attic" (Attic area):
     `climate.thermostat_attic` (off, auto and the season the switch
     selects, with the relay as its action), `switch.thermostat_attic_summer_mode`

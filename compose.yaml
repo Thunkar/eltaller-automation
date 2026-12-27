@@ -16,7 +16,7 @@ name: eltaller
 services:
   # --- Home automation -------------------------------------------------------
   homeassistant:
-    image: ghcr.io/home-assistant/home-assistant:2026.12.2@sha256:03c0f60f78b6957be16883a996aca11ba3b8bb9cdde4110e6f926a85cdcb2c6d
+    image: ghcr.io/home-assistant/home-assistant:2026.12.3@sha256:fa89e5dd48140095bf5294949a4c8fdf5fd1bcf25bd2ef5b94638a68a140bbae
     container_name: homeassistant
     # Host networking is needed for local discovery (mDNS/zeroconf for ESPHome
     # and Shelly, SSDP) and for Shelly Gen1 CoIoT push updates on udp/5683.
@@ -41,7 +41,7 @@ services:
       retries: 3
 
   esphome:
-    image: ghcr.io/esphome/esphome:2026.11.2@sha256:1898bdecfa289519a5a345178f33a10b9d90fee0600d85349660733098bd1e70
+    image: ghcr.io/esphome/esphome:2026.12.2@sha256:fdb7390acb8882e11648b96b1fb40c0dff3955ae49ff3c589e111bec717ca122
     container_name: esphome
     # Host networking: mDNS device status and OTA uploads to devices on the LAN.
     network_mode: host
@@ -65,7 +65,7 @@ services:
   # to ws://127.0.0.1:5580/ws. It holds the Matter fabric: losing
   # its data folder means re-pairing every Matter device.
   matter-server:
-    image: ghcr.io/matter-js/matterjs-server:1.6.1@sha256:5591f9f65926ca4b13b34cfd9c9888cb9d9ee9f147fe0b04c8e025cbeeee0eb7
+    image: ghcr.io/matter-js/matterjs-server:1.6.2@sha256:586a52ccca1f6818f852751c0df6668a5111fc25384bb24478a27b566b994dbb
     container_name: matter-server
     # Host networking: Matter talks to devices over IPv6 link-local and mDNS.
     # The NAS's LAN interface needs IPv6 (DSM: Link-Local Only is enough).
@@ -262,7 +262,7 @@ services:
       - ${NAS_MEDIA_DIR:?}/tv:/media/tv
 
   qbittorrent:
-    image: ghcr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls491@sha256:bed7ec2b4268d7a904c864440a78c18ecc53e6b7e054413e9d1c99afb8c7f163
+    image: ghcr.io/linuxserver/qbittorrent:5.3.2_v2.1.3-ls496@sha256:9bcd82a33cb07a1e22b132f3cc68bb3ac999442da8bed17728d5cf1f4b3eb5af
     container_name: qbittorrent
     restart: unless-stopped
     security_opt:
@@ -304,7 +304,7 @@ services:
       - ${NAS_MEDIA_DIR:?}:/media
 
   radarr:
-    image: ghcr.io/linuxserver/radarr:7.0.3.10918-ls330@sha256:aadd795db4c32fd8a94afce373491d37e8030a1c876b845b5eb37f18e79b9bda
+    image: ghcr.io/linuxserver/radarr:7.1.2.11103-ls332@sha256:70ac2568d013c5dbdd19c4d44096aa21bf6bd4f72df1c0acbb5a032074b3ca3d
     container_name: radarr
     restart: unless-stopped
     security_opt:
@@ -321,7 +321,7 @@ services:
 
   # Holds the indexers and pushes them to Sonarr and Radarr.
   prowlarr:
-    image: ghcr.io/linuxserver/prowlarr:3.1.0.5799-ls171@sha256:5411875d60114c4cedeb0a681b531da790b22e1901d7b15563a742dccea6e628
+    image: ghcr.io/linuxserver/prowlarr:3.2.1.5871-ls174@sha256:e89b1e7cabe90c1764742170febaaf01bb8feb2e59c1bbcdb76a3db20fd33c3f
     container_name: prowlarr
     restart: unless-stopped
     security_opt:
@@ -340,7 +340,7 @@ services:
   # Radarr see them through Prowlarr. These sites change domains often:
   # image updates bring the new ones, so the app's own updater is off.
   jackett:
-    image: ghcr.io/linuxserver/jackett:v0.25.164-ls66@sha256:348514e4f7f2dedb0fedd8d2ddb5079c7e9e461bb3bc4c828b422cd8031dfb6c
+    image: ghcr.io/linuxserver/jackett:v0.25.282-ls78@sha256:6b538b14310bd056fca46ac8aac9594edc896c739c3ebdad813e3d0710dfbf4a
     container_name: jackett
     restart: unless-stopped
     security_opt:
@@ -400,7 +400,7 @@ services:
   # Music Assistant: YouTube Music on the Echo Dot and other players. HA's
   # music_assistant integration connects to it at http://127.0.0.1:8095.
   music-assistant:
-    image: ghcr.io/music-assistant/server:2.10.16@sha256:438e425a7490754c6319e7fbacbbd409680922e22a10a991c6b4425101f9c3f6
+    image: ghcr.io/music-assistant/server:2.11.2@sha256:07fb767987d2589d797416bd5616b72c6f7833776becfeb35bff03117c2effdb
     container_name: music-assistant
     # Host networking: mDNS discovery of the players (Sendspin, ESPHome), and
     # players fetch the music from its stream server on :8097.
@@ -437,7 +437,7 @@ services:
   # the pinned release. Update the three images together, from the release
   # notes. Immich's settings are in immich/config.yaml.
   immich:
-    image: ghcr.io/immich-app/immich-server:v3.4.2@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd
+    image: ghcr.io/immich-app/immich-server:v4.0.1@sha256:f77527b0defb6cb2a031913d654664096258383d80888cae77c15661b9593907
     container_name: immich
     user: "${NAS_UID:?}:${NAS_GID:?}"
     # administrators: the archive shared folder's ACL gives write access to
@@ -484,7 +484,7 @@ services:
       - immich-redis
 
   immich-postgres:
-    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3
     container_name: immich-postgres
     user: "${NAS_UID:?}:${NAS_GID:?}"
     restart: unless-stopped
@@ -505,7 +505,7 @@ services:
       - ${NAS_DOCKER_DIR:?}/immich/postgres:/var/lib/postgresql/data
 
   immich-redis:
-    image: docker.io/valkey/valkey:9@sha256:418652cfb58ef879d4978c33553735d7147016032d5aefaa14c828e611eb9dfd
+    image: docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7
     container_name: immich-redis
     user: "${NAS_UID:?}:${NAS_GID:?}"
     restart: unless-stopped
@@ -576,7 +576,7 @@ services:
   # detection again, recognizes the command in Spanish, and hands questions to
   # Claude (conversation.claude). docs/assistant.md explains it.
   voice-incubator:
-    image: ghcr.io/ohf-voice/voice-incubator:0.3.10@sha256:3314c390adca6247dc68a688f7078ae7bd7fe9aeb0dbb8d3c0e1a8a0f9b1611f
+    image: ghcr.io/ohf-voice/voice-incubator:0.3.12@sha256:5f7b140c70e6dbe67dac9a10f9ed5ae67cb9821b9f149f194ceed05c03da4b7d
     container_name: voice-incubator
     # Host networking: it finds the satellites by mDNS and opens the
     # connection to them.
@@ -632,7 +632,7 @@ services:
   # FileBrowser Quantum: a web file manager for archive/documents
   # (docs/services.md, "Files"). The login is the files item in 1Password.
   files:
-    image: gtstef/filebrowser:2.1.0-stable-slim@sha256:1396300152b59316f30edb468115acd3b8eaa3fc442dee1b5d8194b7be9b2fae
+    image: gtstef/filebrowser:2.1.1-stable-slim@sha256:94aa03ec9780cb33f9c3cbfcb4ff1bf307909e8aa77b7cb9945d6c30b8e1b852
     container_name: files
     # Only Caddy reaches it, through the network files. It has no port on the
     # NAS and no way to the internet, the LAN or the NAS.
@@ -728,7 +728,7 @@ services:
         condition: service_healthy
 
   dangerous-inclinations-redis:
-    image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     container_name: dangerous-inclinations-redis
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
@@ -754,7 +754,7 @@ services:
   # in the container's crond. backup/profiles.yaml says what, when and for how
   # long; docs/services.md has the setup and restore steps.
   backup:
-    image: creativeprojects/resticprofile:0.35.0@sha256:682ae9765697317e40553ac92c3097160ff4bfa07b77db783a18490223e41722
+    image: creativeprojects/resticprofile:0.35.0@sha256:92ede017dad3428a0be88051422b80334c0916cfcac7c188f603cd4c178de4de
     container_name: backup
     # Host networking: runs report to HA's webhook on 127.0.0.1:8123.
     network_mode: host
@@ -930,7 +930,7 @@ services:
   # through the network portainer. It has no port on the NAS and no way to the
   # internet, the LAN or the NAS: the socket is all it needs.
   portainer:
-    image: portainer/portainer-ce:2.45.4@sha256:18616fff2998f8ca0e8ebe7f028658ae1682859cf43f212f81a849c1093ad639
+    image: portainer/portainer-ce:2.45.6@sha256:5f54937b7cd8db38d917f529153ad77bdd79752fc6beef9b34b45c6ef305ab9f
     container_name: portainer
     restart: unless-stopped
     security_opt:
