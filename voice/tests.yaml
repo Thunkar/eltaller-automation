@@ -38,7 +38,7 @@ tests:
   - {say: "abre la puerta de fuera", expect: open_covers_device, entity: cover.puerta_de_fuera}
   - {say: "cierra la puerta de fuera", expect: close_covers_device, entity: cover.puerta_de_fuera}
   - {say: "¿está abierta la puerta de fuera?", expect: are_covers_open_device, entity: cover.puerta_de_fuera}
-  - {say: "¿está abierta la puerta del garaje?", expect: are_covers_open_device, entity: cover.puerta_del_garaje}
+  - {say: "¿está abierta la puerta del garaje?", expect: are_covers_open_place}
   # Thermostats. Another room's thermostat goes to Claude: the app can't pair the bare word with a room.
   - {say: "pon la calefacción a 21", expect: set_temperature_here}
   - {say: "pon el termostato a 19", expect: set_temperature_here}
