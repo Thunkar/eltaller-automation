@@ -69,6 +69,17 @@ areas:
 entities:
   binary_sensor.ev_at_home:
     own_name_alias: true
+  binary_sensor.front_gate:
+    own_name_alias: true
+    aliases: [puerta de la calle, portón]
+    note: >-
+      On means open. Never open the gate, and never offer to: only the
+      remote opens it. The Close the front gate script closes it.
+  binary_sensor.garage_door:
+    own_name_alias: true
+    aliases: [puerta del garaje]
+    area: garage
+    note: On means open. Nothing opens or closes the garage door by voice.
   binary_sensor.garage_motion:
     own_name_alias: true
   binary_sensor.living_room_jeffrey_water_shortage:
@@ -342,6 +353,9 @@ entities:
   script.car_set_charge_limit:
     own_name_alias: true
     aliases: [cambiar el límite de carga del coche]
+  script.close_front_gate:
+    own_name_alias: true
+    aliases: [cerrar la puerta de la calle, cerrar el portón]
   script.move_music:
     own_name_alias: true
   sensor.attic_temperature:

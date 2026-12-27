@@ -1,0 +1,50 @@
+# The garage door and the front gate (docs/devices.md, "Garage door" and
+# "Front gate"). Each is an ESPHome cover. Assist sees neither cover, so no
+# voice command can open a door. It sees one open/closed sensor per door and
+# the script that closes the gate (voice/house.yaml).
+
+template:
+  - binary_sensor:
+      # On while the door is away from its closed end: open, or stopped
+      # partway.
+      - name: Front gate
+        unique_id: front_gate_open
+        device_class: opening
+        state: "{{ is_state('binary_sensor.front_gate_closed_sensor', 'off') }}"
+        availability: "{{ has_value('binary_sensor.front_gate_closed_sensor') }}"
+      - name: Garage door
+        unique_id: garage_door_open
+        device_class: garage_door
+        state: "{{ is_state('binary_sensor.garage_door_closed_sensor', 'off') }}"
+        availability: "{{ has_value('binary_sensor.garage_door_closed_sensor') }}"
+
+script:
+  close_front_gate:
+    alias: Close the front gate
+    description: >-
+      Closes the front gate, the sliding gate onto the street. Nothing can
+      open the gate by voice: only the remote opens it.
+    mode: single
+    sequence:
+      - action: cover.close_cover
+        target: { entity_id: cover.front_gate }
+
+# Grego's and Cris's phones get a notification when the gate has been open
+# for 10 minutes, then every 30 minutes until it closes, and one when it
+# closes. Acknowledging the alert in HA silences it until the next opening.
+alert:
+  front_gate_open:
+    name: Front gate open
+    entity_id: binary_sensor.front_gate
+    state: "on"
+    repeat: [10, 30]
+    skip_first: true
+    title: Front gate
+    message: The front gate has been open for {{ relative_time(states.binary_sensor.front_gate.last_changed) }}
+    done_message: The front gate is closed
+    notifiers:
+      - mobile_app_pixel_8
+      - mobile_app_pixel_8_cris
+    data:
+      tag: front-gate-open
+      group: doors

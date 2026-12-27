@@ -54,7 +54,6 @@ binary_sensor:
     id: closed_end
     name: Closed sensor
     entity_category: diagnostic
-    device_class: door
     pin:
       number: GPIO32
       mode:
