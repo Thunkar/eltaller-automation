@@ -36,7 +36,9 @@ template:
             target: { entity_id: cover.front_gate }
       - name: Puerta del garaje
         unique_id: voice_garage_door
-        device_class: garage
+        # Not garage: Voice Incubator reads "la puerta del garaje" as a door
+        # in the garage area.
+        device_class: door
         state: "{{ states('cover.garage_door') }}"
         availability: "{{ has_value('cover.garage_door') }}"
         open_cover:
