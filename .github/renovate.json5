@@ -6,10 +6,8 @@
   dependencyDashboard: false,
   prHourlyLimit: 0,
   prConcurrentLimit: 8,
-  // A PR waits until the release is this old. HA's .0 releases usually get a
-  // fix within days. The page shows a release at once.
-  minimumReleaseAge: "3 days",
-  internalChecksFilter: "none",
+  // GitHub's own alerts already open PRs for security fixes.
+  vulnerabilityAlerts: { enabled: false },
   // A copied integration's own requirements change with its next release.
   ignorePaths: ["homeassistant/custom_components/**"],
   customManagers: [
