@@ -8,8 +8,10 @@
 #   GPIO17  relay 2: unused
 #   GPIO23  board LED: status
 #   GPIO25  PC817 module output: low while the opener's FLASH output is on
-#   GPIO32  reed on the door frame: closed to GND when the door is shut
-#   GPIO33  reed on the rail: closed to GND when the carriage is fully open
+#   GPIO32  reed on the rail: closed to GND when the carriage is fully open
+#   GPIO33  reed on the door frame: closed to GND when the door is shut
+# (The open reed landed on GPIO32 when the second board went in, 2026-12-27,
+# so the pins swapped.)
 # docs/devices.md has the wiring.
 #
 # PB moves the door one step: open, stop, close, stop... Tested on 2026-12-22:
@@ -58,7 +60,7 @@ binary_sensor:
     name: Closed sensor
     entity_category: diagnostic
     pin:
-      number: GPIO32
+      number: GPIO33
       mode:
         input: true
         pullup: true
@@ -75,7 +77,7 @@ binary_sensor:
     name: Open sensor
     entity_category: diagnostic
     pin:
-      number: GPIO33
+      number: GPIO32
       mode:
         input: true
         pullup: true
