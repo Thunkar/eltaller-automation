@@ -40,6 +40,8 @@ tests:
   - {say: "sube la calefacción", expect: heat_up}
   - {say: "baja la calefacción", expect: heat_down}
   - {say: "¿a qué temperatura está el termostato?", expect: thermostat}
+  - {say: "¿cuál es la temperatura de la buhardilla?", expect: sensor_value, entity: sensor.attic_temperature}
+  - {say: "¿cuál es la temperatura del ático?", expect: sensor_value, entity: sensor.attic_temperature}
   - {say: "pon el termostato del salón a 20", expect: claude}
   # Music
   - {say: "pon Estopa", expect: play_music_here}
@@ -101,6 +103,13 @@ tests:
   - {say: "apaga el ventilador de techo", expect: turn_off_device, entity: fan.studio_ceiling_fan}
   - {say: "enciende el ventilador del cuarto de Lucas", expect: turn_on_device, entity: fan.bedroom_l_ceiling_fan}
   - {say: "apaga el ventilador del cuarto de Amelia", expect: turn_off_device, entity: fan.bedroom_a_ceiling_fan}
+  # The children's names stand for their rooms, from any other room
+  - {say: "sube la persiana de Amelia", expect: open_covers_place}
+  - {say: "baja la persiana de Lucas", expect: close_covers_place}
+  - {say: "enciende la luz de Amelia", expect: turn_on_place}
+  - {say: "apaga la luz de Lucas", expect: turn_off_place}
+  - {say: "enciende el ventilador de Lucas", expect: turn_on_device, entity: fan.bedroom_l_ceiling_fan}
+  - {say: "apaga el ventilador de Amelia", expect: turn_off_device, entity: fan.bedroom_a_ceiling_fan}
   # Timers. HA sets the Echo's timers: Voice Incubator hands it the sentence
   # without the "Alexa" in front (voice/incubator-patch.py).
   - {say: "pon un temporizador de 7 minutos", expect: start_timer}

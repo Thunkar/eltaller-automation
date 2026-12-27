@@ -47,10 +47,10 @@ areas:
     aliases: [baño del dormitorio]
   bedroom_a:
     name: Bedroom A
-    aliases: [cuarto de Amelia, habitación de Amelia]
+    aliases: [cuarto de Amelia, habitación de Amelia, Amelia]
   bedroom_l:
     name: Bedroom L
-    aliases: [habitación de Lucas, cuarto de Lucas]
+    aliases: [habitación de Lucas, cuarto de Lucas, Lucas]
   first_floor_bathroom:
     name: First floor bathroom
     aliases: [baño de arriba]
@@ -87,7 +87,7 @@ entities:
   binary_sensor.thermostat_attic_window:
     device_name: Thermostat attic
     own_name_alias: true
-    aliases: [ventana del ático]
+    aliases: [ventana de la buhardilla, ventana del ático]
     area: attic
   calendar.amelia:
     name: Amelia
@@ -139,7 +139,7 @@ entities:
   climate.thermostat_attic:
     device_name: Thermostat attic
     own_name_alias: true
-    aliases: [termostato del ático, calefacción del ático]
+    aliases: [termostato de la buhardilla, calefacción de la buhardilla, termostato del ático, calefacción del ático]
     area: attic
   climate.thermostat_bedroom_a:
     own_name_alias: true
@@ -311,7 +311,7 @@ entities:
     note: Play music here when the person asks for the attic or for this speaker, or speaks from the attic and names no other room or player.
     device_name: Attic Echo
     own_name_alias: true
-    aliases: [Echo ático, Echo]
+    aliases: [Echo buhardilla, Echo ático, Echo]
     area: attic
   media_player.living_room_tv:
     device_name: Living room TV
@@ -346,17 +346,19 @@ entities:
     own_name_alias: true
   sensor.attic_temperature:
     own_name_alias: true
-    aliases: [temperatura del ático]
+    aliases: [temperatura del ático, temperatura de la buhardilla]
   sensor.bedroom_a_temperature:
     own_name_alias: true
     aliases:
       - temperatura de la habitación de Amelia
       - temperatura del cuarto de Amelia
+      - temperatura de Amelia
   sensor.bedroom_l_temperature:
     own_name_alias: true
     aliases:
       - temperatura de la habitación de Lucas
       - temperatura del cuarto de Lucas
+      - temperatura de Lucas
   sensor.heat_pump_buffer_tank_temperature:
     own_name_alias: true
   sensor.heat_pump_outdoor_temperature:
@@ -415,12 +417,12 @@ entities:
   sensor.thermostat_attic_external_temperature:
     device_name: Thermostat attic
     own_name_alias: true
-    aliases: [sonda externa del termostato del ático]
+    aliases: [sonda externa del termostato de la buhardilla, sonda externa del termostato del ático]
     area: attic
   sensor.thermostat_attic_humidity:
     device_name: Thermostat attic
     own_name_alias: true
-    aliases: [humedad del ático]
+    aliases: [humedad de la buhardilla, humedad del ático]
     area: attic
   sensor.thermostat_bedroom_a_humidity:
     own_name_alias: true
@@ -582,6 +584,8 @@ soniox:
         - Jeffrey
         - Okay Nabu
         - qué hora es
+        - Amelia
+        - persiana de Amelia
     stt_context_home: false
     tts_model: tts-rt-v2
     tts_voice: Maya
