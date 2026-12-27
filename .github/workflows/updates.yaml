@@ -32,25 +32,30 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0 # scripts/deployed-commit.sh reads the history
-      # Renovate reads the files here and changes nothing.
+      # Renovate reads the files here and changes nothing. A lookup that fails
+      # once often works a minute later.
       - name: Look for updates
         env:
           GITHUB_COM_TOKEN: ${{ github.token }}
-        run: scripts/updates-lookup.sh "$RUNNER_TEMP/renovate.json"
-      - name: Make the report
-        run: scripts/updates-report.py "$RUNNER_TEMP/renovate.json" >"$RUNNER_TEMP/updates.json"
+        run: |
+          for try in 1 2 3; do
+            [[ $try == 1 ]] || sleep 60
+            scripts/updates-lookup.sh "$RUNNER_TEMP/renovate.json"
+            scripts/updates-report.py "$RUNNER_TEMP/renovate.json" >"$RUNNER_TEMP/updates.json"
+            jq -e '.problems | length == 0' "$RUNNER_TEMP/updates.json" >/dev/null && break
+          done
       # One commit without history, replaced every time.
       - name: Publish it
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: repos/${{ github.repository }}/git
         run: |
-          blob="$(gh api "$REPO/blobs" -f encoding=utf-8 -F "content=@$RUNNER_TEMP/updates.json" --jq .sha)"
-          tree="$(gh api "$REPO/trees" -f 'tree[][path]=updates.json' -f 'tree[][mode]=100644' \
+          api() { gh api "$@" || { sleep 20; gh api "$@"; }; }
+          blob="$(api "$REPO/blobs" -f encoding=utf-8 -F "content=@$RUNNER_TEMP/updates.json" --jq .sha)"
+          tree="$(api "$REPO/trees" -f 'tree[][path]=updates.json' -f 'tree[][mode]=100644' \
             -f 'tree[][type]=blob' -f "tree[][sha]=$blob" --jq .sha)"
-          commit="$(gh api "$REPO/commits" -f "message=Updates report for ${GITHUB_SHA::7}" -f "tree=$tree" --jq .sha)"
-          gh api -X PATCH "$REPO/refs/heads/updates-report" -f "sha=$commit" -F force=true --silent ||
-            gh api "$REPO/refs" -f ref=refs/heads/updates-report -f "sha=$commit" --silent
+          commit="$(api "$REPO/commits" -f "message=Updates report for ${GITHUB_SHA::7}" -f "tree=$tree" --jq .sha)"
+          api -X PATCH "$REPO/refs/heads/updates-report" -f "sha=$commit" -F force=true --silent
       # After publishing, so that the page shows the problem too.
       - name: Fail if a version could not be looked up
         run: jq -e '.problems | length == 0' "$RUNNER_TEMP/updates.json" >/dev/null ||

@@ -6,7 +6,7 @@ The versions come from:
   - HA's device registry: the ESPHome boards and the Echos;
   - Matter's public ledger (DCL): the firmware of the Matter devices;
   - .dsm-updates.json, which backup/dsm-updates.sh writes every night;
-  - .deployed-commit, which scripts/deploy.sh writes.
+  - .deployed-commit, which scripts/deploy.sh writes: a commit and its time.
 
 It only reports. Nothing here installs an update.
 """
@@ -126,10 +126,13 @@ class UpdatesCoordinator(DataUpdateCoordinator[dict[str, Component]]):
 
     async def _from_deploy(self) -> dict[str, Component]:
         """This repo: what the NAS runs against main."""
-        deployed = (await self._read(".deployed-commit")).strip()
+        deployed, deployed_time = (await self._read(".deployed-commit")).split()
+        commit, commit_time = self.report["commit"].split()
+        if int(commit_time) <= int(deployed_time):  # the report is older than the deploy
+            commit = deployed
         return {
             "stack": Component(
-                "This repo, on the NAS", "stack", deployed, self.report["commit"],
+                "This repo, on the NAS", "stack", deployed, commit,
                 f"{REPO}/compare/{deployed.removesuffix('+local')}...main", "Run scripts/deploy.sh",
             )
         }

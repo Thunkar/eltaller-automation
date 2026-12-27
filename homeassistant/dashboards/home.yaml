@@ -2511,8 +2511,14 @@ views:
         {% set unknown = states.update | rejectattr(''state'', ''in'', [''on'', ''off'']) | sort(attribute=''name'')
         | list %}
 
-        {% set ok = states.update | selectattr(''state'', ''eq'', ''off'') | rejectattr(''attributes.skipped_version'')
-        | rejectattr(''attributes.group'', ''eq'', ''manual'') | sort(attribute=''name'') | list %}
+        {% set off = states.update | selectattr(''state'', ''eq'', ''off'') | rejectattr(''attributes.skipped_version'')
+        | list %}
+
+        {% set ours = off | selectattr(''attributes.group'', ''defined'') | rejectattr(''attributes.group'',
+        ''eq'', ''manual'') | list %}
+
+        {% set ok = (off | rejectattr(''attributes.group'', ''defined'') | list + ours) | sort(attribute=''name'')
+        %}
 
         {% if skipped %}<details><summary>{{ skipped | count }} skipped</summary>
 

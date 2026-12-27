@@ -100,9 +100,9 @@ dnsmasq_before="$(nas "$DOCKER inspect -f '{{.Id}}' dnsmasq 2>/dev/null || true"
 caddy_before="$(nas "$DOCKER inspect -f '{{.Id}}' caddy 2>/dev/null || true")"
 incubator_before="$(nas "$DOCKER inspect -f '{{.Id}}' voice-incubator 2>/dev/null || true")"
 commit="$(scripts/deployed-commit.sh)"
-if [[ $dirty == 1 ]]; then commit+="+local"; fi
+if [[ $dirty == 1 ]]; then commit="${commit/ /+local }"; fi
 out="$(tar -C "$stage" -cz . | nas "$DOCKER run --rm -i --network none \
-  -v $STACK_DIR:/stack -e FORCE=$force -e OWNER=$owner -e COMMIT=$commit \
+  -v $STACK_DIR:/stack -e FORCE=$force -e OWNER=$owner -e COMMIT='$commit' \
   --entrypoint bash $esphome_image -c \
   'mkdir /in && tar --no-same-owner -xz -C /in && bash /in/remote-apply.sh /in/tree /stack'")" || {
   echo "$out"
