@@ -20,7 +20,9 @@ so a new one needs no change there. Nothing installs an update by itself.
 
 `.github/workflows/updates.yaml` runs Renovate every day and after each push
 to `main`. It publishes `updates.json` on the branch `updates-report`.
-`custom_components/eltaller_updates` reads it every hour.
+`custom_components/eltaller_updates` reads it every hour. The daily run then
+opens the pull requests. They need GitHub's setting *Settings → Actions →
+General → Allow GitHub Actions to create and approve pull requests*.
 
 A row can also show a mistake in the tracking. The tab lists those first, as
 problems, and the phone gets a message when one lasts a day:
@@ -47,6 +49,9 @@ thing is tracked.
 
 - **An image or a package:** merge Renovate's PR, pull, and deploy. GitHub
   runs CI on the PR after you click *Approve workflows*.
+  Renovate opens at most 8 at a time, and linuxserver's on Mondays. A release
+  must be 3 days old, but most `ghcr.io` images give no date and get their PR
+  at once. HA's and ESPHome's `.0` releases usually get a fix within days.
 - **Copied code:** copy the new release over the folder, and keep what
   `changed` describes. Then change its version in `config/updates.toml`.
 - **A GitHub Action or Renovate itself:** edit `.github/workflows/`. GitHub does

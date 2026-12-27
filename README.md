@@ -233,7 +233,7 @@ ESPHome needs no proxy entry: HA serves its dashboard (`docs/services.md`,
 
 - **What is behind:** the Updates tab of HA's dashboard. `docs/updates.md`
   says where each version comes from.
-- **Images and packages:** Renovate opens a PR once a release is 3 days old.
+- **Images and packages:** Renovate opens a PR every night for each new one.
   Click *Approve workflows* on it, so CI checks it. Read the release notes
   for breaking changes, merge, pull, and run `scripts/deploy.sh`. It recreates
   only the services whose image changed.

@@ -8,7 +8,7 @@ on:
   schedule:
     - cron: "17 4 * * *"
   push:
-    branches: [main, updates-prs]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -67,7 +67,7 @@ jobs:
   pull-requests:
     name: Open pull requests
     needs: report # the registries refuse too many requests at once
-    if: ${{ !cancelled() && (github.event_name != 'push' || github.ref_name == 'updates-prs') }}
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -80,7 +80,9 @@ jobs:
         env:
           RENOVATE_TOKEN: ${{ github.token }}
           RENOVATE_REPOSITORIES: ${{ github.repository }}
-          RENOVATE_DRY_RUN: full
+          # Not copied code, which is a folder to copy by hand, nor the workflows,
+          # which this token can't change.
+          RENOVATE_ENABLED_MANAGERS: docker-compose,dockerfile,pep621,gomod,terraform
           # The page shows a release at once. A PR waits 3 days, if the release
           # has a date: most images on ghcr.io have none.
           RENOVATE_FORCE: >-
@@ -90,7 +92,7 @@ jobs:
           set -o pipefail
           for try in 1 2 3; do
             [[ $try == 1 ]] || sleep 60
-            docker run --rm -e RENOVATE_TOKEN -e RENOVATE_REPOSITORIES -e RENOVATE_FORCE -e RENOVATE_DRY_RUN \
+            docker run --rm -e RENOVATE_TOKEN -e RENOVATE_REPOSITORIES -e RENOVATE_FORCE -e RENOVATE_ENABLED_MANAGERS \
               -e RENOVATE_PLATFORM=github "$RENOVATE_IMAGE" | tee "$RUNNER_TEMP/renovate.log"
             grep -q external-host-error "$RUNNER_TEMP/renovate.log" || exit 0
           done
