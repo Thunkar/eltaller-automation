@@ -1,0 +1,76 @@
+// Finds newer versions of everything pinned in this repo (docs/updates.md).
+// .github/workflows/updates.yaml runs it every day.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  labels: ["dependencies"],
+  dependencyDashboard: false,
+  prHourlyLimit: 0,
+  prConcurrentLimit: 8,
+  // A PR waits until the release is this old. HA's .0 releases usually get a
+  // fix within days. The page shows a release at once.
+  minimumReleaseAge: "3 days",
+  internalChecksFilter: "none",
+  // A copied integration's own requirements change with its next release.
+  ignorePaths: ["homeassistant/custom_components/**"],
+  customManagers: [
+    {
+      customType: "regex",
+      description: "Copied releases (config/updates.toml, vendored)",
+      managerFilePatterns: ["config/updates.toml"],
+      matchStrings: [
+        'from = "(?<datasource>github-[a-z]+)"\\nrepo = "(?<depName>[^"]+)"\\nversion = "(?<currentValue>[^"]+)"',
+      ],
+    },
+    {
+      customType: "regex",
+      description: "Copied commits (config/updates.toml, vendored)",
+      managerFilePatterns: ["config/updates.toml"],
+      matchStrings: [
+        'from = "git-refs"\\nrepo = "(?<depName>[^"]+)"\\nbranch = "(?<currentValue>[^"]+)"\\ncommit = "(?<currentDigest>[0-9a-f]{40})"',
+      ],
+      datasourceTemplate: "git-refs",
+      packageNameTemplate: "https://github.com/{{{depName}}}",
+    },
+    {
+      customType: "regex",
+      description: "Renovate itself",
+      managerFilePatterns: [".github/workflows/updates.yaml"],
+      matchStrings: ["RENOVATE_IMAGE: (?<depName>[^:@\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[0-9a-f]+)"],
+      datasourceTemplate: "docker",
+    },
+  ],
+  packageRules: [
+    {
+      description: "linuxserver's tags end in a build counter that restarts, so compare only the app's version",
+      matchPackageNames: ["ghcr.io/linuxserver/**"],
+      versioning: "regex:^v?(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?(?:_v[\\d.]+)?-ls\\d+$",
+    },
+    {
+      description: "A copied release is a folder to copy by hand: the page reports it, with no PR",
+      matchManagers: ["custom.regex"],
+      matchFileNames: ["config/updates.toml"],
+      dependencyDashboardApproval: true,
+    },
+    {
+      description: "GitHub's own token can't change a workflow: the page reports it, with no PR",
+      matchFileNames: [".github/workflows/**"],
+      dependencyDashboardApproval: true,
+    },
+    {
+      description: "Follows Immich, or our own image (config/updates.toml)",
+      matchPackageNames: ["ghcr.io/immich-app/postgres", "docker.io/valkey/valkey", "thunkar/**"],
+      enabled: false,
+    },
+    {
+      description: "The range in assistant/pyproject.toml: the image in assistant/Dockerfile is the version",
+      matchDatasources: ["python-version"],
+      enabled: false,
+    },
+    {
+      description: "They release almost every day",
+      matchPackageNames: ["ghcr.io/linuxserver/**"],
+      groupName: "linuxserver images",
+      schedule: ["* * * * 1"],
+    },
+  ],
+}

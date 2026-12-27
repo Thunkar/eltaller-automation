@@ -1,0 +1,191 @@
+# What the Updates page tracks and nothing can discover (docs/updates.md).
+# Renovate finds the images, the Dockerfiles, the Python and Go packages,
+# Terraform and the GitHub Actions without an entry here.
+#
+# scripts/check-updates.py fails (CI and the deploy) when something new has no
+# entry. HA shows an integration without a rule as untracked.
+
+# --- Code copied from another project ---------------------------------------
+# The key is the folder. `also` names more folders from the same release.
+# Renovate reads `from`, `repo` and `version` (renovate.json5): keep them
+# together, in this order. A copy of a commit has `branch` and `commit` instead
+# of `version`. `changed` says what to keep when you copy a newer release.
+
+[vendored."homeassistant/custom_components/frigate"]
+from = "github-releases"
+repo = "blakeblackshear/frigate-hass-integration"
+version = "v5.16.0"
+
+[vendored."homeassistant/custom_components/ingress"]
+from = "github-releases"
+repo = "lovelylain/hass_ingress"
+version = "1.4.0"
+
+[vendored."homeassistant/custom_components/meross_lan"]
+from = "github-releases"
+repo = "nilvanis/meross_lan"
+version = "v6.0.2"
+
+[vendored."homeassistant/custom_components/soniox"]
+from = "github-tags"
+repo = "FrancescoMasaia/ha-soniox"
+version = "v0.4.0"
+changed = "docs/assistant.md, The soniox integration"
+
+[vendored."homeassistant/custom_components/tuya_local"]
+from = "github-releases"
+repo = "make-all/tuya-local"
+version = "2026.11.2"
+
+[vendored."homeassistant/custom_components/voice_incubator"]
+from = "github-releases"
+repo = "OHF-Voice/integration-voice-incubator"
+version = "0.3.1"
+
+[vendored."homeassistant/custom_components/webhook_conversation"]
+from = "github-releases"
+repo = "EuleMitKeule/webhook-conversation"
+version = "1.12.1"
+changed = "docs/assistant.md, The webhook_conversation integration"
+
+[vendored."homeassistant/www/expander-card"]
+from = "github-releases"
+repo = "MelleD/lovelace-expander-card"
+version = "7.5.0"
+
+[vendored."homeassistant/www/week-planner-card"]
+from = "github-releases"
+repo = "FamousWolf/week-planner-card"
+version = "v1.14.1"
+
+[vendored."esphome/voice-incubator"]
+from = "git-refs"
+repo = "OHF-Voice/firmware-voice-incubator"
+branch = "main"
+commit = "578dcc7338ef21b4cdbd55c4f2f5968a20436f7f"
+also = ["esphome/components/loopback", "esphome/components/voice_incubator"]
+
+# --- This repo's own code ----------------------------------------------------
+# Folders where the check looks for copied code, and images from our own repos.
+[own]
+"homeassistant/custom_components/eltaller_voice" = "written here"
+"homeassistant/www/floorplan" = "drawn here"
+"esphome/common" = "written here"
+"thunkar/dangerous-inclinations-server" = "its repo publishes it (docs/services.md, The game)"
+"thunkar/dangerous-inclinations-web" = "its repo publishes it (docs/services.md, The game)"
+
+# --- Versions that follow something else -------------------------------------
+[follows]
+"ghcr.io/immich-app/postgres" = "Immich's release notes say which image to use"
+"docker.io/valkey/valkey" = "Immich's release notes say which image to use"
+
+# --- Nothing publishes a version that we can read ----------------------------
+# The page asks for a look when `reviewed` is more than `days` ago. After the
+# look, set `reviewed` to that day.
+[manual.camera]
+name = "Garage camera (IMOU)"
+how = "Leave it. It has no internet, and an update can break camera-cloud (docs/devices.md)"
+reviewed = 2026-12-27
+days = 365
+
+[manual.claude-model]
+name = "Claude model of the house assistant"
+how = "assistant/app.py, MODEL. Compare it with Anthropic's list of models"
+reviewed = 2026-12-27
+days = 90
+
+[manual.deco]
+name = "WiFi mesh (Deco BE25)"
+how = "Deco app: More, Update Deco"
+reviewed = 2026-12-27
+days = 90
+
+[manual.heat-pump]
+name = "Heat pump controller (KJRH-120F)"
+how = "Midea's app shows its version. Leave it while the local control works"
+reviewed = 2026-12-27
+days = 365
+
+[manual.printer]
+name = "Printer (Brother DCP-L3560CDW)"
+how = "On the printer: Settings, All Settings, Machine Info, Firmware Update"
+reviewed = 2026-12-27
+days = 180
+
+[manual.router]
+name = "Router (ZTE F8748)"
+how = "Digi updates it. Its web page shows the version"
+reviewed = 2026-12-27
+days = 180
+
+[manual.tuya-plugs]
+name = "Smart plugs (Tuya)"
+how = "Leave them. They have no internet, and an update can close the local control"
+reviewed = 2026-12-27
+days = 365
+
+[manual.tv]
+name = "Living room TV (TCL)"
+how = "On the TV: Settings, System, About, System update"
+reviewed = 2026-12-27
+days = 180
+
+[manual.vacuum]
+name = "Vacuum (Roborock S8)"
+how = "Roborock app: the robot's settings, Firmware update"
+reviewed = 2026-12-27
+days = 90
+
+[manual.wall-connector]
+name = "Tesla Wall Connector"
+how = "Tesla updates it over WiFi. The Tesla app shows its version"
+reviewed = 2026-12-27
+days = 365
+
+# --- Home Assistant's integrations -------------------------------------------
+# One rule for each integration that HA has a config entry for. A new one
+# without a rule shows as untracked.
+[integrations]
+# HA already has update entities for its devices.
+entity = ["frigate", "meross_lan", "shelly", "tesla_fleet"]
+# Boards built here: compared with the ESPHome image. Echos: with hassmic.
+esphome = ["esphome"]
+# Compared with the versions the makers publish in Matter's public ledger.
+matter = ["matter"]
+# No device, or a device that another rule covers.
+software = [
+  "analytics", "backup", "bluetooth", "google", "ingress", "local_calendar",
+  "local_todo", "marketplace", "mcp_server", "met", "mobile_app", "mqtt",
+  "music_assistant", "radio_browser", "soniox", "sun", "switch_as_x",
+  "voice_incubator", "webhook_conversation", "wyoming",
+]
+
+# Entries of [manual] above.
+[integrations.manual]
+androidtv_remote = "tv"
+midea = "heat-pump"
+roborock = "vacuum"
+tuya_local = "tuya-plugs"
+
+# --- Devices with a fixed address (devices.toml) -----------------------------
+# "integration:<name>" or "manual:<name>" from above, or "service:<name>" from
+# compose.yaml, or "dsm".
+[devices]
+nas = "dsm"
+router = "manual:router"
+shelly-em = "integration:shelly"
+thermostat-attic = "integration:meross_lan"
+living-room-ambient-light = "manual:tuya-plugs"
+living-room-christmas-lights = "manual:tuya-plugs"
+echo-livingroom = "integration:esphome"
+echo-kitchen = "integration:esphome"
+echo-mainbedroom = "integration:esphome"
+echo-attic = "integration:esphome"
+printer = "manual:printer"
+vacuum = "manual:vacuum"
+heat-pump = "manual:heat-pump"
+heat-pump-gate = "service:heat-pump-gate"
+garage-camera = "manual:camera"
+camera-gateway = "service:camera-cloud"
+caddy = "service:caddy"
+mdns = "service:mdns"

@@ -25,6 +25,7 @@
 # to the NAS. Values come from config/ and 1Password (scripts/lib/env.sh).
 set -euo pipefail
 source "$(dirname "$0")/lib/env.sh"
+source "$(dirname "$0")/lib/deployed.sh"
 cd "$(dirname "$0")/.."
 
 # On a Mac, tar adds a ._name file next to every file that has extended
@@ -70,16 +71,14 @@ stage="$work/stage"
 tree="$stage/tree"
 mkdir -p "$tree"
 log "staging $(git rev-parse --short HEAD)$([[ $dirty == 1 ]] && echo ' + local changes')"
-# dashboards/home.yaml is only an export of the UI-edited main dashboard (see
-# scripts/dashboard.sh). HA doesn't read it, so it would only cause restarts.
-git ls-files -co --exclude-standard homeassistant esphome backup immich files assistant mdns camera-cloud heat-pump-gate firewall dnsmasq caddy frigate voice compose.yaml \
-  ':!homeassistant/dashboards/home.yaml' | tar -cT - | tar -x -C "$tree"
+git ls-files -co --exclude-standard "${DEPLOYED[@]}" | tar -cT - | tar -x -C "$tree"
 # The secrets.yaml files, the compose .env, backup/secrets/ dnsmasq/*.conf and
 # caddy/sites.caddy.
 scripts/render.py "$tree"
 cp scripts/remote-apply.sh "$stage/"
 
 # --- 2. check ---------------------------------------------------------------
+scripts/check-updates.py
 mkdir -p "$work/check"
 cp -r "$tree/homeassistant" "$tree/esphome" "$work/check/"
 scripts/check-homeassistant.sh "$work/check/homeassistant"
@@ -186,6 +185,10 @@ log "waiting for Home Assistant"
 sleep 5
 wait_for_ha
 log "Home Assistant is up: http://$NAS_HOST:8123"
+# The Updates page compares this with main (docs/updates.md).
+deployed="$(scripts/deployed-commit.sh)"
+if [[ $dirty == 1 ]]; then deployed+="+local"; fi
+nas "$DOCKER exec -i homeassistant sh -c 'cat > /config/.deployed-commit'" <<<"$deployed"
 
 # --- 6. HTTP settings (homeassistant/http.yaml) ------------------------------
 # HA keeps these in .storage; apply them through its API. A changed config

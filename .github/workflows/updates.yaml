@@ -1,0 +1,57 @@
+name: Updates
+
+# Looks for newer versions of everything pinned in this repo, and publishes
+# the result on the branch updates-report. Home Assistant's Updates page reads
+# it (docs/updates.md).
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  push:
+    branches: [main, updates-page]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: updates
+  cancel-in-progress: true
+
+env:
+  RENOVATE_IMAGE: ghcr.io/renovatebot/renovate:45.56.0@sha256:0190da03e9fd33a6140ff2f0dd4ce404a41bd06092b071b03996ce634b6e130b
+
+jobs:
+  report:
+    name: Publish the report
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # the branch updates-report
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # scripts/deployed-commit.sh reads the history
+      # Renovate reads the files here and changes nothing.
+      - name: Look for updates
+        env:
+          GITHUB_COM_TOKEN: ${{ github.token }}
+        run: scripts/updates-lookup.sh "$RUNNER_TEMP/renovate.json"
+      - name: Make the report
+        run: scripts/updates-report.py "$RUNNER_TEMP/renovate.json" >"$RUNNER_TEMP/updates.json"
+      # One commit without history, replaced every time.
+      - name: Publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: repos/${{ github.repository }}/git
+        run: |
+          blob="$(gh api "$REPO/blobs" -f encoding=utf-8 -F "content=@$RUNNER_TEMP/updates.json" --jq .sha)"
+          tree="$(gh api "$REPO/trees" -f 'tree[][path]=updates.json' -f 'tree[][mode]=100644' \
+            -f 'tree[][type]=blob' -f "tree[][sha]=$blob" --jq .sha)"
+          commit="$(gh api "$REPO/commits" -f "message=Updates report for ${GITHUB_SHA::7}" -f "tree=$tree" --jq .sha)"
+          gh api -X PATCH "$REPO/refs/heads/updates-report" -f "sha=$commit" -F force=true --silent ||
+            gh api "$REPO/refs" -f ref=refs/heads/updates-report -f "sha=$commit" --silent
+      # After publishing, so that the page shows the problem too.
+      - name: Fail if a version could not be looked up
+        run: jq -e '.problems | length == 0' "$RUNNER_TEMP/updates.json" >/dev/null ||
+          { jq -r '.problems[]' "$RUNNER_TEMP/updates.json"; exit 1; }

@@ -1,6 +1,6 @@
 name: Validate
 
-# Validates every push and PR (incl. Dependabot's version bumps) against the
+# Validates every push and PR (incl. Renovate's version bumps) against the
 # images pinned in compose.yaml. Uses the dummy secrets in
 # config/secrets.dummy.env, never 1Password; deploying is done from a local
 # machine with scripts/deploy.sh.
@@ -24,6 +24,8 @@ jobs:
         with:
           persist-credentials: false
       - run: scripts/check-env.sh
+      # Fails when something new is not tracked for updates.
+      - run: scripts/check-updates.py
 
   homeassistant:
     name: Validate Home Assistant config
