@@ -13,6 +13,23 @@ views:
   - type: grid
     cards:
     - type: heading
+      heading: Doors
+      icon: mdi:gate
+    - type: tile
+      entity: cover.front_gate
+      name: Front gate
+      features:
+      - type: cover-open-close
+      features_position: inline
+    - type: tile
+      entity: cover.garage_door
+      name: Garage door
+      features:
+      - type: cover-open-close
+      features_position: inline
+  - type: grid
+    cards:
+    - type: heading
       heading: Power
       icon: mdi:transmission-tower
     - type: gauge
