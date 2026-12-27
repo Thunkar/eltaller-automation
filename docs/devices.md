@@ -674,8 +674,8 @@ The file header explains how the cover drives the step-by-step input.
 - Tested with both reeds on 2026-12-27: the cover closes in 19 s and opens
   in 14 s, and HA shows opening, closing, open and closed.
 - Assist never sees the cover. It sees "Puerta del garaje", a voice-only
-  cover in `homeassistant/packages/doors.yaml` that mirrors the door and
-  refuses to open or close it. Both phones get an alert when the door
+  cover in `homeassistant/packages/doors.yaml` that mirrors the door,
+  closes it and refuses to open it. Both phones get an alert when the door
   stays open 10 minutes, then every 30 minutes.
 - The opener has no photocell yet. Its force limit reverses the door on an
   obstacle. Add a photocell before any automation closes the door.

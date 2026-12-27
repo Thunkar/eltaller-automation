@@ -4,8 +4,7 @@
 # Assist sees a voice-only cover per door instead (voice/house.yaml). Voice
 # Incubator's cover commands take every "puerta" phrase, so the doors must be
 # covers for its local answers to be right. A voice cover mirrors its door's
-# state. The gate's can close the gate and never open it. The garage door's
-# does neither: the opener has no photocell yet.
+# state, closes the door and never opens it.
 
 template:
   - binary_sensor:
@@ -42,11 +41,11 @@ template:
         state: "{{ states('cover.garage_door') }}"
         availability: "{{ has_value('cover.garage_door') }}"
         open_cover:
-          - stop: La puerta del garaje no se maneja por voz.
+          - stop: La puerta del garaje solo se abre con el mando.
             error: true
         close_cover:
-          - stop: La puerta del garaje no se maneja por voz.
-            error: true
+          - action: cover.close_cover
+            target: { entity_id: cover.garage_door }
 
 # Grego's and Cris's phones get a notification when a door has been open
 # for 10 minutes, then every 30 minutes until it closes, and one when it
