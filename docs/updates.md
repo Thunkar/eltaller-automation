@@ -48,7 +48,8 @@ thing is tracked.
 ## Do an update
 
 - **An image or a package:** merge Renovate's PR, pull, and deploy. GitHub
-  runs CI on the PR after you click *Approve workflows*.
+  runs CI on the PR after you click *Approve workflows*. Before that, the
+  PR's green check is only Renovate's, for the release's age.
   Renovate opens at most 8 at a time, and linuxserver's on Mondays. A release
   must be 3 days old, but most `ghcr.io` images give no date and get their PR
   at once. HA's and ESPHome's `.0` releases usually get a fix within days.

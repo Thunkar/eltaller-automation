@@ -16,7 +16,8 @@ permissions:
 
 concurrency:
   group: updates
-  cancel-in-progress: true
+  # A push must not stop the pull requests halfway.
+  cancel-in-progress: false
 
 env:
   RENOVATE_IMAGE: ghcr.io/renovatebot/renovate:45.56.0@sha256:0190da03e9fd33a6140ff2f0dd4ce404a41bd06092b071b03996ce634b6e130b
