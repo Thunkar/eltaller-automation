@@ -13,7 +13,6 @@ set -euo pipefail
 NEW="$1"
 STACK="$2"
 DEPLOYED="$STACK/.deployed"
-MANAGED_DIRS=(homeassistant esphome backup immich files assistant mdns camera-cloud heat-pump-gate firewall deployer agent dnsmasq caddy frigate voice)
 # Files that only the NAS writes, never git: the deploy neither replaces nor
 # removes them. It seeds each one with an empty list if it is missing.
 NAS_OWNED=(homeassistant/automations.yaml)
@@ -22,7 +21,8 @@ NAS_OWNED=(homeassistant/automations.yaml)
 # files only in the live dir are runtime state (.storage, db, …): not ours.
 if [[ -d "$DEPLOYED" ]]; then
   drift=""
-  for d in "${MANAGED_DIRS[@]}"; do
+  for d in "$NEW"/*/; do
+    d="$(basename "$d")"
     [[ -d "$DEPLOYED/$d" ]] || continue # not deployed yet
     drift+="$(diff -rq "$DEPLOYED/$d" "$STACK/$d" 2>&1 | grep -v "^Only in $STACK/$d" || true)"
   done
@@ -39,38 +39,15 @@ if [[ -d "$DEPLOYED" ]]; then
   fi
 fi
 
-ha_changed=1
-if [[ -d "$DEPLOYED/homeassistant" ]] && diff -rq "$DEPLOYED/homeassistant" "$NEW/homeassistant" >/dev/null; then
-  ha_changed=0
-fi
-backup_changed=1
-if [[ -d "$DEPLOYED/backup" ]] && diff -rq "$DEPLOYED/backup" "$NEW/backup" >/dev/null; then
-  backup_changed=0
-fi
-immich_changed=1
-if [[ -d "$DEPLOYED/immich" ]] && diff -rq "$DEPLOYED/immich" "$NEW/immich" >/dev/null; then
-  immich_changed=0
-fi
-files_changed=1
-if [[ -d "$DEPLOYED/files" ]] && diff -rq "$DEPLOYED/files" "$NEW/files" >/dev/null; then
-  files_changed=0
-fi
-frigate_changed=1
-if [[ -d "$DEPLOYED/frigate" ]] && diff -rq "$DEPLOYED/frigate" "$NEW/frigate" >/dev/null; then
-  frigate_changed=0
-fi
-dnsmasq_changed=1
-if [[ -d "$DEPLOYED/dnsmasq" ]] && diff -rq "$DEPLOYED/dnsmasq" "$NEW/dnsmasq" >/dev/null; then
-  dnsmasq_changed=0
-fi
-caddy_changed=1
-if [[ -d "$DEPLOYED/caddy" ]] && diff -rq "$DEPLOYED/caddy" "$NEW/caddy" >/dev/null; then
-  caddy_changed=0
-fi
-incubator_changed=1
-if cmp -s "$DEPLOYED/voice/incubator-patch.py" "$NEW/voice/incubator-patch.py" &&
-  cmp -s "$DEPLOYED/voice/incubator_echo.py" "$NEW/voice/incubator_echo.py"; then
-  incubator_changed=0
+# The services whose config changed, by container name: scripts/deploy.sh
+# restarts them.
+same() { diff -rq "$DEPLOYED/$1" "$NEW/$1" >/dev/null 2>&1; }
+changed=()
+for d in homeassistant backup immich files frigate dnsmasq caddy; do
+  same "$d" || changed+=("$d")
+done
+if ! same voice/incubator-patch.py || ! same voice/incubator_echo.py; then
+  changed+=(voice-incubator)
 fi
 
 # Files deployed before but deleted from git.
@@ -123,11 +100,4 @@ done
 chown "${OWNER:?}" "$STACK/.env"
 
 echo "applied"
-echo "HA_CHANGED=$ha_changed"
-echo "BACKUP_CHANGED=$backup_changed"
-echo "IMMICH_CHANGED=$immich_changed"
-echo "FILES_CHANGED=$files_changed"
-echo "FRIGATE_CHANGED=$frigate_changed"
-echo "DNSMASQ_CHANGED=$dnsmasq_changed"
-echo "CADDY_CHANGED=$caddy_changed"
-echo "INCUBATOR_CHANGED=$incubator_changed"
+echo "CHANGED=${changed[*]}"

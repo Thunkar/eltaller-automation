@@ -1,4 +1,4 @@
-# Home Assistant Voice Preview Edition in the living room, on the Voice
+# Home Assistant Voice Preview Edition in the studio, on the Voice
 # Incubator firmware: a satellite of the voice-incubator container
 # (compose.yaml, docs/assistant.md), not of Home Assistant's Assist.
 #
@@ -14,7 +14,8 @@
 #   - common/base.yaml: the encrypted API and OTA, the house WiFi and the
 #     WiFi sensors, like every other device here. HA's ESPHome integration
 #     still connects, for the Mute switch and the LED Ring light.
-#   - The hostname voice-livingroom, so HA keeps its config entry.
+#   - The hostname voice-livingroom, from when it was in the living room, so
+#     HA keeps its config entry.
 #   - A 60 s call timeout (below).
 substitutions:
   name: voice-livingroom

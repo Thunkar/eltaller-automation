@@ -1,7 +1,5 @@
 # Real secrets never enter git. They live in 1Password, and scripts/deploy.sh
-# renders the files below outside the working tree. .secrets/ held them
-# before the move to 1Password.
-.secrets/
+# renders these files outside the working tree.
 secrets.yaml
 .env
 

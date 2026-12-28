@@ -397,7 +397,7 @@ services:
       retries: 3
 
   # --- Music -----------------------------------------------------------------
-  # Music Assistant: YouTube Music on the Echo Dot and other players. HA's
+  # Music Assistant: YouTube Music on the Echos and other players. HA's
   # music_assistant integration connects to it at http://127.0.0.1:8095.
   music-assistant:
     image: ghcr.io/music-assistant/server:2.11.2@sha256:07fb767987d2589d797416bd5616b72c6f7833776becfeb35bff03117c2effdb
@@ -612,7 +612,7 @@ services:
       start_period: 120s
       retries: 3
 
-  # Voice Incubator (OHF-Voice/voice-incubator): the living room Voice PE's
+  # Voice Incubator (OHF-Voice/voice-incubator): the studio Voice PE's
   # server. The satellite detects the wake word generously; this checks each
   # detection again, recognizes the command in Spanish, and hands questions to
   # Claude (conversation.claude). docs/assistant.md explains it.
@@ -641,7 +641,7 @@ services:
     # has no login and can run actions in HA: keep it on the LAN. The app's
     # Wyoming service gives HA's "Voice Incubator" pipeline the app's
     # speech-to-text and commands, for satellites that aren't the app's, such
-    # as the Echo Dot. It listens on 127.0.0.1:10800, where only HA reaches
+    # as the Echos. It listens on 127.0.0.1:10800, where only HA reaches
     # it: without --wyoming-host the image listens on every address.
     command: ["--language", "es", "--wyoming-host", "127.0.0.1"]
     # The image's entrypoint, after one fix. The app hears a sentence with a
@@ -1035,8 +1035,8 @@ networks:
     driver_opts:
       com.docker.network.bridge.name: docker-agent
   # The home LAN itself (macvlan on the NAS's port), for the addresses of
-  # camera-cloud, caddy and mdns. The NAS can't reach them; the rest of the
-  # LAN can.
+  # camera-cloud, heat-pump-gate, caddy and mdns. The NAS can't reach them. The
+  # rest of the LAN can.
   lan:
     driver: macvlan
     driver_opts:

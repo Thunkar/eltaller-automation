@@ -6,6 +6,8 @@
 #
 # Needs docker.
 set -euo pipefail
+# Dummy secrets unless a caller (the deploy) already loaded the real ones.
+export ELTALLER_SECRETS="${ELTALLER_SECRETS:-dummy}"
 source "$(dirname "$0")/lib/env.sh"
 cd "$(dirname "$0")/.."
 

@@ -14,6 +14,7 @@
 set -euo pipefail
 [[ $# == 0 || "$*" == --deploy ]] || { echo "usage: $0 [--deploy]" >&2; exit 2; }
 source "$(dirname "$0")/lib/env.sh"
+source "$(dirname "$0")/lib/nas.sh"
 cd "$(dirname "$0")/.."
 
 # What scripts/deploy.sh uses itself: HA's API and scripts/voice-sync.py.
@@ -23,6 +24,6 @@ names="$(comm -12 <(sort -u <<<"$used") <(sed -nE 's/^([A-Z][A-Z0-9_]*)=.*/\1/p'
 
 for name in $names; do
   printf '%s=%q\n' "$name" "${!name:?}"
-done | ssh -o BatchMode=yes "$NAS_SSH_USER@$NAS_HOST" "umask 077 && mkdir -p $NAS_DOCKER_DIR/deployer &&
+done | nas "umask 077 && mkdir -p $NAS_DOCKER_DIR/deployer &&
   chmod 700 $NAS_DOCKER_DIR/deployer && cd $NAS_DOCKER_DIR/deployer && cat > secrets.new && mv secrets.new secrets.env${1:+ && touch again}"
 echo "copied $(wc -l <<<"$names") secrets to the NAS"
