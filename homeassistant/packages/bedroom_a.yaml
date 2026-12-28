@@ -1,0 +1,28 @@
+# Amelia's room wall switches: a flip of either one toggles the ceiling light.
+#
+# The fan has power all the time, so its board never restarts. Each wall switch
+# only feeds the input of its own Sonoff MINIR4M (Matter), whose L Out is
+# empty. A relay toggles on every flip, and that change is the signal. Its on
+# or off state means nothing.
+#
+# The light is ESPHome's light.bedroom_a_ceiling_light, which sends the
+# remote's toggle code. If HA is down, the wall switches do nothing; the remote
+# works.
+
+automation:
+  - id: bedroom_a_wall_switches_toggle_light
+    alias: Amelia's wall switches toggle the light
+    description: Each flip of either wall switch in Amelia's room toggles the ceiling light. See packages/bedroom_a.yaml.
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id:
+          - switch.bedroom_a_door_switch
+          - switch.bedroom_a_bed_switch
+        # A power cut or a restart of the relay is not a flip.
+        not_from: [unknown, unavailable]
+        not_to: [unknown, unavailable]
+    actions:
+      - action: light.toggle
+        target:
+          entity_id: light.bedroom_a_ceiling_light
