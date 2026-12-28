@@ -90,17 +90,16 @@ front unit, switch the breaker back on, and flash. The device keeps its
 name and config when it goes back to its own base.
 
 Check that the AP you flash is the device in front of you, and check its
-module before you pick the image. Units of the same model can carry
-different WiFi modules. Six Pressman thermostats were bought together.
-Four have a T1-3S (BK7238, Tuya firmware 3.0.22, MAC prefix BC:35:1E).
-The main bedroom has a CB3S (BK7231N, firmware 3.1.17, MAC prefix
-38:A5:C9). The attic has a CB3S with firmware 2.1.17 (MAC prefix
-B8:06:0D), on another board revision. Upstairs, the main bedroom's AP was in range of a bedroom whose
-own AP was too weak, so the wrong unit was probed at first. Run
-`scripts/tuya-ap-devinfo.py`, and flash only when the product key, the
-firmware and the module all match the image. The Tuya firmware version
-points to the module type: compare it with the compatibility wiki, then
-confirm by reading the module's marking.
+module before you pick the image. Units of the same model can carry different
+WiFi modules. Six Pressman thermostats were bought together. Four have a T1-3S
+(BK7238, Tuya firmware 3.0.22, MAC prefix BC:35:1E). The main bedroom has a
+CB3S (BK7231N, firmware 3.1.17, MAC prefix 38:A5:C9). The attic has a CB3S
+with firmware 2.1.17 (MAC prefix B8:06:0D), on another board revision.
+Upstairs, the main bedroom's AP was in range of a bedroom whose own AP was too
+weak, so the wrong unit was probed at first. Run `scripts/tuya-ap-devinfo.py`,
+and flash only when the product key, the firmware and the module all match the
+image. The Tuya firmware version points to the module type: compare it with
+the compatibility wiki, then confirm by reading the module's marking.
 
 ### From the Linux machine (`wlan0`)
 
@@ -202,11 +201,11 @@ needs OpenSSL headers.
      ```
 
 3. Find the device on the LAN:
-   `avahi-resolve -4 -n kickstart-bk7238-tuya.local`
-   (macOS: `dns-sd -G v4 kickstart-bk7238-tuya.local`). The T1 units joined
-   within a minute. The CB3S (BK7231N) unit took about 10 minutes and did
-   not answer meanwhile, with no AP either. Wait, then sweep the LAN and
-   look for its MAC:
+   `avahi-resolve -4 -n kickstart-bk7238-tuya.local` (macOS:
+   `dns-sd -G v4 kickstart-bk7238-tuya.local`). The T1 units joined within a
+   minute. The CB3S (BK7231N) unit took about 10 minutes and did not answer
+   meanwhile, with no AP either. Wait, then sweep the LAN and look for its
+   MAC:
    `for i in $(seq 1 254); do (ping -c1 -W1 192.168.1.$i >/dev/null &); done; sleep 3; ip neigh | grep -i <mac prefix>`.
 
 From here on, the device is on the LAN. Run the rest from the Linux machine,

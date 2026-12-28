@@ -1,6 +1,6 @@
 # Devices
 
-Status legend: ✅ in HA · 🔧 planned · ❓ need info
+Status legend: ✅ works in HA · 🔧 something is left to do, and the text says what
 
 ## Energy meter: Shelly EM ✅
 
@@ -66,8 +66,8 @@ Setup (one time):
    serves it, then continue in HA.
 4. On your phone, open `https://tesla.com/_ak/car.anothercoffeefor.me` to add
    the key to the car.
-5. Fix the placeholder entity IDs in the "Car adapter" section of
-   `ev_charging.yaml`. Deploy.
+5. If the car has another name, change its entity IDs (`model_3_*`) in the
+   "Car adapter" section of `ev_charging.yaml`. Deploy.
 6. Turn on `input_boolean.ev_smart_charging`.
 
 The Fleet API bills per use (about $1 per 1,000 commands, with a monthly
@@ -93,7 +93,6 @@ the protocols and the sending code.
   the air. Added to HA on 2026-12-04 as `light.studio_ceiling_light` and
   `fan.studio_ceiling_fan`.
 - HA finds it by name (`fan-studio.local`), so it needs no fixed address.
-
 - The remote is one-way, so HA shows the state it last commanded, not the
   fan's real state. The board restores that state when it restarts. After a
   power cut it assumes the light on and the blades stopped, as the fan does.
@@ -135,36 +134,21 @@ as its remote. `esphome/common/ceiling-fan-c3.yaml` has the hardware.
 - To do: replace each wall switch with a Sonoff Matter relay with L Out
   empty, as in the studio, so the fan always has power.
 
-## Living room speaker: Home Assistant Voice PE (ESPHome `voice-livingroom`) ✅
+## Studio speaker: Home Assistant Voice PE (ESPHome `voice-livingroom`) ✅
 
 `esphome/voice-livingroom.yaml`. A Home Assistant Voice Preview Edition
-(MAC 20F83B0B07FF), set up on 2026-12-14. Its wake word is "Okay Nabu", and
-it uses the pipeline *Español*. Claude still answers English questions in
-English.
+(MAC 20F83B0B07FF), in HA since 2026-12-14. Its wake word is "Okay Nabu".
 
-- The wake word model is OHF's okay_nabu_v17 (since 2026-12-15), which
-  OHF trained on about 60 languages, Spanish included. Nabu Casa's stock
-  model often missed "Okay Nabu" from 4 m. The wake word's mic gain is 8,
-  double Nabu Casa's.
-- The wake word sensitivity select has two settings below OHF's "Very
-  sensitive" (cutoff 0.82 for v17): "Extra sensitive" (0.75) and
-  "Maximum sensitivity" (0.65), in use. Real wake-ups scored 0.66-0.71,
-  so the higher settings miss them. If it wakes up on its own, try
-  "Extra sensitive".
-- ESPHome allows one active wake word on a device. HA offers a second wake
-  word with its own pipeline, but the device ignores it.
-- The firmware is Nabu Casa's config, built with this repo's ESPHome. The
-  file header explains why. Update it with
-  `scripts/flash-esphome.sh voice-livingroom`.
-- The migration from Nabu Casa's firmware kept HA's API key: the key went
-  from HA's config entry into 1Password (`api-key-voice-livingroom`), so HA
-  kept its connection. The stock firmware can't receive an encrypted
-  upload, so the first install allowed a plaintext upload
-  (`allow_plaintext_upload: true`) in a temporary copy of
+- Since 2026-12-16 it runs the Voice Incubator firmware. The device detects the
+  wake word generously. The `voice-incubator` container checks each detection
+  again and answers (`docs/assistant.md`).
+- It was in the living room first, and its names stay. The hostname is
+  `voice-livingroom`, and its entities start with `living_room_voice_`.
+- `esphome/voice-incubator/README.md` explains how to update the firmware.
+- Nabu Casa's stock firmware can't receive an encrypted upload. To install this
+  config over it, set `allow_plaintext_upload: true` in a temporary copy of
   `common/base.yaml`. Later installs are encrypted.
-- HA finds it by name (`voice-livingroom.local`), so it needs no fixed
-  address. Its entities start with `living_room_voice_`, for example
-  `assist_satellite.living_room_voice_assist_satellite`.
+- HA finds it by name (`voice-livingroom.local`), so it needs no fixed address.
 
 ## Living room TV: TCL Smart TV Pro (Google TV) ✅
 
@@ -243,7 +227,7 @@ they keep working.
 Sonoff MINI-RBS roller shutter switches (Matter over WiFi, ESP32), one per
 shutter motor, in the wall box of the shutter's switch. HA controls them
 locally over Matter, like the MINIR4M relays above. Pair them the same way,
-and remove Google's fabric afterwards. More blinds will follow.
+and remove Google's fabric afterwards. All 11 blinds of the house have one.
 
 - ✅ Living room blind 1 (`cover.living_room_blind_1`): Matter node 7 at
   192.168.1.119 (MAC 20E7C8C510C4), paired 2026-12-10 with HA's fabric only.
@@ -251,7 +235,7 @@ and remove Google's fabric afterwards. More blinds will follow.
   Rewired and calibrated 2026-12-10. Its *Reverse motor direction* switch
   stays off.
   - Its WiFi signal read -69 dBm at pairing.
-- 🔧 Living room blind 2 (`cover.living_room_blind_2`): Matter node 8 at
+- ✅ Living room blind 2 (`cover.living_room_blind_2`): Matter node 8 at
   192.168.1.125 (MAC 20E7C8C5A1E8), paired 2026-12-11 with HA's fabric only.
   It is in the same outer wall as blind 1, at the opposite corner.
   - Its WiFi signal read -65 dBm at pairing.
@@ -262,7 +246,7 @@ and remove Google's fabric afterwards. More blinds will follow.
   - The first pairing never reached HA. The second, from the HA app, named
     it "SONOFF WiFi Smart Switch 5", and half its entity IDs took that name.
     Rename every entity when you rename a blind.
-- 🔧 Living room blind 4 (`cover.living_room_blind_4`): Matter node 10 at
+- ✅ Living room blind 4 (`cover.living_room_blind_4`): Matter node 10 at
   192.168.1.128 (MAC 20E7C8C5C6A8), paired 2026-12-11 with HA's fabric only.
   It is in the living room's top wall, at the other end from blind 3.
   - Its WiFi signal read -51 dBm at pairing.
@@ -286,11 +270,11 @@ and remove Google's fabric afterwards. More blinds will follow.
   192.168.1.198 (MAC 20E7C8C62A9C), paired 2026-12-21 with HA's fabric only.
   It is in the attic's terrace wall, in front of the stairs.
   - Its WiFi signal read -77 dBm at pairing.
-- 🔧 Kitchen blind 1 (`cover.kitchen_blind_1`): Matter node 17 at
+- ✅ Kitchen blind 1 (`cover.kitchen_blind_1`): Matter node 17 at
   192.168.1.158 (MAC 20E7C8C5ACA0), paired 2026-12-21 with HA's fabric only.
   It is in the kitchen's bottom wall, at the corner it shares with blind 2.
   - Its WiFi signal read -67 dBm at pairing.
-- 🔧 Kitchen blind 2 (`cover.kitchen_blind_2`): Matter node 16 at
+- ✅ Kitchen blind 2 (`cover.kitchen_blind_2`): Matter node 16 at
   192.168.1.153 (MAC 20E7C8C5BF34), paired 2026-12-21 with HA's fabric only.
   It is in the kitchen's short outer wall that faces the entrance recess,
   at the corner it shares with blind 1's window. That wall is short, so
@@ -311,14 +295,14 @@ Each blind gets these settings in HA:
   list.
 - Exposed to Assist.
 - Its firmware entity disabled, as for the relays.
-- On the Lights and blinds tab: a window mark in the wall of its window on
-  the floor plan, and a tile in the folding section under its floor's plan
-  (an Expander Card, `www/expander-card/`). The tile shows the blind's short
-  name, such as "Kitchen 1", with its buttons inline. The mark is an `image` element
+- On the Lights and blinds tab: a window mark in the wall of its window on the
+  floor plan, and a tile in the folding section under its floor's plan (an
+  Expander Card, `www/expander-card/`). The tile shows the blind's short name,
+  such as "Kitchen 1", with its buttons inline. The mark is an `image` element
   with `www/floorplan/blind-vertical-open.svg` (light glass), and
-  `blind-vertical-closed.svg` (dark slats) while the blind is closed. It
-  fades while the blind moves. Tap it for the controls. A blind in a
-  horizontal wall uses the `blind-horizontal-*.svg` pair instead.
+  `blind-vertical-closed.svg` (dark slats) while the blind is closed. It fades
+  while the blind moves. Tap it for the controls. A blind in a horizontal wall
+  uses the `blind-horizontal-*.svg` pair instead.
 
 Calibrate each blind once, at the device:
 
@@ -351,14 +335,12 @@ The first blind needed both swaps.
 If the wall switch acts wrongly, press the button three times quickly to
 change the switch mode.
 
-## Smart plugs: Tuya (`tuya_local`) 🔧
+## Smart plugs: Tuya (`tuya_local`) ✅
 
 Older Tuya smart plugs, paired in the Smart Life app. They keep their Tuya
 firmware. HA controls them on the LAN through `tuya_local`, vendored in
 `homeassistant/custom_components/tuya_local` from
-[make-all/tuya-local](https://github.com/make-all/tuya-local) 2026.12.0
-(commit 27fbd1a). It needs HA 2026.11 or later. To update it, copy a newer
-release's `custom_components/tuya_local` over it.
+[make-all/tuya-local](https://github.com/make-all/tuya-local).
 
 - ✅ Living room "Ambient light" (`light.living_room_ambient_light`): the
   plug of the LED strip behind the TV, at 192.168.1.59. Type
@@ -397,7 +379,7 @@ Add a plug:
    the change to fix its address, and run
    `scripts/router-sync.sh --apply` to block its internet access.
 
-## Thermostats: Pressman WiFi (Tuya → ESPHome) ✅🔧
+## Thermostats: Pressman WiFi (Tuya → ESPHome) ✅
 
 Six Pressman thermostats, ref. **0180085003** ([manual](https://sistemasdetuberiapressman.com/wp-content/uploads/2024/10/0180085003-Manual-on-line-TERMOSTATO-DIGITAL-PROGRAMABLE-CWIFI-PRESSMAN.pdf)).
 Five are flashed to ESPHome over WiFi, so they no longer use the Tuya cloud.
@@ -444,8 +426,8 @@ control.
   base, next to the machine. See `docs/tuya-flashing.md`.
 - Main bedroom: the CB3S MCU never reports DP104 (the away setpoint). The
   config does not use DP104, so this changes nothing.
-- 🔧 Attic: a Meross MTS215B (Matter SKU MTS215BMA, MAC C4E7AE266532,
-  firmware 9.3.12) replaces it, at 192.168.1.40. It is a 230 V
+- ✅ Attic: a Meross MTS215B (Matter SKU MTS215BMA, MAC C4E7AE266532,
+  firmware 9.3.12), at 192.168.1.40, replaced the Pressman unit. It is a 230 V
   water-heating thermostat with a 3 A relay.
   - Wiring: the relay is a dry contact, so a bridge links L to COM. The
     valve wire is on NO, because the actuators open when powered.
@@ -459,9 +441,8 @@ control.
     after an off and on cycle.
   - HA reaches that API through `meross_lan`, vendored in
     `homeassistant/custom_components/meross_lan` from
-    [nilvanis/meross_lan](https://github.com/nilvanis/meross_lan) v6.0.3
-    (commit 394a4ba), unchanged. That fork adds the Summer mode switch. To
-    update it, copy a newer release's `custom_components/meross_lan` over it.
+    [nilvanis/meross_lan](https://github.com/nilvanis/meross_lan), unchanged.
+    That fork adds the Summer mode switch.
   - In HA since 2026-12-06 as device "Thermostat attic" (Attic area):
     `climate.thermostat_attic` (off, auto and the season the switch
     selects, with the relay as its action), `switch.thermostat_attic_summer_mode`
@@ -479,9 +460,9 @@ control.
     closer to the other rooms. The thermostat stores it, not this repo.
   - The house mode and House target include it. `packages/heating.yaml`
     sets its Summer mode switch to the house mode first.
-  - The Heating tab shows it like the other rooms. `binary_sensor.thermostat_attic_heating`
-    (in `packages/heating.yaml`) is on while the relay is on, from the
-    climate's action.
+  - The Heating tab shows it like the other rooms.
+    `binary_sensor.thermostat_attic_heating` (in `packages/heating.yaml`) is
+    on while the relay is on, from the climate's action.
   - Meross cloud: offline since its removal from the Meross app
     (`Appliance.System.All` reports online status 2, link "disconnect").
     It is still configured for `mqtt.meross.com:443` (user 4899841), so it
@@ -581,12 +562,11 @@ answers on 192.168.1.108, Dahua's factory address, with the same MAC.
 - Streams: `rtsp://<camera>:554/cam/realmonitor?channel=1&subtype=0` (main:
   HEVC 1920x1080, 25 fps, about 0.3 Mbit/s on a still scene) and `subtype=1`
   (H.264 640x480, for detection: a 16:9 picture squeezed into 4:3, which
-  Frigate scales to 640x360). Both carry AAC audio. ONVIF answers on
-  port 80. The main stream is capped at 1024 kbit/s. On 2026-12-18 the
-  detection stream went from 25 fps and 512 kbit/s to 5 fps and 256
-  kbit/s, set over ONVIF: Frigate detects at 5 fps, and the camera's weak
-  WiFi can't carry more. Browsers other than Chrome, Edge and Safari can't play the HEVC
-  recordings.
+  Frigate scales to 640x360). Both carry AAC audio. ONVIF answers on port 80.
+  The main stream is capped at 1024 kbit/s. On 2026-12-18 the detection stream
+  went from 25 fps and 512 kbit/s to 5 fps and 256 kbit/s, set over ONVIF:
+  Frigate detects at 5 fps, and the camera's weak WiFi can't carry more.
+  Browsers other than Chrome, Edge and Safari can't play the HEVC recordings.
 - Keep the camera's TLS setting off. With it on, port 554 speaks only
   RTSP over TLS, with a self-signed certificate, and plain RTSP is reset.
 - `automation.garage_person_alert` (`packages/garage_camera.yaml`) sends
@@ -618,7 +598,7 @@ answers on 192.168.1.108, Dahua's factory address, with the same MAC.
   2026-12-17. If a firmware update changes the protocol, the camera starts
   to drop again. The camera can't update its firmware without the cloud.
 
-## Garage door (ESPHome `garage-door`) ✅🔧
+## Garage door (ESPHome `garage-door`) 🔧
 
 The garage's tilting door, on springs. A Leroy Merlin "Motor puerta
 basculante 800" (ref. 15281364) drives it on a chain. Obramat sells the same
@@ -651,10 +631,11 @@ The file header explains how the cover drives the step-by-step input.
   by hand still reads right. It connects GPIO33 to GND. The open-end reed
   sits on the rail, at the carriage's open stop, and connects GPIO32 to
   GND. The reeds are QWORK MC-38, sold as normally open.
-- Board MAC `48:af:f3:c6:67:2c` (the second board), at 192.168.1.223 by
-  DHCP. Flashed over serial and added to HA on 2026-12-27. It browns out and boot-loops on a weak supply, such as a USB
-  adapter's 3V3 pin or 5 V into the screw terminal. Bench power is
-  12-24 V on the screw terminal or 5 V on the 5V pin.
+- Board MAC `48:af:f3:c6:67:2c` (the second board), at 192.168.1.223 by DHCP.
+  Flashed over serial and added to HA on 2026-12-27. It browns out and
+  boot-loops on a weak supply, such as a USB adapter's 3V3 pin or 5 V into the
+  screw terminal. Bench power is 12-24 V on the screw terminal or 5 V on the
+  5V pin.
 - Tested on the door on 2026-12-22, without the reeds: the relay drives PB,
   and "Moving" follows the motor. A press while the door opens stops it,
   and the next press closes it. A full close takes about 19 s, and a full
@@ -681,7 +662,7 @@ The file header explains how the cover drives the step-by-step input.
   cover in `homeassistant/packages/doors.yaml` that mirrors the door,
   closes it and refuses to open it. Both phones get an alert when the door
   stays open 10 minutes, then every 30 minutes.
-- The opener has no photocell yet. Its force limit reverses the door on an
+- 🔧 The opener has no photocell yet. Its force limit reverses the door on an
   obstacle. Add a photocell before any automation closes the door.
 
 ## Front gate (ESPHome `front-gate`) ✅
@@ -730,7 +711,7 @@ as the garage door's) drives it:
 - Both phones get an alert when the gate stays open 10 minutes, then every
   30 minutes, and a message when it closes.
 
-## Heat pump: Kosner Aquaris MD 12 Integra ✅🔧
+## Heat pump: Kosner Aquaris MD 12 Integra ✅
 
 A Midea M-Thermal heat pump with a **KJRH-120F** wired controller (model code
 `171H120F`, type C3). The controller has its own WiFi module.
@@ -793,8 +774,7 @@ A Midea M-Thermal heat pump with a **KJRH-120F** wired controller (model code
 - `packages/heat_pump.yaml` also has `sensor.heat_pump_energy` for the Energy
   dashboard, and `sensor.rest_of_house_power`: the house without the car and
   the heat pump.
-
-- 🔧 It can become the second large load that the energy limiter sheds.
+- It can become the second large load that the energy limiter sheds.
 
 Pair it again:
 
@@ -855,4 +835,3 @@ findings and the options.
   maintenance visit. Nobody has published this for these heat pumps, so it
   needs development, and the connector's pins must be measured first.
 - `tgenov/ha-iletcomfort` is not an option: it only works through the cloud.
-

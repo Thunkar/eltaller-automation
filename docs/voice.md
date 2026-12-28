@@ -177,14 +177,13 @@ made "pon el podcast en el ordenador" turn the PC on.
 1. In HA, give the device an English name and an area.
 2. Run `scripts/voice-sync.sh`. HA exposes the new entities by default, so
    they show up as differences.
-3. In `voice/house.yaml`, add the entities that voice should control.
-   Give each one Spanish aliases, with a bare name ("lámpara", "Echo"), so
-   that Voice Incubator can pair it with a room ("del salón"). Add
+3. In `voice/house.yaml`, add the entities that voice should control. Give
+   each one Spanish aliases, with a bare name ("lámpara", "Echo"), so that
+   Voice Incubator can pair it with a room ("del salón"). Add
    `own_name_alias: true` for a media player: Claude's media tools find
-   players by name.
-   A child's room also has the child's name as an alias: "la persiana de
-   Amelia". Without it, the command ignored the name and moved the blind of
-   the speaker's room (2026-12-27).
+   players by name. A child's room also has the child's name as an alias: "la
+   persiana de Amelia". Without it, the command ignored the name and moved the
+   blind of the speaker's room (2026-12-27).
 4. Add a `note` when Claude needs to know how to use the device.
 5. Add a Soniox term only for a word that Soniox mishears, such as a name
    ("Jeffrey"). Every term goes to Soniox with each request.

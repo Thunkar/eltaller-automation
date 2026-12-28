@@ -1,9 +1,8 @@
 # Services
 
-Every service on the NAS runs from `compose.yaml` as the `eltaller` stack.
-git holds how each
-service runs. Each app keeps its own settings and data in its data folder,
-which `scripts/deploy.sh` never touches.
+Every service on the NAS runs from `compose.yaml` as the `eltaller` stack. git
+holds how each service runs. Each app keeps its own settings and data in its
+data folder, which `scripts/deploy.sh` never touches.
 
 | Service | URL on the LAN | Data on the NAS | Settings managed in |
 |---|---|---|---|
@@ -137,10 +136,11 @@ names, and `dnsmasq` is the DNS and DHCP server. DSM does none of them.
 
 Caddy has its own address because DSM's nginx holds ports 80 and 443 on the
 NAS, and because Docker on DSM hides each client's address behind a published
-port. It reaches the services over a private Docker network, where the NAS
-is `172.30.0.1`. So a service must listen on that address or on all of them.
-The NAS itself can't reach Caddy's LAN address, because of how macvlan works.
-The other devices can.
+port. It reaches the services over a private Docker network, where the NAS is
+`172.30.0.1`. So a service must listen on that address or on all of them. HA
+accepts proxied requests only from that network (`trusted_proxies` in
+`homeassistant/http.yaml`). The NAS itself can't reach Caddy's LAN address,
+because of how macvlan works. The other devices can.
 
 ## Local names
 
@@ -202,8 +202,8 @@ Docker network that Caddy shares has no port on the NAS. Its block uses
   zone.
 
 To add, change or remove a service, edit `sites` in 1Password and run
-`scripts/push-secrets.sh --deploy`. For a name outside the subdomain, edit `extra-names`
-too.
+`scripts/push-secrets.sh --deploy`. For a name outside the subdomain, edit
+`extra-names` too.
 
 ### Client certificates
 
@@ -248,16 +248,14 @@ user `admin`, password in the `esphome` item in 1Password.
 
 HA does this with `ingress`, vendored in
 `homeassistant/custom_components/ingress` from
-[lovelylain/hass_ingress](https://github.com/lovelylain/hass_ingress) 1.4.0
-(commit 6c88cc7), with no local changes. It lets a request through only with
-two cookies:
+[lovelylain/hass_ingress](https://github.com/lovelylain/hass_ingress), with no
+local changes. It lets a request through only with two cookies:
 
 - The panel's token. HA gives it only to admins.
 - A session, which HA gives only to a logged-in user. It expires 5 minutes
   after its last use.
 
-Never set `static_token`: it opens the panel without an HA login. To update
-the integration, copy a newer release's `custom_components/ingress` over it.
+Never set `static_token`: it opens the panel without an HA login.
 
 ## Frigate
 
@@ -275,12 +273,11 @@ camera is in `docs/devices.md` (*Garage camera*).
   variable (`GARAGE_CAMERA_PASSWORD`), never in `frigate/config.yml`.
 - **HA:** the Frigate integration (vendored in
   `homeassistant/custom_components/frigate` from
-  [frigate-hass-integration](https://github.com/blakeblackshear/frigate-hass-integration)
-  v5.16.0) connects to `http://127.0.0.1:5005`, Frigate's API without login
+  [frigate-hass-integration](https://github.com/blakeblackshear/frigate-hass-integration))
+  connects to `http://127.0.0.1:5005`, Frigate's API without login
   (port 5000 in the container: DSM's web UI holds 5000 on the NAS).
   It also needs the MQTT integration, connected to the `mqtt` broker on
-  `127.0.0.1:1883`. To update the integration, copy a newer release's
-  `custom_components/frigate` over it.
+  `127.0.0.1:1883`.
 - **Config:** `frigate/config.yml`, checked by `scripts/check-frigate.sh`
   on each deploy and in CI. Frigate's UI writes zones and masks to the same
   file on the NAS: run `scripts/pull-from-nas.sh` and commit before the next
@@ -461,12 +458,12 @@ iOS), on one shared account. Its login is in 1Password.
   `/volume2/docker/immich/backups` at 02:00, before the offsite backup. The
   backup skips the live database, the thumbnails, the transcoded videos and
   Redis, which Immich rebuilds.
-- **Updates:** read the release notes first. Update the server, Postgres
-  and Valkey images together, as the release's `docker-compose.yml` pins
-  them. Renovate only proposes the server.
-  A new major version of Postgres can't read the old data. Stop Immich and
-  Postgres, and run the same image with the suffix `-upgrade` once on
-  `immich/postgres`. It keeps the old data in `<old version>.bak` there.
+- **Updates:** read the release notes first. Update the server, Postgres and
+  Valkey images together, as the release's `docker-compose.yml` pins them.
+  Renovate only proposes the server. A new major version of Postgres can't
+  read the old data. Stop Immich and Postgres, and run the same image with the
+  suffix `-upgrade` once on `immich/postgres`. It keeps the old data in
+  `<old version>.bak` there.
 
 ### Setting it up
 
@@ -494,7 +491,7 @@ iOS), on one shared account. Its login is in 1Password.
 FileBrowser Quantum, a web file manager for `archive/documents`. It can
 upload, download, rename, move and delete. The rest of `archive` isn't
 served. Phones and the Mac use it in the browser, which sends the device's
-certificate. It replaced a WebDAV server on 2026-12-21.
+certificate.
 
 - **Login:** the Login item `files` in 1Password, one login for everyone.
   It is the admin account. FileBrowser sets its password again from
@@ -703,13 +700,14 @@ Storage Box.
   it. HA makes its own backup every night at 02:30, with the database
   (*Settings → System → Backups*: local, keep 3, not encrypted, since restic
   encrypts it). They land in `homeassistant/backups`, which is backed up.
-- **DSM's settings.** DSM's Task Scheduler runs `backup/dsm-config.sh` as
-  root every night at 02:45. It exports DSM's configuration backup (a `.dss`
-  file) to `/volume2/docker/dsm-config`, which is backed up. It keeps the
-  last 7. The export holds the users and groups, shared folders and their
-  permissions, network, SSH, firewall, file services and scheduled tasks. It doesn't hold the certificates: issue
-  them again. The script then looks for DSM's updates. If the task stops, the
-  Updates tab says that DSM's check is old (`docs/updates.md`).
+- **DSM's settings.** DSM's Task Scheduler runs `backup/dsm-config.sh` as root
+  every night at 02:45. It exports DSM's configuration backup (a `.dss` file)
+  to `/volume2/docker/dsm-config`, which is backed up. It keeps the last 7.
+  The export holds the users and groups, shared folders and their permissions,
+  network, SSH, firewall, file services and scheduled tasks. It doesn't hold
+  the certificates: issue them again. The script then looks for DSM's updates.
+  If the task stops, the Updates tab says that DSM's check is old
+  (`docs/updates.md`).
 - **Synology files.** `@eaDir` (DSM thumbnails) and `#recycle` are excluded.
 
 ### Setting it up
@@ -805,17 +803,3 @@ whole box back to one.
 - **Schedules.** They are installed into crond when the container starts.
   `scripts/deploy.sh` restarts the service when `backup/` changes. That stops
   a run in progress; the next run resumes it.
-
-## History
-
-The three services above ran as hand-made containers (Container Manager)
-until 2026-12-05. They moved into this stack with the same data folders and
-ports. The config folders were backed up first, while the containers were
-stopped, to `/volume2/docker/_backup-20261205/`.
-
-On 2026-12-08 the media folder, flat until then, was sorted into
-`downloads/`, `movies/` and `tv/`. qBittorrent moved its torrents itself,
-Sonarr and Radarr imported everything, and Jellyfin's single mixed library
-*The Vault* became *Films* and *Shows*. A check by inode found all 2,909
-files. `/volume2/docker/_backup-20261208/` holds Jellyfin's config from
-before, the old library definition, the file manifest and the torrent list.

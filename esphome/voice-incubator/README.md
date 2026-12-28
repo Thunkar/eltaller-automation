@@ -2,7 +2,7 @@
 
 These files come from OHF's
 [firmware-voice-incubator](https://github.com/OHF-Voice/firmware-voice-incubator),
-commit `476944384409826aa65746879bda35de9189a691`. They are not changed.
+at the commit in `config/updates.toml`. They are not changed.
 
 | Here | Upstream |
 | --- | --- |
@@ -20,7 +20,7 @@ components live in `esphome/components/`.
 
 1. Clone firmware-voice-incubator at the new commit.
 2. Copy the files in the table over the copies here.
-3. Put the new commit in this file.
+3. Put the new commit in `config/updates.toml`.
 4. Run `scripts/check-esphome.sh --compile voice-livingroom`.
 5. Run `scripts/flash-esphome.sh voice-livingroom`.
 

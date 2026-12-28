@@ -47,15 +47,15 @@ and back (see "Soniox speech").
   every other built-in tool of the Claude Code CLI: no shell, no files and
   no WebFetch. Its other tools are HA's, the three Seerr tools, and the
   tools in `house.py`.
-- What Claude receives goes to Anthropic: the messages, the names and
-  states of the exposed entities, the sensors and calendar events it
-  reads, and the person's name. This is an exception to the local-only rule (README, Rule 1).
+- What Claude receives goes to Anthropic: the messages, the names and states
+  of the exposed entities, the sensors and calendar events it reads, and the
+  person's name. This is an exception to the local-only rule (README, Rule 1).
 
-Expose an entity only if Claude, and the automations it creates, may
-switch it. Car doors, windows and sentry mode, for example, stay unexposed. Sensors are
-read-only, so exposing one is safe. Expose the ones people ask about often,
-such as the car's battery and range: HA then answers locally, in about 2
-seconds, without Claude.
+Expose an entity only if Claude, and the automations it creates, may switch
+it. Car doors, windows and sentry mode, for example, stay unexposed. Sensors
+are read-only, so exposing one is safe. Expose the ones people ask about
+often, such as the car's battery and range: HA then answers locally, in about
+2 seconds, without Claude.
 
 Keep the voice satellites' light rings unexposed. HA exposes new lights by
 default, and "enciende las luces del salón" turns on every exposed light in
@@ -98,9 +98,10 @@ Claude creates, lists, replaces and deletes automations with the tools in
 with `assistant_`, and each description says who asked for it and when.
 The dashboard's *Assistant* tab lists them.
 
-HA lets only admins create automations. The tools use the token of the HA
-user *Assistant automations*, an admin. Besides the automation tools, only
-the reading of what is exposed and `create_list` (see "Lists") use it. Before HA saves an automation, the tool checks it:
+HA lets only admins create automations. The tools use the token of the HA user
+*Assistant automations*, an admin. Besides the automation tools, only the
+reading of what is exposed and `create_list` (see "Lists") use it. Before HA
+saves an automation, the tool checks it:
 
 - Each step either acts on entities exposed to Assist, notifies the
   phones, waits, or is a condition.
@@ -142,11 +143,12 @@ Card, which merges an event that appears in two calendars. The card can't
 read entity names, so it lists them again. Rename a calendar in HA and in the
 card together: Claude uses the HA name.
 
-HA's MCP server can't read further ahead or add events, so `house.py` has
-two more tools, which use the assistant's own token. `find_events` reads the
+HA's MCP server can't read further ahead or add events, so `house.py` has two
+more tools, which use the assistant's own token. `find_events` reads the
 exposed calendars over any range up to a year, and can search by words.
-`create_event` adds an event to an exposed calendar that accepts new events. Claude asks for confirmation first, and the phones
-get a notification for each event. Claude can't change or delete events.
+`create_event` adds an event to an exposed calendar that accepts new events.
+Claude asks for confirmation first, and the phones get a notification for each
+event. Claude can't change or delete events.
 
 ## Notes
 
@@ -222,16 +224,6 @@ Seerr calls an HA webhook. The automation in
 `homeassistant/packages/assistant.yaml` then notifies every phone with the
 HA app. Seerr can't tell who asked, so it can't notify only that person.
 
-## Speech before Soniox
-
-Until 2026-12-16, two containers on the NAS did the speech. Kroko
-(`wyoming-whisper` with `--sherpa-streaming`) turned speech into text, and
-Piper read replies aloud. A router in the assistant picked each reply's
-voice. On the NAS's Celeron J4125, Kroko took a median 0.26 s after the
-audio ended, against 1.6 s for Parakeet and 26 s for Qwen3-ASR. Its text
-from the speakers, across the room, was poor, so Soniox replaced both.
-The containers were removed on 2026-12-21.
-
 ## Speaking to Assist
 
 - In the studio, say "Okay Nabu" to the Voice PE (docs/devices.md). In the
@@ -283,8 +275,8 @@ answer. `docker logs assistant` shows the error.
 ## The webhook_conversation integration
 
 Vendored in `homeassistant/custom_components/webhook_conversation` from
-[EuleMitKeule/webhook-conversation](https://github.com/EuleMitKeule/webhook-conversation)
-1.12.1 (commit a895e40), the release's zip. It has two local changes:
+[EuleMitKeule/webhook-conversation](https://github.com/EuleMitKeule/webhook-conversation).
+It has two local changes:
 
 - The manifest pins its requirement as `voluptuous-openapi==0.4.1`. HA
   2026.11 no longer ships that package, so HA installs it from PyPI once,
@@ -294,8 +286,7 @@ Vendored in `homeassistant/custom_components/webhook_conversation` from
   the plain encoder, the next turn for Claude failed with "Unexpected error
   during intent recognition", and the Voice PE showed a red light.
 
-To update the integration, copy a newer release over it, and keep both
-changes.
+Keep both changes when you update it (`docs/updates.md`).
 
 ## Voice settings
 
@@ -331,8 +322,7 @@ Soniox entry is *Soniox (European Union)*.
   run over the whole recording after the audio ended, and add about 1.3 s to
   each request, so `voice/incubator_echo.py` skips it. In 28 Echo requests,
   that model changed the outcome twice, both before the Echo sent its wake
-  word. From 2026-12-18 to 2026-12-22 the pipeline used
-  `stt.soniox_speech_to_text` itself, and the app's sessions had no audio.
+  word.
 - **App commands:** 84 of the 112 are on. Off, and so left to Claude:
   the queue, repeat and shuffle, a blind position by area,
   scripts, light colour and thermostat mode. With HA Cloud's text, the
@@ -362,13 +352,14 @@ Soniox entry is *Soniox (European Union)*.
   player's title and artist (`assistant/app.py`), so Claude knows what plays
   where. The script `script.move_music` (`packages/assistant.yaml`) lets it
   move the music with Music Assistant's `transfer_queue`.
-- **Music in the app:** "pon …" and "algo parecido" play without Claude,
-  on the room's Echo in the salón, the kitchen, the main bedroom and the attic,
-  and on the living room Echo from the studio (each area's *music player*). The app searches Music Assistant, scores the results against
-  what was heard, and plays the closest, or says it found nothing. Device
-  words in the sentence ("modo", "tele", "ventilador", "aspiradora",
-  "coche"…) are excluded from the play commands, so "pon el modo cine"
-  doesn't play a song called "Modo Cine". Those sentences go to Claude.
+- **Music in the app:** "pon …" and "algo parecido" play without Claude, on
+  the room's Echo in the salón, the kitchen, the main bedroom and the attic,
+  and on the living room Echo from the studio (each area's *music player*).
+  The app searches Music Assistant, scores the results against what was heard,
+  and plays the closest, or says it found nothing. Device words in the
+  sentence ("modo", "tele", "ventilador", "aspiradora", "coche"…) are excluded
+  from the play commands, so "pon el modo cine" doesn't play a song called
+  "Modo Cine". Those sentences go to Claude.
 - **Thermostats:** each room with one has it as its *climate* in the
   app (Areas page): studio, salón, ático, the two children's rooms and the
   main bedroom. "Pon la calefacción a 21", "sube la calefacción" and "¿a
@@ -438,15 +429,14 @@ To change the key or the region:
 ### The soniox integration
 
 Vendored in `homeassistant/custom_components/soniox` from
-[FrancescoMasaia/ha-soniox](https://github.com/FrancescoMasaia/ha-soniox)
-0.4.0 (commit cea2617). It uses only HA's own HTTP client and Soniox's
-hosts. It has two local changes in `const.py`:
+[FrancescoMasaia/ha-soniox](https://github.com/FrancescoMasaia/ha-soniox). It
+uses only HA's own HTTP client and Soniox's hosts. It has two local changes in
+`const.py`:
 
 - The speech-to-text models include `stt-rt-v6`.
 - The voices include `Marta`, so HA's pipeline editor shows her.
 
-To update the integration, copy a newer release over it, and keep both
-changes.
+Keep both changes when you update it (`docs/updates.md`).
 
 ## Setting it up
 
@@ -478,8 +468,8 @@ changes.
      `webhook-password` from 1Password
    - Streaming: off
 9. In *Settings → Voice assistants*, edit the pipeline. Set the
-   conversation agent to `Claude`, and turn on *Prefer handling commands
-   locally*.
+   conversation agent to Voice Incubator, and turn off *Prefer handling
+   commands locally*. Voice Incubator hands the rest to `Claude`.
 10. Choose the exposed entities, and give each area and entity its
     Spanish names.
 11. Set up speech: the Soniox integration (see "The soniox integration")
