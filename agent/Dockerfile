@@ -15,6 +15,7 @@ COPY pyproject.toml uv.lock ./
 RUN UV_PYTHON_DOWNLOADS=never UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_NO_CACHE=1 \
     uv sync --frozen --no-dev
 COPY agent.py prompt.md ./
+COPY skills ./skills
 COPY gitconfig /etc/gitconfig
 
 # Everything that must last is in the workspace. No auto-update, telemetry or
