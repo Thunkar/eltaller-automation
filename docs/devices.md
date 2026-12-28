@@ -404,9 +404,8 @@ Five are flashed to ESPHome over WiFi, so they no longer use the Tuya cloud.
 `docs/tuya-flashing.md` has the procedure. The attic unit was damaged in a
 serial flash attempt. They are the same model, with the
 same product key and MCU, but not the same WiFi module: the main bedroom has
-a CB3S (BK7231N) where the others have a T1-3S (BK7238). Every unit uses the
-same config apart from its name and `board:`. The file header of
-`esphome/thermostat-livingroom.yaml` lists the datapoint map.
+a CB3S (BK7231N) where the others have a T1-3S (BK7238). Every unit shares
+`esphome/common/thermostat-pressman.yaml`, whose header lists the datapoint map.
 
 | Floor | Thermostat | Controls | Status |
 | --- | --- | --- | --- |
