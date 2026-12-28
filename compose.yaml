@@ -403,7 +403,7 @@ services:
   # Radarr see them through Prowlarr. These sites change domains often:
   # image updates bring the new ones, so the app's own updater is off.
   jackett:
-    image: ghcr.io/linuxserver/jackett:v0.25.282-ls78@sha256:6b538b14310bd056fca46ac8aac9594edc896c739c3ebdad813e3d0710dfbf4a
+    image: ghcr.io/linuxserver/jackett:v0.25.307-ls80@sha256:34ca29728fe3526d8df39571a6440999f266d135a128aac45ba6f8792c09da3f
     container_name: jackett
     restart: unless-stopped
     security_opt:
