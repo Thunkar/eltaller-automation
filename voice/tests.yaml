@@ -6,6 +6,8 @@
 #
 # The test runs come from the studio's Voice PE. A salón device needs "del
 # salón" there. The Echo can't run tests: its calls carry no area in a test.
+# CI runs them too, without the house (scripts/check-voice.py). "live: true"
+# keeps a sentence out of CI, because it needs the meaning model.
 # Add a sentence whenever a fix or a new device changes what a sentence does.
 default_satellite: studio
 satellites:
@@ -113,7 +115,7 @@ tests:
   # Time and dismissal
   - {say: "¿qué hora es?", expect: what_time}
   - {say: "¿qué día es hoy?", expect: what_date}
-  - {say: "nada, olvídalo", expect: never_mind}
+  - {say: "nada, olvídalo", expect: never_mind, live: true}
   # Fans
   - {say: "enciende el ventilador del estudio", expect: turn_on_device, entity: fan.studio_ceiling_fan}
   - {say: "apaga el ventilador de techo", expect: turn_off_device, entity: fan.studio_ceiling_fan}

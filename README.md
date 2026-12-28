@@ -166,6 +166,7 @@ scripts/check-esphome.sh                     # config validation, fast
 scripts/check-esphome.sh --compile <device>  # full build, slow
 scripts/check-backup.sh                      # backup profiles
 scripts/check-caddy.sh                       # the reverse proxy
+scripts/check-voice.sh                       # voice/tests.yaml, without the house
 scripts/terraform.sh validate
 ```
 

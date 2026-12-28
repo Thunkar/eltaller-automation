@@ -156,6 +156,13 @@ settings with it to tell a UI edit from a change in the file.
 apply. They are Voice Incubator's test runs: nothing acts, but the play
 commands search Music Assistant.
 
+CI runs them on every pull request, with `scripts/check-voice.sh`: in the
+app's image, with our patches and the file's names and commands, but without
+HA and the speech models. A wrong match fails the pull request, before the
+settings reach the house. It guesses what the file doesn't hold, such as what
+a light can do, so the sync's run on the real app stays the last word. A test
+with `live: true` runs only there.
+
 The tests run from the studio's Voice PE. The Echo can't run them, because
 its calls carry no area in a test. A salón device therefore needs "del
 salón" in a test sentence.
