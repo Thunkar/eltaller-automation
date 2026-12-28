@@ -32,7 +32,8 @@ workspace, and no deploy is needed. `agent/prompt.md` tells it how.
 - **A failing job.** When its program starts to fail, Claude tries to repair it,
   once, and tells the owner.
 - **The subscription.** Jobs that need Claude wait when the 5-hour window is 80%
-  used. The chat doesn't wait. Sonnet does the work, and a job can ask for Opus.
+  used. The chat doesn't wait. Opus does the work, with high effort. A job can
+  ask for Sonnet.
 
 ## What it can reach
 
