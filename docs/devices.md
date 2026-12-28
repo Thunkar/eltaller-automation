@@ -111,7 +111,7 @@ the protocols and the sending code.
     nothing, and Claude turned the light on or off through it by mistake.
     Claude uses the light itself.
 
-## Bedroom ceiling fans (ESPHome `fan-bedroom-l`, `fan-bedroom-a`) 🔧
+## Bedroom ceiling fans (ESPHome `fan-bedroom-l`, `fan-bedroom-a`) ✅
 
 The same make and model as the studio's, from other years. An ESP32-C3
 SuperMini with a 433 MHz transmitter goes inside each fan's housing and acts
@@ -120,14 +120,14 @@ as its remote. `esphome/common/ceiling-fan-c3.yaml` has the hardware.
 - `esphome/rf-receiver.yaml` is the bench tool that decodes a remote: a
   second ESP32-C3 with a 433 MHz receiver, read over USB. Both bedroom
   remotes were decoded with it on 2026-12-26.
-- 🔧 Bedroom L (Lucas's room): MAC 50787D911A40, 24-bit protocol, address
+- ✅ Bedroom L (Lucas's room): MAC 50787D911A40, 24-bit protocol, address
   0x3CEE. Added to HA on 2026-12-26 as `light.bedroom_l_ceiling_light` and
   `fan.bedroom_l_ceiling_fan`. Fitted in the housing on 2026-12-27.
-- 🔧 Bedroom A (Amelia's room): MAC 50787D9112E8, 32-bit protocol, address
+- ✅ Bedroom A (Amelia's room): MAC 50787D911C24, 32-bit protocol, address
   0x020C0. Added to HA on 2026-12-26 as `light.bedroom_a_ceiling_light` and
   `fan.bedroom_a_ceiling_fan`. The fan responds to it. With 4 sends per
   command, the light sometimes went on and off again, so its *Command
-  repeats* starts at 1. The other fans need 4. Not yet fitted in the housing.
+  repeats* starts at 1. The other fans need 4. Fitted on 2026-12-28.
 - As in the studio, the remote is one-way: HA shows the state it last
   commanded.
 - ✅ Lucas's room has two wall switches, each with its own Sonoff MINIR4M,
@@ -146,9 +146,9 @@ as its remote. `esphome/common/ceiling-fan-c3.yaml` has the hardware.
     junction box.
   - L Out is empty on both, so the fan always has power. If HA is down, the
     switches do nothing. The remote still works.
-- 🔧 Amelia's room is wired the same way. `switch.bedroom_a_bed_switch` was
-  paired on 2026-12-28. `packages/bedroom_a.yaml` toggles her light. To do:
-  the relay behind the door switch, as `switch.bedroom_a_door_switch`.
+- ✅ Amelia's room is wired the same way, since 2026-12-28:
+  `switch.bedroom_a_door_switch` and `switch.bedroom_a_bed_switch` toggle her
+  light through `packages/bedroom_a.yaml`.
 
 ## Studio speaker: Home Assistant Voice PE (ESPHome `voice-livingroom`) ✅
 
