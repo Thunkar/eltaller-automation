@@ -22,6 +22,8 @@ out="$(docker run --rm --network none \
   -e CONFIG_FILE=/config/eltaller/config.yml \
   -e FRIGATE_GARAGE_CAMERA_HOST=192.0.2.1 \
   -e FRIGATE_GARAGE_CAMERA_PASSWORD=dummy \
+  -e FRIGATE_LIVING_ROOM_CAMERA_HOST=192.0.2.2 \
+  -e FRIGATE_LIVING_ROOM_CAMERA_PASSWORD=dummy \
   -v "$dir:/config/eltaller:ro" -w /opt/frigate \
   --entrypoint python3 "$image" -u -m frigate --validate-config 2>&1)" || {
   echo "$out"

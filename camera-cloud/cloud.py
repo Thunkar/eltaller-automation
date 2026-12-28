@@ -1,10 +1,10 @@
-"""Stands in for IMOU's cloud (Easy4IP) for the garage camera.
+"""Stands in for IMOU's cloud (Easy4IP) for the IMOU cameras.
 
-Without its cloud, the camera drops off the WiFi every two minutes. This
+Without its cloud, an IMOU camera drops off the WiFi every two minutes. This
 server answers the cloud's DNS names, TLS services and UDP messages the way
-IMOU's servers do, so the camera stays connected and nothing leaves the LAN.
-The camera uses this container as its gateway, and start.sh sends all of its
-internet traffic here (docs/devices.md, "Garage camera").
+IMOU's servers do, so the cameras stay connected and nothing leaves the LAN.
+The cameras use this container as their gateway, and start.sh sends all of
+their internet traffic here (docs/devices.md, "Garage camera").
 """
 import asyncio
 import datetime
@@ -132,12 +132,12 @@ def reply_for(path, peer):
     return replies.get(path), path == "/logserver"
 
 
-def log_wifi(request):
+def log_wifi(request, camera):
     """Logs the WiFi report the camera sends at each login, minus secrets."""
     try:
         report = json.loads(request)
     except ValueError:
-        log.info("wifi report: %r", request[:300])
+        log.info("wifi report from %s: %r", camera, request[:300])
         return
 
     def clean(value):
@@ -147,7 +147,7 @@ def log_wifi(request):
         if isinstance(value, list):
             return [clean(v) for v in value]
         return value
-    log.info("wifi report: %s", json.dumps(clean(report), separators=(",", ":"))[:600])
+    log.info("wifi report from %s: %s", camera, json.dumps(clean(report), separators=(",", ":"))[:600])
 
 
 async def http_session(reader, writer):
@@ -161,7 +161,7 @@ async def http_session(reader, writer):
             headers = dict(l.split(": ", 1) for l in lines[1:] if ": " in l)
             request = await reader.readexactly(int(headers.get("Content-Length", 0)))
             if path == "/event/information/wifi":
-                log_wifi(request)
+                log_wifi(request, peer)
             body, close = reply_for(path, peer)
             data = json.dumps(body, separators=(",", ":")).encode() if body is not None else b""
             if path in ("/register", "/login"):

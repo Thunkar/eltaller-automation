@@ -102,11 +102,18 @@ ip = "192.168.1.228"
 internet = true
 why = "GARAGE_CAMERA_HOST: Frigate reads its RTSP streams. Static on the camera, with camera-cloud as its gateway. Keep internet = true (docs/devices.md)"
 
+[living-room-camera]
+mac = "FC:B6:9D:36:DF:A0"
+ip = "192.168.1.227"
+internet = true
+gateway = "camera-gateway"
+why = "LIVING_ROOM_CAMERA_HOST: Frigate reads its RTSP streams and moves it over ONVIF. DHCP gives it camera-cloud as its gateway (docs/devices.md)"
+
 [camera-gateway]
 mac = "02:42:C0:A8:01:FA"
 ip = "192.168.1.250"
 internet = false
-why = "CAMERA_GATEWAY_HOST: camera-cloud, the garage camera's gateway. Static in compose.yaml"
+why = "CAMERA_GATEWAY_HOST: camera-cloud, the IMOU cameras' gateway. Static in compose.yaml"
 
 [caddy]
 mac = "02:42:C0:A8:01:FB"

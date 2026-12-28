@@ -70,12 +70,12 @@ agent/                  the personal agent
 assistant/              the house assistant
 backup/                 restic profiles, HA report, export of DSM's settings
 caddy/                  the reverse proxy
-camera-cloud/           a stand-in for IMOU's cloud, for the garage camera
+camera-cloud/           a stand-in for IMOU's cloud, for the IMOU cameras
 deployer/               deploys main to the NAS when it changes
 dnsmasq/                the DNS and DHCP server
 files/                  FileBrowser, the web file manager
 firewall/               keeps some containers off the LAN and the NAS
-frigate/                the garage camera's recordings and person detection
+frigate/                the cameras' recordings and person detection
 heat-pump-gate/         the heat pump's gateway to Midea's cloud
 immich/                 the photo gallery
 mdns/                   announces the .local names

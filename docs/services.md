@@ -10,7 +10,7 @@ data folder, which `scripts/deploy.sh` never touches.
 | ESPHome | none: in the HA sidebar, for admins. See "ESPHome dashboard" below | `/volume2/docker/eltaller/esphome` | git (`esphome/`) |
 | Frigate | http://frigate.local (port 8971), with login | `/volume2/docker/frigate` (database), recordings in `/volume3/surveillance` | git (`frigate/config.yml`) + Frigate UI (zones, masks: written to that file) |
 | MQTT (`mqtt`) | none: `127.0.0.1:1883`, used by HA and Frigate only | none | git (`compose.yaml`) |
-| Camera cloud (`camera-cloud`) | none: the garage camera's gateway, at `192.168.1.250` on the LAN | none | git (`camera-cloud/`). See `docs/devices.md`, *Garage camera* |
+| Camera cloud (`camera-cloud`) | none: the IMOU cameras' gateway, at `192.168.1.250` on the LAN | none | git (`camera-cloud/`). See `docs/devices.md`, *Garage camera* |
 | Heat pump gate (`heat-pump-gate`) | none: the heat pump's gateway, at `192.168.1.249` on the LAN | none | git (`heat-pump-gate/`). See `docs/devices.md`, *Heat pump* |
 | Matter server | none: localhost only, used by HA | `/volume2/docker/matter-server` | HA (*Settings → Devices*) |
 | Prusa Connect | http://prusa.local (port 8080), on the LAN only, with login | `/volume2/docker/prusa-connect` (accounts, printers, print files) | git (`compose.yaml`) + Prusa Connect UI. See "3D printer" below |
@@ -263,12 +263,13 @@ Never set `static_token`: it opens the panel without an HA login.
 
 ## Frigate
 
-Frigate records the garage camera and detects people in its video. The
-camera is in `docs/devices.md` (*Garage camera*).
+Frigate records the IMOU cameras and detects people in their video. The
+cameras are in `docs/devices.md` (*Garage camera*, *Living room camera*).
 
 - **Recording:** every second of the main stream, kept for 3 days, in
   `/volume3/surveillance`. Clips of alerts and detections stay longer, with
   Frigate's default retention. To keep a clip, export it in Frigate's UI.
+  The living room camera records and detects only while nobody is home.
 - **Detection:** the camera's low-resolution stream, with the bundled
   OpenVINO model on the iGPU. Frigate tracks only `person`.
 - **Camera connection:** go2rtc, inside Frigate, opens one connection per

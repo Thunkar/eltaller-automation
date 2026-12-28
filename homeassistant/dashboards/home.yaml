@@ -1685,6 +1685,44 @@ views:
       show_state: false
       grid_options:
         columns: full
+    - type: heading
+      heading: Living room
+      icon: mdi:sofa
+    - type: picture-entity
+      entity: camera.living_room
+      camera_view: live
+      show_name: false
+      show_state: false
+      grid_options:
+        columns: full
+    - type: button
+      entity: script.living_room_camera_left
+      show_name: false
+      show_state: false
+      grid_options:
+        columns: 3
+        rows: 1
+    - type: button
+      entity: script.living_room_camera_up
+      show_name: false
+      show_state: false
+      grid_options:
+        columns: 3
+        rows: 1
+    - type: button
+      entity: script.living_room_camera_down
+      show_name: false
+      show_state: false
+      grid_options:
+        columns: 3
+        rows: 1
+    - type: button
+      entity: script.living_room_camera_right
+      show_name: false
+      show_state: false
+      grid_options:
+        columns: 3
+        rows: 1
     - type: button
       name: Open Frigate
       icon: mdi:cctv
@@ -1745,6 +1783,32 @@ views:
     - type: tile
       entity: sensor.frigate_ov_inference_speed
       name: Detection time
+  - type: grid
+    cards:
+    - type: heading
+      heading: Living room
+      icon: mdi:sofa
+    - type: tile
+      entity: binary_sensor.living_room_person_occupancy
+      name: Person
+    - type: tile
+      entity: switch.living_room_recordings
+      name: Recording
+    - type: tile
+      entity: switch.living_room_detect
+      name: Detection
+    - type: picture-entity
+      entity: image.living_room_person
+      name: Last person
+      show_state: false
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: automation.record_the_living_room_only_while_nobody_is_home
+      name: Only while away
+    - type: tile
+      entity: automation.alert_when_a_person_is_in_the_living_room_while_nobody_is_home
+      name: Phone alert
 - title: WiFi
   path: wifi
   icon: mdi:wifi

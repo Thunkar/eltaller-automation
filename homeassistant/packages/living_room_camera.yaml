@@ -1,0 +1,134 @@
+# The living room camera (docs/devices.md, "Living room camera"). Frigate
+# records it and detects people only while nobody is home, and HA alerts the
+# phones when it sees someone then. The live view always works.
+#
+# "Nobody is home": zone.home counts 0 people (Grego's and Cris's phones).
+# When the count is unknown, the house counts as occupied.
+
+automation:
+  # Frigate starts with recording and detection on (frigate/config.yml), so
+  # this also runs when HA starts, when Frigate's switches come back after a
+  # restart, and every 5 minutes.
+  - id: living_room_camera_when_away
+    alias: Record the living room only while nobody is home
+    mode: queued
+    max: 3
+    triggers:
+      - trigger: state
+        entity_id: zone.home
+      - trigger: state
+        entity_id:
+          - switch.living_room_recordings
+          - switch.living_room_detect
+      - trigger: homeassistant
+        event: start
+      - trigger: time_pattern
+        minutes: /5
+    variables:
+      away: "{{ states('zone.home') | is_number and states('zone.home') | int == 0 }}"
+    actions:
+      - action: "switch.turn_{{ 'on' if away else 'off' }}"
+        target:
+          entity_id:
+            - switch.living_room_recordings
+            - switch.living_room_detect
+
+  # Alert Grego's and Cris's phones with a snapshot when Frigate sees a new
+  # person in the living room while nobody is home. At most one alert every
+  # 2 minutes.
+  - id: living_room_person_alert
+    alias: Alert when a person is in the living room while nobody is home
+    mode: single
+    max_exceeded: silent
+    triggers:
+      - trigger: mqtt
+        topic: frigate/events
+        payload: new
+        value_template: "{{ value_json.type }}"
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.payload_json.after.camera == 'living_room'
+             and trigger.payload_json.after.label == 'person'
+             and states('zone.home') | is_number
+             and states('zone.home') | int == 0 }}
+    actions:
+      # The legacy notify actions: notify.send_message can't attach the image.
+      - repeat:
+          for_each:
+            - mobile_app_pixel_8
+            - mobile_app_pixel_8_cris
+          sequence:
+            - action: notify.{{ repeat.item }}
+              continue_on_error: true
+              data:
+                title: Living room
+                message: Person in the living room, and nobody is home
+                data:
+                  image: /api/frigate/notifications/{{ trigger.payload_json.after.id }}/snapshot.jpg
+                  tag: living-room-person
+                  group: living-room
+      - delay:
+          minutes: 2
+
+# Nudge the camera: move for a moment, then stop. It only moves at a speed:
+# it has no presets and no positions. The four buttons on the Camera tab run
+# these.
+script:
+  living_room_camera_nudge:
+    alias: Nudge the living room camera
+    mode: queued
+    max: 4
+    fields:
+      direction:
+        description: left, right, up or down
+        required: true
+        selector:
+          select:
+            options: [left, right, up, down]
+    sequence:
+      - action: frigate.ptz
+        target:
+          entity_id: camera.living_room
+        data:
+          action: move
+          argument: "{{ direction }}"
+      - delay:
+          milliseconds: 500
+      - action: frigate.ptz
+        target:
+          entity_id: camera.living_room
+        data:
+          action: stop
+
+  living_room_camera_left:
+    alias: Living room camera left
+    icon: mdi:arrow-left-bold
+    sequence:
+      - action: script.living_room_camera_nudge
+        data:
+          direction: left
+
+  living_room_camera_right:
+    alias: Living room camera right
+    icon: mdi:arrow-right-bold
+    sequence:
+      - action: script.living_room_camera_nudge
+        data:
+          direction: right
+
+  living_room_camera_up:
+    alias: Living room camera up
+    icon: mdi:arrow-up-bold
+    sequence:
+      - action: script.living_room_camera_nudge
+        data:
+          direction: up
+
+  living_room_camera_down:
+    alias: Living room camera down
+    icon: mdi:arrow-down-bold
+    sequence:
+      - action: script.living_room_camera_nudge
+        data:
+          direction: down
