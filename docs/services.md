@@ -187,7 +187,10 @@ app.sub.example.com {
 
 `service` takes the service's port on the NAS. A service on an internal
 Docker network that Caddy shares has no port on the NAS. Its block uses
-`reverse_proxy <container>:<port>` instead.
+`reverse_proxy <container>:<port>` instead, as in `caddy/local/sites.caddy`.
+
+Don't write in this repo which services have such a name, or which of them
+ask for a certificate. The `sites` field shows both.
 
 - **Path.** The router forwards port 443 to Caddy's port 8443
   (`CADDY_HOST`).
@@ -208,9 +211,8 @@ To add, change or remove a service, edit `sites` in 1Password and run
 
 ### Client certificates
 
-HA, Immich and FileBrowser require a certificate of each device, before
-their login pages. Without one, Caddy refuses the connection. Jellyfin and
-the game don't ask, and the `.local` names never ask.
+A site can require a certificate of each device, before its login page.
+Without one, Caddy refuses the connection. The `.local` names never ask.
 
 - `caddy/clients/ca.pem` is the authority. Its key is in the `client-ca` item
   in 1Password.
@@ -563,9 +565,7 @@ iOS), on one shared account. Its login is in 1Password.
    the admin. Save its login in the `immich` item.
 4. In *Administration → Users*, set the account's storage label to
    `family`.
-5. Add Immich to Caddy with `reverse_proxy immich:2283` (*Access from
-   outside*).
-6. On each phone, install the Immich app, log in with Caddy's URL, and
+5. On each phone, install the Immich app, log in with Immich's address, and
    turn on backup for the camera folder. Set the app's battery use to
    *Unrestricted*, or Android stops the background backup.
 
@@ -573,8 +573,7 @@ iOS), on one shared account. Its login is in 1Password.
 
 FileBrowser Quantum, a web file manager for `archive/documents`. It can
 upload, download, rename, move and delete. The rest of `archive` isn't
-served. Phones and the Mac use it in the browser, which sends the device's
-certificate.
+served. Phones and the Mac use it in the browser.
 
 - **Login:** the Login item `files` in 1Password, one login for everyone.
   It is the admin account. FileBrowser sets its password again from
@@ -595,11 +594,8 @@ certificate.
 1. Add a Login item `files` to the `eltaller` vault, with a username and
    a password.
 2. Create `/volume2/docker/files`, owned by the NAS user. Deploy.
-3. Add it to Caddy with `import client-cert` and
-   `reverse_proxy files:8080` (*Access from outside*).
-4. On each device, open Caddy's URL in the browser. Choose the device's
-   certificate and log in. In Chrome on Android, choose *Add to home
-   screen* in the menu.
+3. On each device, open its address in the browser and log in. In Chrome on
+   Android, choose *Add to home screen* in the menu.
 
 ## The game
 
