@@ -1740,8 +1740,8 @@ views:
       icon: mdi:cctv
       show_state: false
       tap_action:
-        action: url
-        url_path: http://192.168.1.181:8971
+        action: navigate
+        navigation_path: /frigate
       grid_options:
         columns: full
         rows: 1
