@@ -12,7 +12,10 @@ version() { sed -n "s/^$1=\"\(.*\)\"/\1/p" /etc/VERSION; }
 dsm="$(version productversion)-$(version buildnumber)"
 small="$(version smallfixnumber)"
 [ "${small:-0}" = 0 ] || dsm="$dsm Update $small"
-check="$(timeout 120 /usr/syno/sbin/synoupgrade --check 2>&1)" || true
+# What Control Panel asks. `synoupgrade --check` prints only its own name when
+# there is no update, so a failure could look the same.
+check="$(timeout 120 /usr/syno/bin/synowebapi --exec api=SYNO.Core.Upgrade.Server method=check version=2 \
+  need_auto_smallupdate=true need_promotion=true ignore_cache=true 2>&1)" || true
 updates="$(timeout 120 /usr/syno/bin/synopkg checkupdateall)"
 packages="$(for info in /var/packages/*/INFO; do
   name="$(sed -n 's/^package="\(.*\)"/\1/p' "$info")"

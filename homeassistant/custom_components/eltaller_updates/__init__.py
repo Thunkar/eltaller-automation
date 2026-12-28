@@ -64,6 +64,26 @@ def _numbers(version: str) -> list[int]:
     return [int(n) for n in re.findall(r"\d+", version)]
 
 
+def _dsm_latest(answer: str, installed: str) -> str:
+    """Return the version that DSM offers, or the installed one if there is none.
+
+    The answer is what synowebapi prints: a line about the call, then JSON. Raise
+    an error unless it says clearly that Synology was asked and what it offers.
+    """
+    if not (start := re.search(r"^\{", answer, re.M)):
+        raise ValueError("no JSON")
+    data = json.JSONDecoder().raw_decode(answer, start.start())[0]["data"]
+    # An update of this DSM version, then a newer DSM version.
+    for offer in (data["update"], data.get("promotion") or {"available": False, "rss_result": "success"}):
+        if offer["rss_result"] != "success" or not isinstance(offer["available"], bool):
+            raise ValueError("the check failed")
+        if offer["available"]:
+            version = offer["version"].removeprefix("DSM ")
+            if _numbers(version) > _numbers(installed):
+                return version
+    return installed
+
+
 class UpdatesCoordinator(DataUpdateCoordinator[dict[str, Component]]):
     """Collects the components. A source that fails keeps its last result."""
 
@@ -213,12 +233,13 @@ class UpdatesCoordinator(DataUpdateCoordinator[dict[str, Component]]):
         dsm = json.loads(await self._read(".dsm-updates.json"))
         if dt_util.utcnow() - dt_util.utc_from_timestamp(dsm["checked"]) > STALE:
             self.problems.append("DSM: its nightly check stopped (backup/dsm-updates.sh)")
-        available = re.search(r"Available update: (?:DSM )?([^,\n]+)", dsm["dsm_check"])
-        if not available and not re.search(r"no (?:newer|new|available)|up.to.date|latest", dsm["dsm_check"], re.I):
-            self.problems.append(f"DSM: its answer is not one we know ({dsm['dsm_check'][:120]})")
+        try:
+            latest = _dsm_latest(dsm["dsm_check"], dsm["dsm"])
+        except (ValueError, KeyError, TypeError, AttributeError):
+            latest = None
+            self.problems.append(f"DSM: its answer is not one we know ({' '.join(dsm['dsm_check'].split())[:400]})")
         found = {
-            "dsm": Component("DSM", "nas", dsm["dsm"], available[1] if available else dsm["dsm"],
-                             None, "DSM: Control Panel, Update & Restore"),
+            "dsm": Component("DSM", "nas", dsm["dsm"], latest, None, "DSM: Control Panel, Update & Restore"),
         }
         newer = {p["id"]: p["version"] for p in dsm["updates"] if not p["beta"]}
         for package, version in dsm["packages"].items():
