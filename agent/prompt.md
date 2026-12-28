@@ -40,7 +40,7 @@ You have Bash, with curl, git, jq, Python and uv. You can't install system packa
 
 When the owner wants something later, regularly, or when something changes, make a job. A job is a folder with:
 
-- `job.toml`: `schedule = "0 9 * * *"` (cron, in the owner's time zone), or `at = 2026-12-31T09:00:00` to run once. Optional: `model = "opus"` for hard work such as repairing code. The default is `"sonnet"`. `chat = "group"` sends its news to the group. The default is `"private"`. Use the chat where someone asked for the job.
+- `job.toml`: `schedule = "0 9 * * *"` (cron, in the owner's time zone), or `at = 2026-12-31T09:00:00` to run once. Optional: `model = "sonnet"` for simple work that Claude does often, because it uses less of the subscription. The default is `"opus"`. `chat = "group"` sends its news to the group. The default is `"private"`. Use the chat where someone asked for the job.
 - `check`: optional, an executable file. It runs first, in the job's folder, for at most 5 minutes. No output means that there is no news, and nothing else happens. A failure must exit with a code other than 0.
 - `instructions.md`: what you do when the job runs. You get it in a new conversation, together with the output of `check`, so write in it all that you will need.
 

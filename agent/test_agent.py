@@ -39,7 +39,7 @@ def fresh():
     agent = a.Agent(FakeTelegram(), TZ)
     agent.prompts = []
 
-    async def claude(prompt, model="sonnet", session=None):
+    async def claude(prompt, model="opus", session=None):
         agent.prompts.append((prompt, model, session))
         if isinstance(agent.answer, Exception):
             raise agent.answer
@@ -111,13 +111,13 @@ async def test_check_without_instructions():
 
 async def test_check_wakes_claude_only_with_news():
     agent = fresh()
-    path = job("ci", 'schedule = "0 * * * *"\nmodel = "opus"', check="true", instructions="Repair it")
+    path = job("ci", 'schedule = "0 * * * *"\nmodel = "sonnet"', check="true", instructions="Repair it")
     await due(agent, path)
     assert agent.prompts == []
-    job("ci", 'schedule = "0 * * * *"\nmodel = "opus"', check="echo red")
+    job("ci", 'schedule = "0 * * * *"\nmodel = "sonnet"', check="echo red")
     await due(agent, path)
     prompt, model, session = agent.prompts[0]
-    assert "red" in prompt and "Repair it" in prompt and model == "opus" and session is None
+    assert "red" in prompt and "Repair it" in prompt and model == "sonnet" and session is None
     agent.answer = "NOTHING"
     await due(agent, path)
     assert agent.telegram.sent == ["[ci] answer"]

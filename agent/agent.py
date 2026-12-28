@@ -39,6 +39,7 @@ TELEGRAM = "https://api.telegram.org"
 SONIOX = "https://api.eu.soniox.com/v1"  # the region of the key's project
 SONIOX_MODEL = "stt-async-v6"
 MODELS = {"sonnet": "claude-sonnet-5-6", "opus": "claude-opus-5-6", "haiku": "claude-haiku-5-5"}
+EFFORT = "high"
 TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebSearch", "WebFetch"]
 CHAT_TIMEOUT_S = 20 * 60
 JOB_TIMEOUT_S = 60 * 60
@@ -71,7 +72,7 @@ class Job:
     """A folder in jobs/:
 
     job.toml         schedule = "0 9 * * *", or at = 2026-12-31T09:00:00 for once.
-                     Optional: model = "opus", chat = "group"
+                     Optional: model = "sonnet", chat = "group"
     check            optional program. It runs first, and its output is the
                      news. No output: nothing happens.
     instructions.md  what Claude does, with the news if there is a check.
@@ -82,7 +83,7 @@ class Job:
     path: Path
     schedule: str | None = None
     at: datetime | None = None
-    model: str = "sonnet"
+    model: str = "opus"
     chat: str = "private"
 
     @classmethod
@@ -251,11 +252,12 @@ class Agent:
 
     # --- Claude -----------------------------------------------------------------
 
-    async def claude(self, prompt: str, model: str = "sonnet", session: str | None = None) -> tuple[str, str]:
+    async def claude(self, prompt: str, model: str = "opus", session: str | None = None) -> tuple[str, str]:
         """Run one turn. Returns Claude's answer and the session, which a later
         turn can continue."""
         options = ClaudeAgentOptions(
             model=MODELS[model],
+            effort=EFFORT,
             system_prompt=(Path(__file__).parent / "prompt.md").read_text(),
             tools=[*TOOLS, "Skill"],
             allowed_tools=TOOLS,
