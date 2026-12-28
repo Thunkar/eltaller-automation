@@ -96,9 +96,10 @@ lovelace:
     - url: /local/expander-card/expander-card.js?v=7.5.1
       type: module
 
-# The ESPHome dashboard and Voice Incubator in the sidebar. HA proxies them for
-# logged-in admins, and it is the only way in: both listen on localhost only
-# (compose.yaml).
+# The ESPHome dashboard, Voice Incubator and Frigate in the sidebar. HA proxies
+# them for logged-in admins. ESPHome and Voice Incubator listen on localhost
+# only (compose.yaml), so HA is the only way in. Frigate's port 5005 is its API
+# without login: from outside the house, HA is the only way in too.
 ingress:
   esphome:
     title: ESPHome
@@ -110,3 +111,8 @@ ingress:
     icon: mdi:account-voice
     require_admin: true
     url: http://127.0.0.1:8099
+  frigate:
+    title: Frigate
+    icon: mdi:cctv
+    require_admin: true
+    url: http://127.0.0.1:5005

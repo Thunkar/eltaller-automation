@@ -8,7 +8,7 @@ data folder, which `scripts/deploy.sh` never touches.
 |---|---|---|---|
 | Home Assistant | http://ha.local (port 8123) | `/volume2/docker/eltaller/homeassistant` | git (`homeassistant/`) + HA UI (`.storage`) |
 | ESPHome | none: in the HA sidebar, for admins. See "ESPHome dashboard" below | `/volume2/docker/eltaller/esphome` | git (`esphome/`) |
-| Frigate | http://frigate.local (port 8971), with login | `/volume2/docker/frigate` (database), recordings in `/volume3/surveillance` | git (`frigate/config.yml`) + Frigate UI (zones, masks: written to that file) |
+| Frigate | in the HA sidebar, for admins (see "ESPHome dashboard" below), and http://frigate.local (port 8971), with login, on the LAN | `/volume2/docker/frigate` (database), recordings in `/volume3/surveillance` | git (`frigate/config.yml`) + Frigate UI (zones, masks: written to that file) |
 | MQTT (`mqtt`) | none: `127.0.0.1:1883`, used by HA and Frigate only | none | git (`compose.yaml`) |
 | Camera cloud (`camera-cloud`) | none: the IMOU cameras' gateway, at `192.168.1.250` on the LAN | none | git (`camera-cloud/`). See `docs/devices.md`, *Garage camera* |
 | Heat pump gate (`heat-pump-gate`) | none: the heat pump's gateway, at `192.168.1.249` on the LAN | none | git (`heat-pump-gate/`). See `docs/devices.md`, *Heat pump* |
@@ -252,8 +252,10 @@ user `admin`, password in the `esphome` item in 1Password.
 HA does this with `ingress`, vendored in
 `homeassistant/custom_components/ingress` from
 [lovelylain/hass_ingress](https://github.com/lovelylain/hass_ingress), with no
-local changes. Voice Incubator's page works in the same way, without a second
-login. `ingress` lets a request through only with two cookies:
+local changes. Voice Incubator's page and Frigate work in the same way,
+without a second login. The Frigate panel uses Frigate's API port, which has
+no login, so HA's admin check is its only lock. It is the only way to reach
+Frigate from outside the house. `ingress` lets a request through only with two cookies:
 
 - The panel's token. HA gives it only to admins.
 - A session, which HA gives only to a logged-in user. It expires 5 minutes
