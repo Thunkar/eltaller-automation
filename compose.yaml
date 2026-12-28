@@ -388,6 +388,9 @@ services:
       PUID: ${NAS_UID:?}
       PGID: ${NAS_GID:?}
       TZ: ${TZ:?}
+    networks:
+      - default
+      - solver # FlareSolverr
     ports:
       - 9696:9696 # web UI
     volumes:
@@ -408,6 +411,9 @@ services:
       PGID: ${NAS_GID:?}
       TZ: ${TZ:?}
       AUTO_UPDATE: "false"
+    networks:
+      - default
+      - solver # FlareSolverr
     ports:
       - 9117:9117 # web UI
     volumes:
@@ -417,12 +423,16 @@ services:
   # with a headless Chromium. Prowlarr and Jackett use it at
   # http://flaresolverr:8191.
   # Its API has no authentication, so its port stays off the LAN.
+  # Isolated by the firewall service: Prowlarr and Jackett connect to it, and
+  # it can open connections only to the internet and to those two.
   flaresolverr:
     image: ghcr.io/flaresolverr/flaresolverr:v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
     container_name: flaresolverr
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
+    networks:
+      - solver
     environment:
       TZ: ${TZ:?}
       LOG_LEVEL: info
@@ -889,11 +899,11 @@ services:
           create_host_path: false
 
   # --- Admin -----------------------------------------------------------------
-  # Keeps Jellyfin, the agent and Prusa Connect off the LAN and the NAS, but not off the internet
-  # (firewall/rules.sh). Docker's own networks can't do that: an internal
-  # network also blocks the internet. It sets iptables rules on the NAS
-  # itself, so it needs host networking and NET_ADMIN. It listens on nothing.
-  # Built on the NAS from firewall/.
+  # Keeps Jellyfin, the agent, Prusa Connect and FlareSolverr off the LAN and
+  # the NAS, but not off the internet (firewall/rules.sh). Docker's own
+  # networks can't do that: an internal network also blocks the internet. It
+  # sets iptables rules on the NAS itself, so it needs host networking and
+  # NET_ADMIN. It listens on nothing. Built on the NAS from firewall/.
   firewall:
     build: ./firewall
     container_name: firewall
@@ -908,7 +918,7 @@ services:
       - NET_ADMIN
       - NET_RAW # the legacy iptables talks to the kernel over a raw socket
     environment:
-      ISOLATED: docker-jellyfin docker-agent docker-prusa
+      ISOLATED: docker-jellyfin docker-agent docker-prusa docker-solver
     volumes:
       # The lock that Docker's and DSM's iptables take, so that no change is lost.
       - /run/xtables.lock:/run/xtables.lock
@@ -1096,6 +1106,13 @@ networks:
   prusa-connect:
     driver_opts:
       com.docker.network.bridge.name: docker-prusa
+  # FlareSolverr with Prowlarr and Jackett, which use it, isolated in the same
+  # way. Those two still reach the internet and the other services through
+  # `default`: Docker sends their traffic out through the network whose name
+  # comes first in the alphabet, so this one must sort after `default`.
+  solver:
+    driver_opts:
+      com.docker.network.bridge.name: docker-solver
   # The home LAN itself (macvlan on the NAS's port), for the addresses of
   # camera-cloud, heat-pump-gate, caddy and mdns. The NAS can't reach them. The
   # rest of the LAN can.

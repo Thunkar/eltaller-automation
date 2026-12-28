@@ -34,7 +34,7 @@ data folder, which `scripts/deploy.sh` never touches.
 | mDNS names (`mdns`) | none: announces the `.local` names, from `192.168.1.252` | none | git (`mdns/`, `caddy/local/`). See "Local names" below |
 | DNS and DHCP (`dnsmasq`) | none: `192.168.1.181`, port 53 | leases, in the Docker volume `eltaller_dnsmasq` | git (`config/`). See "DNS and DHCP" below |
 | Reverse proxy (`caddy`) | none: `192.168.1.251` | certificates, in the Docker volume `eltaller_caddy` | git (`caddy/`) + 1Password (the names for outside). See "Reverse proxy" below |
-| Firewall | none: keeps Jellyfin, the agent and Prusa Connect off the LAN and the NAS | none | git (`firewall/`, `compose.yaml`) |
+| Firewall | none: keeps Jellyfin, the agent, Prusa Connect and FlareSolverr off the LAN and the NAS | none | git (`firewall/`, `compose.yaml`) |
 | Deployer | none: watches `main` on GitHub, reports to Telegram | `/volume2/docker/deployer` (checkout, copy of the secrets), not backed up | git (`deployer/`). See *Deploying* in `README.md` |
 | Backup | none: reports to HA | `/volume2/docker/restic` (cache, state) | git (`backup/`, `terraform/`) |
 
@@ -663,7 +663,9 @@ the library. Prowlarr holds the indexers and pushes them to both.
   FlareSolverr proxy at `http://flaresolverr:8191`, with the tag
   `flaresolverr` and a request timeout of 120 s: 1337x's check takes over
   60 s to pass. Then give that tag to each indexer that needs it. Its API
-  has no authentication, so its port stays off the LAN.
+  has no authentication, so its port stays off the LAN. It shares the Docker
+  network `solver` with Prowlarr and Jackett only, and the firewall service
+  keeps it off the LAN and the NAS.
 - After a check passes, Prowlarr reuses Cloudflare's cookie, so later
   searches are fast. When the cookie expires, the next search is slow
   again, and Sonarr's or Radarr's indexer test can time out. Test again.
