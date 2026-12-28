@@ -186,6 +186,9 @@ cover:
     id: garage_door
     name: None # the entity takes the device name
     device_class: garage
+    # 0 or 100 at the reeds, 50 in between: HA then knows a fully open door
+    # and greys out the open button.
+    has_position: true
     open_action:
       - script.execute:
           id: move_to

@@ -673,6 +673,10 @@ The file header explains how the cover drives the step-by-step input.
   `scripts/voice-sync.sh --apply` to hide it.
 - Tested with both reeds on 2026-12-27: the cover closes in 19 s and opens
   in 14 s, and HA shows opening, closing, open and closed.
+- Both door covers report a position: 100 % at the open end, 0 % at the
+  closed end and 50 % in between. HA's tile keeps "open" enabled on a cover
+  that only says "open", since it can't tell fully open from partly open.
+  The Home tiles show the state without the position.
 - Assist never sees the cover. It sees "Puerta del garaje", a voice-only
   cover in `homeassistant/packages/doors.yaml` that mirrors the door,
   closes it and refuses to open it. Both phones get an alert when the door
@@ -714,8 +718,9 @@ as the garage door's) drives it:
 - Tested on 2026-12-27: a START press opens the gate, and a press on an open
   gate closes it. The cover's close took 22 s from the open limit to the
   closed limit.
-- The gate has no "moving" signal, so the cover never shows opening or
-  closing. A cover command presses START, waits up to 60 s for the target
+- The gate has no "moving" signal. The limits stand in for one: a gate that
+  leaves the closed limit shows as opening, and one that leaves the open
+  limit as closing, until it reaches an end or for 35 s at most. A cover command presses START, waits up to 60 s for the target
   end, and presses again (3 times at most) if the gate stopped short. A
   close never retries from the open end.
 - Assist never sees the cover. It sees "Puerta de fuera", a voice-only
