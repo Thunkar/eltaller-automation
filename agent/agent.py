@@ -42,7 +42,7 @@ SONIOX_MODEL = "stt-async-v6"
 MODELS = {"sonnet": "claude-sonnet-5-6", "opus": "claude-opus-5-6", "haiku": "claude-haiku-5-5"}
 EFFORT = "high"
 TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebSearch", "WebFetch"]
-CHAT_TIMEOUT_S = 20 * 60
+CHAT_TIMEOUT_S = 2 * 60 * 60  # only for a turn that hangs: /stop is quicker
 JOB_TIMEOUT_S = 60 * 60
 CHECK_TIMEOUT_S = 5 * 60
 # Above this share of the subscription's 5-hour window, jobs wait for the next

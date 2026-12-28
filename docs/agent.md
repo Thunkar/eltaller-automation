@@ -21,8 +21,10 @@ it starts.
 
 - **Chats.** Each chat is one long conversation, which survives a restart. `/new`
   starts another one and keeps the memory, skills and jobs. `/stop` stops what
-  runs now. Both chats share the memory, skills and jobs. Its instructions say
-  not to repeat private things in the group, but nothing enforces that.
+  runs now, and a turn that hangs stops after 2 hours. Messages wait for the
+  turn before them, also those of the other chat. Both chats share the memory,
+  skills and jobs. Its instructions say not to repeat private things in the
+  group, but nothing enforces that.
 - **The group.** Every member can use the agent. It reads each message, and stays
   silent when the message is not for it. So each message there uses a little of
   the subscription.
