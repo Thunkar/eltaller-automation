@@ -720,9 +720,9 @@ as the garage door's) drives it:
   closed limit.
 - The gate has no "moving" signal. The limits stand in for one: a gate that
   leaves the closed limit shows as opening, and one that leaves the open
-  limit as closing, until it reaches an end or for 35 s at most. A cover command presses START, waits up to 60 s for the target
-  end, and presses again (3 times at most) if the gate stopped short. A
-  close never retries from the open end.
+  limit as closing, until it reaches an end or for 35 s at most.
+- A cover command presses START once and never retries. A gate that ends
+  short of the target stays there.
 - Assist never sees the cover. It sees "Puerta de fuera", a voice-only
   cover in `homeassistant/packages/doors.yaml` that mirrors the gate,
   closes it and refuses to open it. Voice Incubator's cover commands take
