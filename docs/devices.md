@@ -122,8 +122,7 @@ as its remote. `esphome/common/ceiling-fan-c3.yaml` has the hardware.
   remotes were decoded with it on 2026-12-26.
 - 🔧 Bedroom L (Lucas's room): MAC 50787D911A40, 24-bit protocol, address
   0x3CEE. Added to HA on 2026-12-26 as `light.bedroom_l_ceiling_light` and
-  `fan.bedroom_l_ceiling_fan`. The fan responds to it. Not yet fitted in the
-  housing.
+  `fan.bedroom_l_ceiling_fan`. Fitted in the housing on 2026-12-27.
 - 🔧 Bedroom A (Amelia's room): MAC 50787D9112E8, 32-bit protocol, address
   0x020C0. Added to HA on 2026-12-26 as `light.bedroom_a_ceiling_light` and
   `fan.bedroom_a_ceiling_fan`. The fan responds to it. With 4 sends per
@@ -131,8 +130,23 @@ as its remote. `esphome/common/ceiling-fan-c3.yaml` has the hardware.
   repeats* starts at 1. The other fans need 4. Not yet fitted in the housing.
 - As in the studio, the remote is one-way: HA shows the state it last
   commanded.
-- To do: replace each wall switch with a Sonoff Matter relay with L Out
-  empty, as in the studio, so the fan always has power.
+- ✅ Lucas's room has two wall switches, each with its own Sonoff MINIR4M,
+  paired 2026-12-28: `switch.bedroom_l_door_switch` and
+  `switch.bedroom_l_bed_switch`. A flip of either one toggles the light
+  through `packages/bedroom_l.yaml`. Neither is exposed to Assist.
+  - One relay can't serve both switches: that takes two more wires between
+    the boxes, and nothing can be pulled through that tube.
+  - Bed: the relay is in the junction box near the bed. L In goes to the
+    black line joint, and N to the blue joint. S1 takes the black from the
+    switch's common, and S2 one of its greys.
+  - Door: the relay is behind the switch. One of the two old brown
+    travellers now carries line to it from the box near the bed. It joins
+    L In and the brown that goes to the fan. The other brown is a spare.
+  - The door relay's neutral comes from the fan's blue, in the hallway
+    junction box.
+  - L Out is empty on both, so the fan always has power. If HA is down, the
+    switches do nothing. The remote still works.
+- To do: the same in Amelia's room.
 
 ## Studio speaker: Home Assistant Voice PE (ESPHome `voice-livingroom`) ✅
 
@@ -199,9 +213,9 @@ that the TV shows. HA found it by zeroconf, so it needs no fixed address.
     to match the switch.
 
 Sonoff MINIR4M relays, controlled locally over Matter through the
-`matter-server` container: the living room's two lamps and LEDs, and the
-studio wall switch. The wall switches stay wired to the relay's S1/S2 input, so
-they keep working.
+`matter-server` container: the living room's two lamps and LEDs, the studio
+wall switch and Lucas's two wall switches. The wall switches stay wired to the
+relay's S1/S2 input, so they keep working.
 
 - Matter is local, so no flashing or vendor app is needed.
 - Their firmware is v1.0. Matter's ledger lists v2.0 without a download, so
