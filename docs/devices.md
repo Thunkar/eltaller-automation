@@ -613,6 +613,33 @@ answers on 192.168.1.108, Dahua's factory address, with the same MAC.
   2026-12-17. If a firmware update changes the protocol, the camera starts
   to drop again. The camera can't update its firmware without the cloud.
 
+## Living room camera: IMOU (Frigate) ✅
+
+An IMOU WiFi camera that pans and tilts, in the living room, at
+192.168.1.227 (MAC `fc:b6:9d:36:df:a0`). It is a Lechange IPC-TA22C-G, with
+the garage camera's firmware (2.680, 2023-10-26). Added on 2026-12-28.
+
+- Login: user `admin`, with the password in the `living-room-camera` item
+  in 1Password. The same login lockout as the garage camera.
+- Streams, ONVIF and the TLS setting: the same as the garage camera's. Its
+  detection stream is set to 5 fps and 256 kbit/s too.
+- It has no internet access, like the garage camera: `camera-cloud` stands
+  in for IMOU's cloud. The NAS's DHCP gives it `camera-cloud` as its
+  gateway (`gateway = "camera-gateway"` in `config/devices.toml`), so it
+  needs no settings on the camera. To use the IMOU app again, remove that
+  line, deploy, and restart the camera.
+- Privacy: Frigate records it and detects people only while nobody is home
+  (`zone.home` counts 0 people). `packages/living_room_camera.yaml` turns
+  Frigate's recording and detection switches on and off. When the count is
+  unknown, the house counts as occupied. Frigate starts with both on. After
+  a restart of Frigate, HA turns them off again when the switches come
+  back, and at most 5 minutes later. The live view always works.
+- While nobody is home, a new person in view sends Grego's and Cris's
+  phones a snapshot.
+- Pan and tilt: ONVIF continuous moves only, with no presets and no home
+  position. Frigate's UI has the arrows. On the Camera tab, each arrow button
+  runs a script that moves the camera for half a second.
+
 ## Garage door (ESPHome `garage-door`) 🔧
 
 The garage's tilting door, on springs. A Leroy Merlin "Motor puerta

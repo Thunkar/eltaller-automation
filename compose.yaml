@@ -90,8 +90,8 @@ services:
     volumes:
       - ${NAS_DOCKER_DIR:?}/matter-server:/data
 
-  # Frigate: records the garage camera continuously for 3 days and detects
-  # people. Its config is frigate/config.yml. HA's Frigate integration
+  # Frigate: records the IMOU cameras and detects people in them. Its config
+  # is frigate/config.yml. HA's Frigate integration
   # connects to http://127.0.0.1:5005 and to the MQTT broker below.
   frigate:
     image: ghcr.io/blakeblackshear/frigate:0.18.4@sha256:8fb6d291e58e6ace8bf597a88090b54a4227f01f52573f3c7aec421e3de9821b
@@ -111,6 +111,8 @@ services:
       CONFIG_FILE: /config/eltaller/config.yml
       FRIGATE_GARAGE_CAMERA_HOST: ${GARAGE_CAMERA_HOST:?}
       FRIGATE_GARAGE_CAMERA_PASSWORD: ${GARAGE_CAMERA_PASSWORD:?}
+      FRIGATE_LIVING_ROOM_CAMERA_HOST: ${LIVING_ROOM_CAMERA_HOST:?}
+      FRIGATE_LIVING_ROOM_CAMERA_PASSWORD: ${LIVING_ROOM_CAMERA_PASSWORD:?}
     ports:
       - 8971:8971 # web UI, with login
       # HA (host networking) reaches these. They have no login, so they stay
@@ -161,9 +163,9 @@ services:
     networks:
       - frigate
 
-  # Stands in for IMOU's cloud, so the garage camera stays connected with no
-  # internet access (docs/devices.md, "Garage camera"). The camera uses this
-  # container's address as its gateway; the container forwards nothing.
+  # Stands in for IMOU's cloud, so the IMOU cameras stay connected with no
+  # internet access (docs/devices.md, "Garage camera"). The cameras use this
+  # container's address as their gateway; the container forwards nothing.
   # Built on the NAS from camera-cloud/.
   camera-cloud:
     build: ./camera-cloud
@@ -187,7 +189,7 @@ services:
       - /run # iptables' lock file
     environment:
       OWN_IP: ${CAMERA_GATEWAY_HOST:?}
-      CAMERA_HOST: ${GARAGE_CAMERA_HOST:?}
+      CAMERA_HOSTS: ${GARAGE_CAMERA_HOST:?} ${LIVING_ROOM_CAMERA_HOST:?}
       LAN_SUBNET: 192.168.1.0/24
     # config/devices.toml has this MAC address: the router blocks its internet.
     mac_address: "02:42:c0:a8:01:fa"

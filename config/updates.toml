@@ -105,7 +105,7 @@ reviewed = 2026-12-27
 days = 365
 
 [manual.camera]
-name = "Garage camera (IMOU)"
+name = "IMOU cameras (garage, living room)"
 how = "Leave it. It has no internet, and an update can break camera-cloud (docs/devices.md)"
 reviewed = 2026-12-27
 days = 365
@@ -215,6 +215,7 @@ vacuum = "manual:vacuum"
 heat-pump = "manual:heat-pump"
 heat-pump-gate = "service:heat-pump-gate"
 garage-camera = "manual:camera"
+living-room-camera = "manual:camera"
 camera-gateway = "service:camera-cloud"
 caddy = "service:caddy"
 mdns = "service:mdns"

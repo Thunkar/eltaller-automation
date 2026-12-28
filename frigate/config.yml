@@ -1,4 +1,4 @@
-# Frigate: the garage camera's recordings and person detection
+# Frigate: the IMOU cameras' recordings and person detection
 # (docs/services.md, "Frigate"). The container reads this file when it starts
 # (CONFIG_FILE in compose.yaml). Settings saved in Frigate's UI, such as zones
 # and masks, are written here on the NAS: pull them with
@@ -43,6 +43,10 @@ go2rtc:
       - rtsp://admin:{FRIGATE_GARAGE_CAMERA_PASSWORD}@{FRIGATE_GARAGE_CAMERA_HOST}:554/cam/realmonitor?channel=1&subtype=0
     garage_sub:
       - rtsp://admin:{FRIGATE_GARAGE_CAMERA_PASSWORD}@{FRIGATE_GARAGE_CAMERA_HOST}:554/cam/realmonitor?channel=1&subtype=1
+    living_room:
+      - rtsp://admin:{FRIGATE_LIVING_ROOM_CAMERA_PASSWORD}@{FRIGATE_LIVING_ROOM_CAMERA_HOST}:554/cam/realmonitor?channel=1&subtype=0
+    living_room_sub:
+      - rtsp://admin:{FRIGATE_LIVING_ROOM_CAMERA_PASSWORD}@{FRIGATE_LIVING_ROOM_CAMERA_HOST}:554/cam/realmonitor?channel=1&subtype=1
 
 # Every second of video for 3 days. Alerts and detections keep Frigate's
 # default retention on top.
@@ -59,7 +63,8 @@ objects:
 snapshots:
   enabled: true
 
-# Birdseye combines several cameras. With one camera it only costs CPU.
+# Birdseye combines several cameras into one view. Nobody uses it, and it
+# costs CPU.
 birdseye:
   enabled: false
 
@@ -85,5 +90,34 @@ cameras:
       width: 640
       height: 360
       fps: 5
+
+  # The living room camera pans and tilts. HA turns its recording and
+  # detection off while someone is home (packages/living_room_camera.yaml).
+  # Both must be on here: Frigate can't turn recording on at runtime if this
+  # file turns it off.
+  living_room:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/living_room
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/living_room_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+    # The same streams as the garage camera's.
+    detect:
+      enabled: true
+      width: 640
+      height: 360
+      fps: 5
+    # Pan and tilt, from Frigate's UI and HA. The camera only moves at a
+    # speed: it has no presets and no home position.
+    onvif:
+      host: "{FRIGATE_LIVING_ROOM_CAMERA_HOST}"
+      port: 80
+      user: admin
+      password: "{FRIGATE_LIVING_ROOM_CAMERA_PASSWORD}"
 
 version: 0.18-0
