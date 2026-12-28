@@ -123,7 +123,7 @@ as its remote. `esphome/common/ceiling-fan-c3.yaml` has the hardware.
 - ✅ Bedroom L (Lucas's room): MAC 50787D911A40, 24-bit protocol, address
   0x3CEE. Added to HA on 2026-12-26 as `light.bedroom_l_ceiling_light` and
   `fan.bedroom_l_ceiling_fan`. Fitted in the housing on 2026-12-27.
-- ✅ Bedroom A (Amelia's room): MAC 50787D9112E8, 32-bit protocol, address
+- ✅ Bedroom A (Amelia's room): MAC 50787D911C24, 32-bit protocol, address
   0x020C0. Added to HA on 2026-12-26 as `light.bedroom_a_ceiling_light` and
   `fan.bedroom_a_ceiling_fan`. The fan responds to it. With 4 sends per
   command, the light sometimes went on and off again, so its *Command
