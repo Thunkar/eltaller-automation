@@ -36,6 +36,7 @@ import copy
 import io
 import json
 import os
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -48,6 +49,7 @@ from ruamel.yaml.comments import CommentedMap, CommentedSeq
 ROOT = Path(__file__).resolve().parent.parent
 HOUSE = ROOT / "voice" / "house.yaml"
 TESTS = ROOT / "voice" / "tests.yaml"
+DOCKER = "/usr/local/bin/docker"  # as in scripts/lib/nas.sh
 RECORD = "voice-sync/applied.json"  # under NAS_DOCKER_DIR, which the backups hold
 
 # Voice Incubator settings that the file holds. The rest (wake words, Piper,
@@ -157,17 +159,46 @@ class HA:
 
 
 class App:
-    """Voice Incubator's API: no authentication, LAN only."""
+    """Voice Incubator's API. It listens only on the NAS's localhost, so
+    RELAY runs in its container and passes the requests on: one line of JSON
+    for each request, and one for each answer."""
 
-    def __init__(self, session: aiohttp.ClientSession, host: str) -> None:
-        self.session, self.url = session, f"http://{host}:8099"
+    RELAY = """
+import json, sys
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+for line in sys.stdin:
+    method, path, body = json.loads(line)
+    data = None if body is None else json.dumps(body).encode()
+    request = Request("http://127.0.0.1:8099" + path, data, {"Content-Type": "application/json"}, method=method)
+    try:
+        answer = urlopen(request, timeout=60)
+    except HTTPError as e:
+        answer = e
+    print(json.dumps([answer.status, answer.read().decode()]), flush=True)
+"""
+
+    async def __aenter__(self) -> "App":
+        self.relay = await asyncio.create_subprocess_exec(
+            *nas_shell(), f"{DOCKER} exec -i voice-incubator python3 -c {shlex.quote(self.RELAY)}",
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, limit=64 * 1024**2,
+        )
+        return self
+
+    async def __aexit__(self, *_: Any) -> None:
+        self.relay.stdin.close()
+        await self.relay.wait()
 
     async def call(self, method: str, path: str, body: Any = None) -> Any:
-        async with self.session.request(method, self.url + path, json=body) as r:
-            data = await r.json(content_type=None)
-            if r.status >= 400:
-                raise RuntimeError(f"Voice Incubator {method} {path}: HTTP {r.status} {data}")
-            return data
+        self.relay.stdin.write(json.dumps([method, path, body]).encode() + b"\n")
+        await self.relay.stdin.drain()
+        line = await self.relay.stdout.readline()
+        if not line:  # its error is above, on stderr
+            raise RuntimeError(f"Voice Incubator {method} {path}: no answer")
+        status, text = json.loads(line)
+        if status >= 400:
+            raise RuntimeError(f"Voice Incubator {method} {path}: HTTP {status} {text}")
+        return json.loads(text)
 
 
 class MA:
@@ -485,10 +516,15 @@ async def run_tests(app: App) -> bool:
 
 # --- The applied record on the NAS ----------------------------------------------
 
-def nas(command: str, data: str | None = None) -> str:
-    shell = ["ssh", "-o", "BatchMode=yes", f"{env('NAS_SSH_USER')}@{env('NAS_HOST')}"]
+def nas_shell() -> list[str]:
+    """What runs a command on the NAS, when the command is added to it."""
     if os.environ.get("NAS_LOCAL") == "1":  # the deploy already runs on the NAS
-        shell = ["bash", "-c"]
+        return ["bash", "-c"]
+    return ["ssh", "-o", "BatchMode=yes", f"{env('NAS_SSH_USER')}@{env('NAS_HOST')}"]
+
+
+def nas(command: str, data: str | None = None) -> str:
+    shell = nas_shell()
     r = subprocess.run([*shell, command], input=data, capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError(f"{shell[0]} {command}: {r.stderr.strip()}")
@@ -563,8 +599,7 @@ async def main() -> int:
     p.add_argument("--force", action="store_true", help="with --deploy: apply over changes made in the UIs")
     args = p.parse_args()
     host = env("NAS_HOST")
-    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as session:
-        app = App(session, host)
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as session, App() as app:
         if args.test:
             return 0 if await run_tests(app) else 1
         async with HA(session, host, env("HA_TOKEN")) as ha:
