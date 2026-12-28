@@ -19,7 +19,7 @@ server:
           - folderName: "#recycle"
           - fileName: ".DS_Store"
 auth:
-  # A week, instead of 2 hours. Caddy asks for the device's certificate too.
+  # A week, instead of 2 hours.
   tokenExpirationHours: 168
   methods:
     password:
