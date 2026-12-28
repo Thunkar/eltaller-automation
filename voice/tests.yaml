@@ -6,6 +6,8 @@
 #
 # The test runs come from the studio's Voice PE. A salón device needs "del
 # salón" there. The Echo can't run tests: its calls carry no area in a test.
+# CI runs them too, without the house (scripts/check-voice.py). "live: true"
+# keeps a sentence out of CI, because it needs the meaning model.
 # Add a sentence whenever a fix or a new device changes what a sentence does.
 default_satellite: studio
 satellites:
@@ -33,6 +35,8 @@ tests:
   - {say: "sube la persiana", expect: open_covers_here}
   - {say: "baja las persianas del salón", expect: close_covers_place}
   - {say: "pon la persiana al 30 por ciento", expect: cover_position_here}
+  - {say: "baja la persiana de la buhardilla", expect: close_covers_place}
+  - {say: "baja la persiana 1 de la buhardilla", expect: close_covers_device, entity: cover.attic_blind_1}
   - {say: "¿están abiertas las persianas?", expect: are_covers_open_here}
   # Doors: Assist sees a voice-only cover per door. Each closes its door and never opens it.
   - {say: "abre la puerta de fuera", expect: open_covers_device, entity: cover.puerta_de_fuera}
@@ -40,7 +44,7 @@ tests:
   - {say: "¿está abierta la puerta de fuera?", expect: are_covers_open_device, entity: cover.puerta_de_fuera}
   - {say: "¿está abierta la puerta del garaje?", expect: are_covers_open_place}
   - {say: "cierra la puerta del garaje", expect: close_covers_place}
-  # Thermostats. Another room's thermostat goes to Claude: the app can't pair the bare word with a room.
+  # Thermostats. A room said with a temperature sets that room's.
   - {say: "pon la calefacción a 21", expect: set_temperature_here}
   - {say: "pon el termostato a 19", expect: set_temperature_here}
   - {say: "sube la calefacción", expect: heat_up}
@@ -48,7 +52,14 @@ tests:
   - {say: "¿a qué temperatura está el termostato?", expect: thermostat}
   - {say: "¿cuál es la temperatura de la buhardilla?", expect: sensor_value, entity: sensor.attic_temperature}
   - {say: "¿cuál es la temperatura del ático?", expect: sensor_value, entity: sensor.attic_temperature}
-  - {say: "pon el termostato del salón a 20", expect: claude}
+  - {say: "¿cuál es la humedad de la buhardilla?", expect: sensor_value, entity: sensor.thermostat_attic_humidity}
+  - {say: "pon el termostato del salón a 20", expect: set_temperature_device}
+  - {say: "pon la temperatura de la buhardilla a 21", expect: set_temperature_device}
+  - {say: "pon la buhardilla a 21 grados", expect: set_temperature_device}
+  - {say: "pon la calefacción de la buhardilla a 21", expect: set_temperature_device}
+  - {say: "Alexa, sube la temperatura del ático a 21 grados", expect: set_temperature_device}
+  - {say: "pon la temperatura de Lucas a 20", expect: set_temperature_device}
+  - {say: "pon la buhardilla a 21", expect: claude}
   # Music
   - {say: "pon Estopa", expect: play_music_here}
   - {say: "pon Come Alive de Pendulum", expect: play_music_here}
@@ -59,6 +70,7 @@ tests:
   - {say: "pon Estopa en la cocina", expect: play_music_place}
   - {say: "pon Estopa en el dormitorio", expect: play_music_place}
   - {say: "pon Estopa en el ático", expect: play_music_place}
+  - {say: "pon Estopa en la buhardilla", expect: play_music_place}
   - {say: "pausa", expect: pause_music_here}
   - {say: "pausa la música del ordenador", expect: pause_music_device, entity: media_player.pc}
   - {say: "para la música", expect: stop_music_here}
@@ -103,7 +115,7 @@ tests:
   # Time and dismissal
   - {say: "¿qué hora es?", expect: what_time}
   - {say: "¿qué día es hoy?", expect: what_date}
-  - {say: "nada, olvídalo", expect: never_mind}
+  - {say: "nada, olvídalo", expect: never_mind, live: true}
   # Fans
   - {say: "enciende el ventilador del estudio", expect: turn_on_device, entity: fan.studio_ceiling_fan}
   - {say: "apaga el ventilador de techo", expect: turn_off_device, entity: fan.studio_ceiling_fan}

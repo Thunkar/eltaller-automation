@@ -373,10 +373,13 @@ Soniox entry is *Soniox (European Union)*.
   app (Areas page): studio, salón, ático, the two children's rooms and the
   main bedroom. "Pon la calefacción a 21", "sube la calefacción" and "¿a
   qué temperatura está el termostato?" act on the room's own. The garage
-  has none: the heat pump's zone heats the whole house. A sentence that
-  names another room's thermostat goes to Claude. A bare "termostato"
-  alias doesn't help: the app then hears the word as both the keyword and
-  the name, and turns the thermostat on instead of setting it.
+  has none: the heat pump's zone heats the whole house. "Pon la
+  temperatura de la buhardilla a 21" sets another room's, from anywhere:
+  `set_temperature_device` also takes a room without a device. The garage's
+  are the heat pump and the car, so there it asks first. "Sube la
+  calefacción de la buhardilla", with no number, goes to Claude. A bare
+  "termostato" alias doesn't help: the app then hears the word as both the
+  keyword and the name, and turns the thermostat on instead of setting it.
 - **"Lámpara" is a name, not "the lights":** the 12 area light commands
   (on, off, brighter, dimmer, brightness, "any light on") accept "luz" and
   "luces" only. With "lámpara" in them, "apaga la lámpara del salón"

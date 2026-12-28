@@ -62,7 +62,7 @@ areas:
     aliases: [terraza]
   attic:
     name: Attic
-    aliases: [buhardilla, ático]
+    aliases: [buhardilla, ático, guardilla, bohardilla]
   roof_terrace:
     name: Roof terrace
     aliases: [azotea]
@@ -87,7 +87,7 @@ entities:
   binary_sensor.thermostat_attic_window:
     device_name: Thermostat attic
     own_name_alias: true
-    aliases: [ventana de la buhardilla, ventana del ático]
+    aliases: [ventana, ventana de la buhardilla, ventana del ático]
     area: attic
   calendar.amelia:
     name: Amelia
@@ -173,7 +173,7 @@ entities:
   cover.attic_blind_1:
     device_name: Attic blind 1
     own_name_alias: true
-    aliases: [persiana 1 de la buhardilla]
+    aliases: [persiana 1, persiana 1 de la buhardilla, persiana 1 del ático]
     area: attic
   cover.bedroom_a_blind_1:
     device_name: Bedroom A blind 1
@@ -434,7 +434,7 @@ entities:
   sensor.thermostat_attic_humidity:
     device_name: Thermostat attic
     own_name_alias: true
-    aliases: [humedad de la buhardilla, humedad del ático]
+    aliases: [humedad, humedad de la buhardilla, humedad del ático]
     area: attic
   sensor.thermostat_bedroom_a_humidity:
     own_name_alias: true
@@ -791,6 +791,9 @@ voice_incubator:
         - bomba de calor
         - persiana
         - persianas
+        - temperatura
+        - calefacción
+        - termostato
         - humedad
         - batería
         - recordatorio
@@ -835,6 +838,11 @@ voice_incubator:
         - bomba de calor
         - persiana
         - persianas
+        - temperatura
+        - calefacción
+        - termostato
+        - buhardilla
+        - ático
         - humedad
         - batería
         - recordatorio
@@ -879,6 +887,9 @@ voice_incubator:
         - bomba de calor
         - persiana
         - persianas
+        - temperatura
+        - calefacción
+        - termostato
         - humedad
         - batería
         - recordatorio
@@ -959,7 +970,20 @@ voice_incubator:
         - [luz, luces]
         - [brillo]
         - [por ciento]
-    set_temperature_device: {}
+    set_temperature_device:
+      combinations+:
+        - [area, temperature]
+      # The garage's are the heat pump and the car: it asks first.
+      confirm: "{{ slots.get('area') == ['garage'] }}"
+      response:
+        confirm: ¿Pongo la bomba de calor y el coche a {{ slots.temperature | string | replace('.', ',') }} grados?
+        done:
+          brief: Temperatura ajustada.
+          specific: >-
+            {%- set rooms = {'salon': 'el salón', 'dormitorio': 'el dormitorio', 'studio': 'el estudio',
+              'attic': 'la buhardilla', 'bedroom_a': 'el cuarto de Amelia', 'bedroom_l': 'el cuarto de Lucas'} -%}
+            {%- set room = slots.area[0] if slots.get('area') else area_id(slots.entity[0]) -%}
+            He puesto {{ rooms.get(room, 'el termostato') }} a {{ slots.temperature | string | replace('.', ',') }} grados.
     set_temperature_here: {}
     set_thermostat_mode:
       disabled: true
