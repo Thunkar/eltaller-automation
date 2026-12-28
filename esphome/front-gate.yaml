@@ -33,8 +33,6 @@ substitutions:
   name: front-gate
   friendly_name: Front gate
   api_key: !secret api_key_front_gate
-  # Longer than a full open or close.
-  travel_timeout: 60s
   # How long the gate shows as moving after it leaves a limit, in ms.
   moving_timeout_ms: "35000"
 
@@ -48,9 +46,6 @@ status_led:
   pin: GPIO23
 
 globals:
-  - id: pulses_left
-    type: int
-    initial_value: "0"
   # 0 still, 1 opening, 2 closing, as the limits tell it.
   - id: gate_op
     type: int
@@ -125,33 +120,16 @@ script:
       - delay: 500ms
       - output.turn_off: start_relay
 
+  # Nothing to do if the gate is there.
   - id: move_to
-    mode: restart
     parameters:
       opening: bool
     then:
-      - lambda: id(pulses_left) = 1; # one press, never a retry
-      - while:
+      - if:
           condition:
-            lambda: |-
-              bool there = opening ? id(open_end).state : id(closed_end).state;
-              return !there && id(pulses_left) > 0;
+            lambda: "return !(opening ? id(open_end).state : id(closed_end).state);"
           then:
-            - lambda: id(pulses_left)--;
             - script.execute: press
-            - wait_until:
-                condition:
-                  lambda: |-
-                    return opening ? id(open_end).state : id(closed_end).state;
-                timeout: ${travel_timeout}
-            - if:
-                condition:
-                  lambda: return !opening && id(open_end).state;
-                then:
-                  - logger.log:
-                      format: "Close ended at the open end: not retrying"
-                      level: WARN
-                  - lambda: id(pulses_left) = 0;
 
 cover:
   - platform: template
@@ -167,8 +145,6 @@ cover:
       - script.execute:
           id: move_to
           opening: false
-    stop_action:
-      - script.stop: move_to
 
 # A gate that left a limit and never reached the other one stopped on the
 # way.

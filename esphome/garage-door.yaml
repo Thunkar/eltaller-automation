@@ -27,8 +27,6 @@ substitutions:
   name: garage-door
   friendly_name: Garage door
   api_key: !secret api_key_garage_door
-  # Longer than a full open or close.
-  travel_timeout: 45s
 
 packages:
   base: !include common/base.yaml
@@ -44,9 +42,6 @@ globals:
   - id: last_move_opening
     type: bool
     initial_value: "false"
-  - id: pulses_left
-    type: int
-    initial_value: "0"
   # When the door last left an end (millis()).
   - id: left_end_at
     type: uint32_t
@@ -145,41 +140,19 @@ script:
       - delay: 500ms
       - output.turn_off: push_button_relay
 
+  # Nothing to do if the door is there, or already moves that way.
   - id: move_to
-    mode: restart
     parameters:
       opening: bool
     then:
-      - lambda: id(pulses_left) = 1; # one press, never a retry
-      - while:
+      - if:
           condition:
             lambda: |-
               bool there = opening ? id(open_end).state : id(closed_end).state;
-              return !there && id(pulses_left) > 0;
+              bool on_its_way = id(moving).state && id(last_move_opening) == opening;
+              return !there && !on_its_way;
           then:
-            - if:
-                condition:
-                  lambda: return id(moving).state && id(last_move_opening) == opening;
-                then:
-                  - logger.log: "Already moving that way: waiting"
-                else:
-                  - lambda: id(pulses_left)--;
-                  - script.execute: press
-                  - delay: 3s
-            - wait_until:
-                condition:
-                  lambda: |-
-                    bool there = opening ? id(open_end).state : id(closed_end).state;
-                    return there || !id(moving).state;
-                timeout: ${travel_timeout}
-            - if:
-                condition:
-                  lambda: return !opening && id(open_end).state;
-                then:
-                  - logger.log:
-                      format: "Close ended at the open end: not retrying"
-                      level: WARN
-                  - lambda: id(pulses_left) = 0;
+            - script.execute: press
 
 cover:
   - platform: template
@@ -198,7 +171,6 @@ cover:
           id: move_to
           opening: false
     stop_action:
-      - script.stop: move_to
       - if:
           condition:
             binary_sensor.is_on: moving
