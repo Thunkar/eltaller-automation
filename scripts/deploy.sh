@@ -174,7 +174,8 @@ fi
 log "voice settings"
 # A recreated Voice Incubator loads its models before its API answers.
 for _ in $(seq 1 60); do
-  curl -fs -o /dev/null "http://$NAS_HOST:8099/api/store" && break
+  # It listens only on the NAS's localhost, so ask from its container.
+  nas "$DOCKER exec voice-incubator python3 -c 'from urllib.request import urlopen; urlopen(\"http://127.0.0.1:8099/api/store\")'" 2>/dev/null && break
   sleep 5
 done
 voice_args=(--deploy)

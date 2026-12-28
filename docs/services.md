@@ -27,7 +27,7 @@ data folder, which `scripts/deploy.sh` never touches.
 | Immich | http://immich.local (no port on the NAS: only Caddy reaches it) | originals in `/volume1/archive/memories/photoLibrary`, the rest in `/volume2/docker/immich` | git (`immich/config.yaml`) + Immich UI (accounts, albums) |
 | Assistant | none: `127.0.0.1:8094`, used by HA only | none: stateless | git (`assistant/`) + HA UI (agent, pipeline, exposed entities). See `docs/assistant.md` |
 | Agent | none: two Telegram chats | `/volume2/docker/agent` (memory, skills, jobs, conversations) | git (`agent/`) + the agent itself. See `docs/agent.md` |
-| Voice Incubator | http://voiceincubator.local (port 8099), on the LAN only, with no login | `/volume2/docker/voice-incubator` (commands, names, sessions, models downloaded again if lost) | Voice Incubator UI + git (`compose.yaml`, `esphome/voice-livingroom.yaml`). See `docs/assistant.md` |
+| Voice Incubator | none: in the HA sidebar, for admins. See "ESPHome dashboard" below | `/volume2/docker/voice-incubator` (commands, names, sessions, models downloaded again if lost) | Voice Incubator UI + git (`compose.yaml`, `esphome/voice-livingroom.yaml`). See `docs/assistant.md` |
 | Files (FileBrowser) | http://files.local (no port on the NAS: only Caddy reaches it) | `/volume2/docker/files` (database and cache, rebuilt if lost); serves `/volume1/archive/documents` | git (`files/config.yaml`) + 1Password (the login) |
 | The game (`dangerous-inclinations`) | none: only Caddy reaches it | saved and recorded games, in the Docker volumes `eltaller_game-redis` and `eltaller_game-recordings`, not backed up | the game's repo (images) + git (`compose.yaml`). See "The game" below |
 | Portainer | http://portainer.local (no port on the NAS: only Caddy reaches it) | `/volume2/docker/portainer` | Portainer UI |
@@ -250,7 +250,8 @@ user `admin`, password in the `esphome` item in 1Password.
 HA does this with `ingress`, vendored in
 `homeassistant/custom_components/ingress` from
 [lovelylain/hass_ingress](https://github.com/lovelylain/hass_ingress), with no
-local changes. It lets a request through only with two cookies:
+local changes. Voice Incubator's page works in the same way, without a second
+login. `ingress` lets a request through only with two cookies:
 
 - The panel's token. HA gives it only to admins.
 - A session, which HA gives only to a logged-in user. It expires 5 minutes

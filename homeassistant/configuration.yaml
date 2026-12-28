@@ -96,11 +96,17 @@ lovelace:
     - url: /local/expander-card/expander-card.js?v=7.5.1
       type: module
 
-# The ESPHome dashboard in the sidebar. HA proxies it for logged-in admins, and
-# it is the only way in: ESPHome listens on localhost only (compose.yaml).
+# The ESPHome dashboard and Voice Incubator in the sidebar. HA proxies them for
+# logged-in admins, and it is the only way in: both listen on localhost only
+# (compose.yaml).
 ingress:
   esphome:
     title: ESPHome
     icon: mdi:chip
     require_admin: true
     url: http://127.0.0.1:6052
+  voice_incubator:
+    title: Voice Incubator
+    icon: mdi:account-voice
+    require_admin: true
+    url: http://127.0.0.1:8099
