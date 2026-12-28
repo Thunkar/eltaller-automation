@@ -8,7 +8,7 @@ This file is only the core. What the agent knows and can do is in its workspace
 (/workspace, /volume2/docker/agent on the NAS), which it changes itself:
 
   CLAUDE.md                     its memory, read at the start of each turn
-  .claude/skills/<name>/        its skills
+  .claude/skills/<name>/        its skills, and those of skills/ here
   jobs/<name>/                  its jobs (see Job)
   .state/                       the core's own state and Claude's sessions
 
@@ -22,6 +22,7 @@ import contextlib
 import json
 import logging
 import os
+import shutil
 import signal
 import tomllib
 from collections.abc import Awaitable, Callable
@@ -465,6 +466,7 @@ async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     for folder in (".claude/skills", "jobs", ".state"):
         (WORKSPACE / folder).mkdir(parents=True, exist_ok=True)
+    shutil.copytree(Path(__file__).parent / "skills", WORKSPACE / ".claude/skills", dirs_exist_ok=True)
     env = os.environ
     telegram = Telegram(env["TELEGRAM_BOT_TOKEN"], int(env["TELEGRAM_CHAT_ID"]), int(env["TELEGRAM_GROUP_ID"]))
     agent = Agent(telegram, ZoneInfo(os.environ["TZ"]))
