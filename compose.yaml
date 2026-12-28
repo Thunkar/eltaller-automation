@@ -468,7 +468,7 @@ services:
   # Music Assistant: YouTube Music on the Echos and other players. HA's
   # music_assistant integration connects to it at http://127.0.0.1:8095.
   music-assistant:
-    image: ghcr.io/music-assistant/server:2.11.2@sha256:07fb767987d2589d797416bd5616b72c6f7833776becfeb35bff03117c2effdb
+    image: ghcr.io/music-assistant/server:2.11.3@sha256:76c2bbd2aad8557a600a68861ab917f5cbe181daf041500a77a3e6481628744c
     container_name: music-assistant
     # Host networking: mDNS discovery of the players (Sendspin, ESPHome), and
     # players fetch the music from its stream server on :8097.
