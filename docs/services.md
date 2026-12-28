@@ -324,9 +324,16 @@ merge an update.
   `192.168.1.181:8080`, because it can't resolve `.local` names. The
   connection has no encryption, so keep the port on the LAN.
 - **Settings:** in `compose.yaml` (`prusa-connect`). The setup wizard and the
-  UI keep theirs in the data folder. The server contacts nothing on the
-  internet: its updates, extensions and diagnostics are off. The firewall
-  service keeps it off the LAN and the NAS.
+  UI keep theirs in the data folder. The firewall service keeps the server
+  and its extensions off the LAN and the NAS, but not off the internet.
+- **Updates:** Renovate proposes each new image. The server's *Updates* page
+  can check a new release against the database first, but can't install it: the
+  image does that.
+- **Extensions:** the *Extensions* page reads Prusa's marketplace.
+  PrusaSlicer 3 can send prints to the server with *PrusaSlicer 3 Connector*.
+  An extension that needs a port of its own, such as the one for
+  PrusaSlicer 2, also needs that port in `compose.yaml`. One that opens
+  connections to devices on the LAN doesn't work, because of the firewall.
 - **HA:** the `prusa_connect` integration, vendored in
   `homeassistant/custom_components/prusa_connect` from
   [prusa-connect-homeassistant](https://github.com/prusa3d/prusa-connect-homeassistant)
@@ -336,9 +343,19 @@ merge an update.
   holds the status as one phrase. Voice Incubator answers "¿cómo va la
   impresora?" with it, and Claude reads it too. Voice can't pause or stop a
   print: HA's buttons are not exposed to Assist.
-- **Backup:** the data folder is backed up while the server runs, so a copy of
-  the database can be damaged. If a restore fails, set the server up again.
-  The print files are in `storage/`.
+- **Backup:** the server copies its databases, settings and extensions every
+  day and before each start, into `config/config.d/upgrade/backups`. The nightly
+  backup takes those copies and the print files (`storage/`), not the live
+  databases. To restore, stop the server and put the data folder back. Then
+  choose a copy from the list:
+
+  ```sh
+  cd /volume2/docker/eltaller && docker compose stop prusa-connect
+  docker compose run --rm --entrypoint /prusa_connect prusa-connect backup list
+  docker compose run --rm --entrypoint /prusa_connect prusa-connect backup restore <id>
+  docker compose up -d prusa-connect
+  ```
+
 
 ### Setting it up
 
