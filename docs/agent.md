@@ -1,9 +1,10 @@
 # The personal agent
 
 Claude, always on, in Telegram: in a private chat with the owner, and in a
-group. It answers text and voice messages, and it runs jobs: reminders, price alerts, anything that has to be
-checked regularly. It uses the owner's Claude subscription. It is separate from
-the house assistant (`docs/assistant.md`), which controls the house.
+group. It answers text and voice messages, and it runs jobs: reminders, price
+alerts, anything that has to be checked regularly. It uses the owner's Claude
+subscription. It is separate from the house assistant (`docs/assistant.md`),
+which controls the house.
 
 ## How it works
 
@@ -43,11 +44,12 @@ the limit, not the prompt:
 - The internet, but not the NAS, Home Assistant or the LAN. The `firewall`
   service blocks those, as it does for Jellyfin.
 - Its own workspace. The rest of its container is read-only.
-- Four tokens: Claude's, the bot's, Soniox's and GitHub's. A web page that tricks the agent
-  could get it to read them, and to send them away. The Claude token is only for this
-  agent, so you can revoke it alone. The bot's token gives access to
-  the bot's chats, not to the Telegram account. The Soniox key is the one that the
-  house uses: if you revoke it, replace it in Home Assistant too.
+- Four tokens: Claude's, the bot's, Soniox's and GitHub's. A web page that
+  tricks the agent could get it to read them, and to send them away. The
+  Claude token is only for this agent, so you can revoke it alone. The bot's
+  token gives access to the bot's chats, not to the Telegram account. The
+  Soniox key is the one that the house uses: if you revoke it, replace it in
+  Home Assistant too.
 - GitHub, with its own account, `eltaller-bot`. The account can't write to the
   owner's repos. It opens draft pull requests from its forks, and the owner merges
   them. GitHub gives no secrets and no write access to the checks of a fork's
@@ -67,8 +69,9 @@ It answers only the Telegram account in `telegram-bot/chat-id` and the group in
 3. Get your account's id: send a message to @userinfobot.
 4. Run `claude setup-token` on a machine with Claude Code. The token lasts a
    year.
-5. In @BotFather, send `/setprivacy`, choose the bot, then *Disable*. Without this,
-   a bot in a group gets no voice messages, and only the texts that mention it.
+5. In @BotFather, send `/setprivacy`, choose the bot, then *Disable*. Without
+   this, a bot in a group gets no voice messages, and only the texts that
+   mention it.
 6. Create the group and add the bot to it. If it was in the group before step 5,
    remove it and add it again.
 7. Send a message in the group, and get the group's id, a negative number:

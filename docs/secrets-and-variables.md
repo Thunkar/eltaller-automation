@@ -1,7 +1,5 @@
 # Secrets and variables: one source each
 
-Status: **in use** since 2026-12-06.
-
 ## The design
 
 Two sources, and nothing else holds a value:
@@ -24,9 +22,8 @@ Three more committed parts connect them to the code:
 
 ### How a script gets the values
 
-Every entry script (`deploy.sh`, `terraform.sh`, `flash-esphome.sh`,
-`dashboard.sh`, `pull-from-nas.sh`, the checks) starts by sourcing
-`scripts/lib/env.sh`. That file:
+Every script that needs a value starts by sourcing `scripts/lib/env.sh`. That
+file:
 
 1. Does nothing if the environment is already loaded (`ELTALLER_ENV` is
    set). The deploy calls the checks, for example.
@@ -82,8 +79,8 @@ the secrets that the templates and `scripts/deploy.sh` use, to
 The deployer sets `ELTALLER_SECRETS` to its path, and `env.sh` loads it.
 
 The copy doesn't update itself. After you add a secret, run
-`scripts/push-secrets.sh`. After you change a value, add `--deploy`. A deploy that misses a secret stops before it
-changes anything.
+`scripts/push-secrets.sh`. After you change a value, add `--deploy`. A deploy
+that misses a secret stops before it changes anything.
 
 ### How a service gets its files
 
@@ -117,8 +114,8 @@ also carries the variables they need: `timezone`, `internal_url` and
 - `.conf` templates hold only variables.
 - In `.env` output every value is single-quoted, because compose would
   otherwise expand a `$` inside a password. A value can't contain `'`.
-- Multi-line values (the ssh private key, Caddy's sites) are only allowed in one-value
-  files.
+- Multi-line values (the ssh private key, Caddy's sites) are only allowed in
+  one-value files.
 - Every rendered file is mode 600.
 
 `scripts/check-env.sh` (run in CI) checks that:
@@ -137,11 +134,10 @@ compose instead of turning a data path into `/something`.
 
 ### Names
 
-- Environment names: `UPPER_SNAKE`, prefixed by what they belong to: `NAS_`,
-  `HA_`, `ESPHOME_`, `SHELLY_`, `WIFI_`, `PORTAINER_`, `IMMICH_`, `FILES_`,
-  `BACKUP_`, `HETZNER_`, `CADDY_`.
-- 1Password: vault `eltaller`. Item titles and field labels in kebab case,
-  so references never need quoting: `op://eltaller/home-assistant/latitude`.
+- Environment names: `UPPER_SNAKE`, prefixed by what they belong to, such as
+  `NAS_`, `ESPHOME_` or `BACKUP_`.
+- 1Password: vault `eltaller`. Name new items and fields in kebab case, so
+  that their references need no quotes: `op://eltaller/home-assistant/latitude`.
 - One item per thing (a device, a service, an account), with one field per
   value.
 
