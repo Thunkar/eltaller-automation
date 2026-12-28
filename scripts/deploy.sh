@@ -9,14 +9,13 @@
 #
 #   1. stage   tracked files + the files rendered from config/templates/ into a
 #              temp dir
-#   2. check   HA check_config + esphome config + the backup profiles + Frigate on exactly
-#              those files, with the images compose.yaml pins and the real secrets
+#   2. check   scripts/check-*.sh on exactly those files, with the images
+#              compose.yaml pins and the real secrets
 #   3. ship    tar over ssh into a throwaway root container on the NAS running
 #              scripts/remote-apply.sh: refuse if files were edited on the NAS,
 #              copy, record what was deployed. Runtime state is never touched.
-#   4. up      docker compose up, building the assistant's image on the NAS;
-#              restart HA, Immich, Frigate or the backup service if only their config
-#              changed
+#   4. up      docker compose up, building our own images on the NAS; restart
+#              each service of which only the config changed
 #   5. health  wait for HA to answer
 #   6. http    apply homeassistant/http.yaml through HA's API
 #   7. voice   apply voice/house.yaml and run voice/tests.yaml
@@ -28,6 +27,7 @@
 # (scripts/lib/env.sh).
 set -euo pipefail
 source "$(dirname "$0")/lib/env.sh"
+source "$(dirname "$0")/lib/nas.sh"
 source "$(dirname "$0")/lib/deployed.sh"
 cd "$(dirname "$0")/.."
 
@@ -35,9 +35,7 @@ cd "$(dirname "$0")/.."
 # attributes. HA read them as its config and did not start (2026-12-26).
 export COPYFILE_DISABLE=1
 
-NAS="$NAS_SSH_USER@$NAS_HOST"
 STACK_DIR="$NAS_STACK_DIR"
-DOCKER=/usr/local/bin/docker # Synology keeps docker out of the ssh PATH
 
 force=0
 dirty=0
@@ -50,11 +48,6 @@ for arg in "$@"; do
 done
 
 log() { echo "==> $*"; }
-if [[ "${NAS_LOCAL:-}" == 1 ]]; then
-  nas() { bash -c "$*"; }
-else
-  nas() { ssh -o BatchMode=yes "$NAS" "$@" 2> >(grep -vE 'post-quantum|store now, decrypt later|server may need to be upgraded|openssh.com/pq' >&2); }
-fi
 
 if [[ $dirty == 0 && -n "$(git status --porcelain)" ]]; then
   echo "Uncommitted changes. Commit them first (or pass --dirty to try them out)." >&2
@@ -103,14 +96,12 @@ scripts/check-caddy.sh "$tree/caddy"
 # --- 3. ship ----------------------------------------------------------------
 log "applying on $NAS_HOST:$STACK_DIR"
 owner="$NAS_UID"
-ha_before="$(nas "$DOCKER inspect -f '{{.Id}}' homeassistant 2>/dev/null || true")"
-backup_before="$(nas "$DOCKER inspect -f '{{.Id}}' backup 2>/dev/null || true")"
-immich_before="$(nas "$DOCKER inspect -f '{{.Id}}' immich 2>/dev/null || true")"
-files_before="$(nas "$DOCKER inspect -f '{{.Id}}' files 2>/dev/null || true")"
-frigate_before="$(nas "$DOCKER inspect -f '{{.Id}}' frigate 2>/dev/null || true")"
-dnsmasq_before="$(nas "$DOCKER inspect -f '{{.Id}}' dnsmasq 2>/dev/null || true")"
-caddy_before="$(nas "$DOCKER inspect -f '{{.Id}}' caddy 2>/dev/null || true")"
-incubator_before="$(nas "$DOCKER inspect -f '{{.Id}}' voice-incubator 2>/dev/null || true")"
+# These services read their config only when they start. Each one is named after
+# its folder here, except voice-incubator (scripts/remote-apply.sh).
+container_ids() {
+  nas "$DOCKER inspect -f '{{.Name}} {{.Id}}' homeassistant backup immich files frigate dnsmasq caddy voice-incubator"
+}
+before="$(container_ids 2>/dev/null || true)"
 commit="$(scripts/deployed-commit.sh)"
 if [[ $dirty == 1 ]]; then commit="${commit/ /+local }"; fi
 out="$(tar -C "$stage" -cz . | nas "$DOCKER run --rm -i --network none \
@@ -120,70 +111,28 @@ out="$(tar -C "$stage" -cz . | nas "$DOCKER run --rm -i --network none \
   echo "$out"
   exit 1
 }
-echo "$out" | grep -vE '^(HA|BACKUP|IMMICH|FILES|FRIGATE|DNSMASQ|CADDY|INCUBATOR)_CHANGED='
-ha_changed="$(sed -n 's/^HA_CHANGED=//p' <<<"$out")"
-backup_changed="$(sed -n 's/^BACKUP_CHANGED=//p' <<<"$out")"
-immich_changed="$(sed -n 's/^IMMICH_CHANGED=//p' <<<"$out")"
-files_changed="$(sed -n 's/^FILES_CHANGED=//p' <<<"$out")"
-frigate_changed="$(sed -n 's/^FRIGATE_CHANGED=//p' <<<"$out")"
-dnsmasq_changed="$(sed -n 's/^DNSMASQ_CHANGED=//p' <<<"$out")"
-caddy_changed="$(sed -n 's/^CADDY_CHANGED=//p' <<<"$out")"
-incubator_changed="$(sed -n 's/^INCUBATOR_CHANGED=//p' <<<"$out")"
+grep -v '^CHANGED=' <<<"$out"
+changed="$(sed -n 's/^CHANGED=//p' <<<"$out")"
 
 # --- 4. up ------------------------------------------------------------------
 log "docker compose up"
-# --build rebuilds the assistant's image; its cached layers make that quick
-# when assistant/ is unchanged.
+# --build builds our own images. Cached layers make that quick when nothing
+# changed.
 nas "cd $STACK_DIR && $DOCKER compose pull -q --ignore-buildable && $DOCKER compose up -d --build --remove-orphans"
-ha_after="$(nas "$DOCKER inspect -f '{{.Id}}' homeassistant")"
-backup_after="$(nas "$DOCKER inspect -f '{{.Id}}' backup")"
-immich_after="$(nas "$DOCKER inspect -f '{{.Id}}' immich")"
-files_after="$(nas "$DOCKER inspect -f '{{.Id}}' files")"
-frigate_after="$(nas "$DOCKER inspect -f '{{.Id}}' frigate")"
-dnsmasq_after="$(nas "$DOCKER inspect -f '{{.Id}}' dnsmasq")"
-caddy_after="$(nas "$DOCKER inspect -f '{{.Id}}' caddy")"
-incubator_after="$(nas "$DOCKER inspect -f '{{.Id}}' voice-incubator")"
-if [[ "$ha_changed" == 1 && "$ha_before" == "$ha_after" ]]; then
-  log "Home Assistant config changed: restarting it"
-  nas "$DOCKER restart homeassistant" >/dev/null
-fi
-# The schedules are installed when the container starts. A restart stops a
-# run in progress; the next run picks up where it left off.
-if [[ "$backup_changed" == 1 && "$backup_before" == "$backup_after" ]]; then
-  log "backup config changed: restarting the backup service"
-  nas "$DOCKER restart backup" >/dev/null
-fi
-# Immich reads immich/config.yaml when it starts.
-if [[ "$immich_changed" == 1 && "$immich_before" == "$immich_after" ]]; then
-  log "Immich config changed: restarting it"
-  nas "$DOCKER restart immich" >/dev/null
-fi
-# FileBrowser reads files/config.yaml when it starts.
-if [[ "$files_changed" == 1 && "$files_before" == "$files_after" ]]; then
-  log "FileBrowser config changed: restarting it"
-  nas "$DOCKER restart files" >/dev/null
-fi
-# Frigate reads frigate/config.yml when it starts.
-if [[ "$frigate_changed" == 1 && "$frigate_before" == "$frigate_after" ]]; then
-  log "Frigate config changed: restarting it"
-  nas "$DOCKER restart frigate" >/dev/null
-fi
-# dnsmasq reads its configuration when it starts.
-if [[ "$dnsmasq_changed" == 1 && "$dnsmasq_before" == "$dnsmasq_after" ]]; then
-  log "dnsmasq config changed: restarting it"
-  nas "$DOCKER restart dnsmasq" >/dev/null
-fi
-# Caddy reads its configuration when it starts.
-if [[ "$caddy_changed" == 1 && "$caddy_before" == "$caddy_after" ]]; then
-  log "Caddy config changed: restarting it"
-  nas "$DOCKER restart caddy" >/dev/null
-fi
-# Voice Incubator applies voice/incubator-patch.py to its code when it
-# starts. A restart keeps the code it patched before, so recreate it.
-if [[ "$incubator_changed" == 1 && "$incubator_before" == "$incubator_after" ]]; then
-  log "Voice Incubator patch changed: recreating it"
-  nas "cd $STACK_DIR && $DOCKER compose up -d --force-recreate voice-incubator" >/dev/null
-fi
+after="$(container_ids)"
+for service in $changed; do
+  # Compose already recreated it.
+  [[ "$(grep "^/$service " <<<"$before")" == "$(grep "^/$service " <<<"$after")" ]] || continue
+  log "the config of $service changed: restarting it"
+  if [[ $service == voice-incubator ]]; then
+    # It patches its own code when it starts. A restart keeps the code it
+    # patched before, so recreate it.
+    nas "cd $STACK_DIR && $DOCKER compose up -d --force-recreate voice-incubator" >/dev/null
+  else
+    # This stops a backup in progress. The next run picks up where it left off.
+    nas "$DOCKER restart $service" >/dev/null
+  fi
+done
 
 # --- 5. health --------------------------------------------------------------
 wait_for_ha() {
