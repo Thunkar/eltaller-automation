@@ -14,6 +14,7 @@ which `scripts/deploy.sh` never touches.
 | Camera cloud (`camera-cloud`) | none: the garage camera's gateway, at `192.168.1.250` on the LAN | none | git (`camera-cloud/`). See `docs/devices.md`, *Garage camera* |
 | Heat pump gate (`heat-pump-gate`) | none: the heat pump's gateway, at `192.168.1.249` on the LAN | none | git (`heat-pump-gate/`). See `docs/devices.md`, *Heat pump* |
 | Matter server | none: localhost only, used by HA | `/volume2/docker/matter-server` | HA (*Settings → Devices*) |
+| Prusa Connect | http://prusa.local (port 8080), on the LAN only, with login | `/volume2/docker/prusa-connect` (accounts, printers, print files) | git (`compose.yaml`) + Prusa Connect UI. See "3D printer" below |
 | Jellyfin | http://jellyfin.local (port 8096) | `/volume2/docker/jellyfin/{config,cache}`, media in `/volume3/media` | Jellyfin UI |
 | qBittorrent | http://qbittorrent.local (port 9865) | `/volume2/docker/qbittorrent/config`, downloads in `/volume3/media/downloads` | qBittorrent UI |
 | Sonarr | http://sonarr.local (port 8989) | `/volume2/docker/sonarr/config`, shows in `/volume3/media/tv` | Sonarr UI |
@@ -34,7 +35,7 @@ which `scripts/deploy.sh` never touches.
 | mDNS names (`mdns`) | none: announces the `.local` names, from `192.168.1.252` | none | git (`mdns/`, `caddy/local/`). See "Local names" below |
 | DNS and DHCP (`dnsmasq`) | none: `192.168.1.181`, port 53 | leases, in the Docker volume `eltaller_dnsmasq` | git (`config/`). See "DNS and DHCP" below |
 | Reverse proxy (`caddy`) | none: `192.168.1.251` | certificates, in the Docker volume `eltaller_caddy` | git (`caddy/`) + 1Password (the names for outside). See "Reverse proxy" below |
-| Firewall | none: keeps Jellyfin and the agent off the LAN and the NAS | none | git (`firewall/`, `compose.yaml`) |
+| Firewall | none: keeps Jellyfin, the agent and Prusa Connect off the LAN and the NAS | none | git (`firewall/`, `compose.yaml`) |
 | Deployer | none: watches `main` on GitHub, reports to Telegram | `/volume2/docker/deployer` (checkout, copy of the secrets), not backed up | git (`deployer/`). See *Deploying* in `README.md` |
 | Backup | none: reports to HA | `/volume2/docker/restic` (cache, state) | git (`backup/`, `terraform/`) |
 
@@ -311,6 +312,70 @@ camera is in `docs/devices.md` (*Garage camera*).
 5. In HA, add the MQTT integration with the broker `127.0.0.1`, port 1883,
    and no login. Then add the Frigate integration with the URL
    `http://127.0.0.1:5005`.
+
+## 3D printer
+
+[Prusa Connect](https://github.com/prusa3d/prusa-connect), Prusa's own
+server, runs on the NAS for the Prusa MK4S. The printer connects to it
+instead of Prusa's cloud. It is in beta: read the release notes before you
+merge an update.
+
+- **Addresses:** http://prusa.local for browsers. The printer connects to
+  `192.168.1.181:8080`, because it can't resolve `.local` names. The
+  connection has no encryption, so keep the port on the LAN.
+- **Settings:** in `compose.yaml` (`prusa-connect`). The setup wizard and the
+  UI keep theirs in the data folder. The server contacts nothing on the
+  internet: its updates, extensions and diagnostics are off. The firewall
+  service keeps it off the LAN and the NAS.
+- **HA:** the `prusa_connect` integration, vendored in
+  `homeassistant/custom_components/prusa_connect` from
+  [prusa-connect-homeassistant](https://github.com/prusa3d/prusa-connect-homeassistant)
+  v0.1.1, with no local changes. To update it, copy a newer release's folder
+  over it.
+- **Voice:** `sensor.3d_printer` (`homeassistant/packages/printer_3d.yaml`)
+  holds the status as one phrase. Voice Incubator answers "¿cómo va la
+  impresora?" with it, and Claude reads it too. Voice can't pause or stop a
+  print: HA's buttons are not exposed to Assist.
+- **Backup:** the data folder is backed up while the server runs, so a copy of
+  the database can be damaged. If a restore fails, set the server up again.
+  The print files are in `storage/`.
+
+### Setting it up
+
+The printer needs firmware 6.4.0 or later.
+
+1. Before the first deploy, create the data folder as the NAS user.
+   Synology's Docker doesn't create bind-mount folders:
+
+   ```sh
+   mkdir -p /volume2/docker/prusa-connect
+   ```
+
+2. In Prusa's cloud, open the printer's settings and download its
+   configuration file. It brings the printer back to the cloud, if you want
+   to go back. It holds a token: keep it private.
+3. Read the setup code, open http://prusa.local and enter it:
+
+   ```sh
+   docker logs prusa-connect 2>&1 | grep -A5 'setup code'
+   ```
+
+   Choose that everybody signs in, and that you approve each printer. Leave
+   the port at 8080 and the encryption off. Save the account in 1Password.
+4. In http://prusa.local/printers/add, download `prusa_printer_settings.ini`
+   to a USB drive.
+5. On the printer, go to *Settings → Network → Prusa Connect*. Choose *Load
+   Settings*, then *Add Printer to Connect*. Approve the code on the web page.
+6. In HA, add the integration *Prusa Connect (on-premise)*. Choose *Connect to
+   a server*, with the address `http://192.168.1.181:8080`, and pair with a code.
+   The `read` permission is enough for the sensors. `operate` adds the
+   buttons that pause, resume and stop a print.
+7. In the integration's options, turn off the web app in the sidebar. The
+   login doesn't work inside HA's page.
+8. In HA, go to *Settings → Voice assistants → Expose* and remove every entity
+   of the printer except *3D printer*. HA exposes new temperature
+   sensors by default, and the next deploy refuses to run while they are
+   exposed (docs/voice.md).
 
 ## Matter server
 

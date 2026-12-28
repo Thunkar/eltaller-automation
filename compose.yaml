@@ -228,6 +228,61 @@ services:
       lan:
         ipv4_address: ${HEAT_PUMP_GATEWAY_HOST:?}
 
+  # --- 3D printer ------------------------------------------------------------
+  # Prusa Connect, the server that the Prusa MK4S connects to instead of
+  # Prusa's cloud (docs/services.md, "3D printer"). HA's integration connects
+  # to http://127.0.0.1:8080.
+  prusa-connect:
+    image: ghcr.io/prusa3d/prusa-connect:0.1.0-beta.4@sha256:aa5304de0ead76ab868da2639a42b877f7080cc9e70274ed98e26df9fef079f0
+    container_name: prusa-connect
+    restart: unless-stopped
+    # Isolated by the firewall service: the printer, HA and Caddy connect to
+    # it, and it can't open a connection to the LAN or the NAS.
+    networks:
+      - prusa-connect
+    ports:
+      - 8080:8080 # web UI, API and printers
+    user: "${NAS_UID:?}:${NAS_GID:?}"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 512m
+    environment:
+      TZ: ${TZ:?}
+      PRINTER_ADDRESS: http://${NAS_HOST:?}:8080
+    # The server reads config/config.yaml in the folder it starts in, and
+    # writes everything else beside it.
+    working_dir: /data
+    # Its settings, then the image's own command. The setup wizard and the UI
+    # keep theirs in config/config.d. It contacts nothing on the internet: no
+    # updates (Renovate does that), no extensions and no diagnostics. Its mDNS
+    # can't leave the container's network.
+    entrypoint:
+      - sh
+      - -c
+      - |
+        mkdir -p config && cat >config/config.yaml <<EOF || exit 1
+        core:
+          frontend:
+            printer_address: $$PRINTER_ADDRESS
+          upgrade: {enabled: false}
+          marketplace: {enabled: false}
+          diagnostics: {send_url: ""}
+          discovery: {enabled: false}
+        resources:
+          storage:
+            local: {type: filesystem, config: {root: ./storage}}
+        EOF
+        exec /prusa_connect core
+    volumes:
+      # Accounts, registered printers and uploaded print files. The NAS user
+      # must own the folder.
+      - ${NAS_DOCKER_DIR:?}/prusa-connect:/data
+      # Large uploads pass through it: on the disk, not in memory.
+      - prusa-connect-tmp:/tmp
+
   # --- Media -----------------------------------------------------------------
   # The media, config and cache folders predate this stack: they're bind
   # mounts by absolute path, so the data stays where it was.
@@ -831,7 +886,7 @@ services:
           create_host_path: false
 
   # --- Admin -----------------------------------------------------------------
-  # Keeps Jellyfin and the agent off the LAN and the NAS, but not off the internet
+  # Keeps Jellyfin, the agent and Prusa Connect off the LAN and the NAS, but not off the internet
   # (firewall/rules.sh). Docker's own networks can't do that: an internal
   # network also blocks the internet. It sets iptables rules on the NAS
   # itself, so it needs host networking and NET_ADMIN. It listens on nothing.
@@ -850,7 +905,7 @@ services:
       - NET_ADMIN
       - NET_RAW # the legacy iptables talks to the kernel over a raw socket
     environment:
-      ISOLATED: docker-jellyfin docker-agent
+      ISOLATED: docker-jellyfin docker-agent docker-prusa
     volumes:
       # The lock that Docker's and DSM's iptables take, so that no change is lost.
       - /run/xtables.lock:/run/xtables.lock
@@ -1034,6 +1089,10 @@ networks:
   agent:
     driver_opts:
       com.docker.network.bridge.name: docker-agent
+  # Prusa Connect, alone and isolated in the same way.
+  prusa-connect:
+    driver_opts:
+      com.docker.network.bridge.name: docker-prusa
   # The home LAN itself (macvlan on the NAS's port), for the addresses of
   # camera-cloud, caddy and mdns. The NAS can't reach them; the rest of the
   # LAN can.
@@ -1095,6 +1154,8 @@ volumes:
   dnsmasq:
   # Let's Encrypt account and certificates (caddy)
   caddy:
+  # Uploads in progress (prusa-connect). Not backed up.
+  prusa-connect-tmp:
   # The game's saved games and its recorded games. Not backed up.
   game-redis:
   game-recordings:

@@ -111,6 +111,13 @@ tests:
   - {say: "pon las noticias", expect: claude}
   - {say: "manda la música a la tele", expect: claude}
   - {say: "¿cuánta batería tiene el coche?", expect: claude}
+  # The 3D printer's sensor holds the whole status, as a phrase
+  - {say: "¿cómo va la impresora?", expect: sensor_value, entity: sensor.3d_printer}
+  - {say: "¿cómo va la impresión 3D?", expect: sensor_value, entity: sensor.3d_printer}
+  - {say: "dime el estado de la impresora 3D", expect: sensor_value, entity: sensor.3d_printer}
+  - {say: "¿cuánto le queda a la impresora?", expect: claude}
+  - {say: "¿ha terminado la impresora?", expect: claude}
+  - {say: "para la impresora", expect: claude}
   - {say: "¿qué tiempo hace mañana?", expect: claude}
   # Time and dismissal
   - {say: "¿qué hora es?", expect: what_time}
