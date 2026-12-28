@@ -26,6 +26,11 @@ from = "github-releases"
 repo = "nilvanis/meross_lan"
 version = "v6.0.3"
 
+[vendored."homeassistant/custom_components/prusa_connect"]
+from = "github-releases"
+repo = "prusa3d/prusa-connect-homeassistant"
+version = "v0.1.1"
+
 [vendored."homeassistant/custom_components/soniox"]
 from = "github-tags"
 repo = "FrancescoMasaia/ha-soniox"
@@ -129,6 +134,12 @@ how = "On the printer: Settings, All Settings, Machine Info, Firmware Update"
 reviewed = 2026-12-27
 days = 180
 
+[manual.printer-3d]
+name = "3D printer (Prusa MK4S)"
+how = "On the printer: Settings, System Info, Firmware version. Newer ones: help.prusa3d.com/downloads"
+reviewed = 2026-12-28
+days = 90
+
 [manual.router]
 name = "Router (ZTE F8748)"
 how = "Digi updates it. Its web page shows the version"
@@ -181,6 +192,7 @@ software = [
 [integrations.manual]
 androidtv_remote = "tv"
 midea = "heat-pump"
+prusa_connect = "printer-3d"
 roborock = "vacuum"
 tuya_local = "tuya-plugs"
 

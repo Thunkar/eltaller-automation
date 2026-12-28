@@ -67,6 +67,10 @@ default:
       - /source/docker/immich/thumbs
       - /source/docker/immich/encoded-video
       - /source/docker/immich/redis
+      # Prusa Connect's live databases, and its extensions'. Its own backups
+      # (config/config.d/upgrade/backups, kept) hold a consistent copy.
+      - /source/docker/prusa-connect/config/config.d/*.db*
+      - /source/docker/prusa-connect/config/config.d/module-data
       # FileBrowser's database and cache. Its settings are in git, its login
       # in 1Password, and the files in archive/documents.
       - /source/docker/files

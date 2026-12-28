@@ -1,0 +1,44 @@
+# The 3D printer, a Prusa MK4S (docs/services.md, "3D printer"). The
+# prusa_connect integration (custom_components) reads it from the
+# prusa-connect service (compose.yaml).
+
+# The printer's status as one Spanish phrase, for voice. Voice Incubator says
+# "impresora 3D está <state>", and Claude reads it in its entity list.
+#
+# It finds the integration's sensors by the end of their ids, so the printer
+# can have any name in Prusa Connect. With two printers, it reports the first.
+template:
+  - sensor:
+      - name: 3D printer
+        unique_id: printer_3d_status
+        icon: mdi:printer-3d-nozzle
+        # Until the integration is set up, there is no such sensor.
+        availability: >-
+          {{ integration_entities('prusa_connect') | select('search', '^sensor\..+_state$') | list | count > 0 }}
+        state: >-
+          {% set ids = integration_entities('prusa_connect') | sort %}
+          {% set status = states(ids | select('search', '^sensor\..+_state$') | first | default('sensor.none')) %}
+          {% set progress = states(ids | select('search', '^sensor\..+_progress$') | first | default('sensor.none')) | float(none) %}
+          {% set finish = states(ids | select('search', '^sensor\..+_finish_time$') | first | default('sensor.none')) | as_datetime(none) %}
+          {% if status in ['printing', 'paused'] %}
+            {{- 'imprimiendo' if status == 'printing' else 'en pausa' }}
+            {%- if progress is not none %}, al {{ progress | round(0) | int }} por ciento{% endif %}
+            {%- if status == 'printing' and finish is not none %}
+              {%- set t = finish | as_local %}
+              {%- set days = (t.date() - now().date()).days %}
+              {{- ', y termina ' }}
+              {{- {0: 'hoy', 1: 'mañana'}.get(days, 'el día ' ~ t.day) }} a {{ 'la' if t.hour == 1 else 'las' }} {{ t.strftime('%-H:%M') }}
+            {%- endif %}
+          {% else %}
+            {{- {
+              'idle': 'libre',
+              'ready': 'lista para imprimir',
+              'busy': 'ocupada',
+              'finished': 'parada, porque ha terminado la impresión',
+              'stopped': 'parada, porque se canceló la impresión',
+              'attention': 'esperando a que alguien la atienda',
+              'error': 'en error',
+              'unavailable': 'apagada o sin conexión',
+              'unknown': 'apagada o sin conexión',
+            }.get(status, status) }}
+          {% endif %}

@@ -356,6 +356,9 @@ entities:
     aliases: [cambiar el límite de carga del coche]
   script.move_music:
     own_name_alias: true
+  sensor.3d_printer:
+    own_name_alias: true
+    aliases: [impresora 3D, impresora, impresión 3D, impresión, estado de la impresora]
   sensor.attic_temperature:
     own_name_alias: true
     aliases: [temperatura del ático, temperatura de la buhardilla]
