@@ -495,9 +495,23 @@ async def apply_ma(ma: MA, want: dict, have: dict) -> None:
 
 # --- Tests ----------------------------------------------------------------------
 
+async def wait_until_ready(app: App, satellites: list[str]) -> None:
+    """Voice Incubator answers before it knows the house. After a restart it
+    reads the areas and devices only once HA has finished starting, which
+    takes longer than HA's web page. Until then, most sentences match no
+    command."""
+    for _ in range(120):
+        areas = {s["key"]: s["area_name"] for s in (await app.call("GET", "/api/satellites"))["satellites"]}
+        if (await app.call("GET", "/api/status"))["hass"] and all(areas.get(s) for s in satellites):
+            return
+        await asyncio.sleep(5)
+    raise RuntimeError("Voice Incubator did not load the areas and devices from Home Assistant within 10 minutes")
+
+
 async def run_tests(app: App) -> bool:
     data = plain(yaml().load(TESTS.read_text("utf-8")))
     satellites = data["satellites"]
+    await wait_until_ready(app, list(satellites.values()))
     failed = 0
     for t in data["tests"]:
         satellite = satellites[t.get("satellite", data["default_satellite"])]
