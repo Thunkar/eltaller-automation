@@ -600,6 +600,7 @@ services:
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:?}
       TELEGRAM_GROUP_ID: ${TELEGRAM_GROUP_ID:?}
       SONIOX_API_KEY: ${SONIOX_API_KEY:?}
+      GITHUB_TOKEN: ${AGENT_GITHUB_TOKEN:?}
     volumes:
       # Its memory, skills, jobs and conversations. The backups hold it.
       - ${NAS_DOCKER_DIR:?}/agent:/workspace
