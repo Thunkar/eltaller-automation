@@ -19,6 +19,7 @@ views:
     - type: tile
       entity: cover.front_gate
       name: Front gate
+      state_content: state
       features:
       - type: cover-open-close
       features_position: inline
@@ -27,6 +28,7 @@ views:
     - type: tile
       entity: cover.garage_door
       name: Garage door
+      state_content: state
       features:
       - type: cover-open-close
       features_position: inline

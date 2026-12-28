@@ -22,12 +22,21 @@
 # The gate has no "moving" signal. A cover command presses START once. It
 # never presses again by itself: a retry on the garage door reopened it on
 # 2026-12-27, when its closed sensor missed the door.
+#
+# The limits give the movement: a gate that leaves the closed limit is
+# opening, and one that leaves the open limit is closing. It shows so until
+# it reaches an end, or for 35 s at most (a full run takes about 22 s). The
+# cover reports a position, 100 % at the open limit and 0 % at the closed
+# one, so HA can tell fully open from partly open and grey out the open
+# button.
 substitutions:
   name: front-gate
   friendly_name: Front gate
   api_key: !secret api_key_front_gate
   # Longer than a full open or close.
   travel_timeout: 60s
+  # How long the gate shows as moving after it leaves a limit, in ms.
+  moving_timeout_ms: "35000"
 
 packages:
   base: !include common/base.yaml
@@ -41,6 +50,13 @@ status_led:
 globals:
   - id: pulses_left
     type: int
+    initial_value: "0"
+  # 0 still, 1 opening, 2 closing, as the limits tell it.
+  - id: gate_op
+    type: int
+    initial_value: "0"
+  - id: op_since
+    type: uint32_t
     initial_value: "0"
 
 output:
@@ -59,7 +75,13 @@ binary_sensor:
         input: true # no pull-up: the gate board drives the terminal
     filters:
       - delayed_on_off: 100ms
-    on_state:
+    on_press:
+      - lambda: id(gate_op) = 0;
+      - script.execute: publish_gate
+    on_release:
+      - lambda: |-
+          id(gate_op) = 1;
+          id(op_since) = millis();
       - script.execute: publish_gate
 
   - platform: gpio
@@ -72,7 +94,13 @@ binary_sensor:
         input: true
     filters:
       - delayed_on_off: 100ms
-    on_state:
+    on_press:
+      - lambda: id(gate_op) = 0;
+      - script.execute: publish_gate
+    on_release:
+      - lambda: |-
+          id(gate_op) = 2;
+          id(op_since) = millis();
       - script.execute: publish_gate
 
 script:
@@ -83,7 +111,10 @@ script:
           if (id(closed_end).state) gate->position = COVER_CLOSED;
           else if (id(open_end).state) gate->position = COVER_OPEN;
           else gate->position = 0.5f;
-          gate->current_operation = COVER_OPERATION_IDLE;
+          bool at_end = id(closed_end).state || id(open_end).state;
+          if (at_end || id(gate_op) == 0) gate->current_operation = COVER_OPERATION_IDLE;
+          else if (id(gate_op) == 1) gate->current_operation = COVER_OPERATION_OPENING;
+          else gate->current_operation = COVER_OPERATION_CLOSING;
           gate->publish_state();
 
   # One press of the gate's START button.
@@ -127,6 +158,7 @@ cover:
     id: front_gate
     name: None # the entity takes the device name
     device_class: gate
+    has_position: true # 0 or 100 at the limits, 50 in between
     open_action:
       - script.execute:
           id: move_to
@@ -137,6 +169,19 @@ cover:
           opening: false
     stop_action:
       - script.stop: move_to
+
+# A gate that left a limit and never reached the other one stopped on the
+# way.
+interval:
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: |-
+              return id(gate_op) != 0 && millis() - id(op_since) > ${moving_timeout_ms};
+          then:
+            - lambda: id(gate_op) = 0;
+            - script.execute: publish_gate
 
 button:
   # The bare START button, as the remote does it. For tests.
