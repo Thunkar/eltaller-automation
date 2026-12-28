@@ -1,0 +1,133 @@
+# The Pressman thermostats, ref. 0180085003, flashed from Tuya to ESPHome
+# (docs/tuya-flashing.md). Every unit has the same MCU and datapoints. Include it
+# next to base.yaml.
+#
+# Hardware: a Tuya WiFi module bridging to a separate TuyaMCU (U9) over UART.
+# The MCU runs the setpoint, relay and schedule. The module is a T1-3S (Beken
+# BK7238), except in the main bedroom, which sets its own thermostat_board.
+#
+# Do not enable BLE: on the BK7238 it erases the bootloader sector on every
+# boot (LibreTiny issue #385).
+#
+# Datapoints (DP), mapped on the living room unit on 2026-12-05:
+#   1    switch   power
+#   2    enum     preset: 0 manual, 1 eco, 2 away, 3 schedule
+#   3    enum     work state: 0 idle, 1 valve on (read-only)
+#   16   int      target temperature x10 (follows the active preset)
+#   24   int      current temperature x10
+#   25   int      humidity %
+#   101  enum     system mode: 0 hot, 1 cold
+#   102  int      manual setpoint x10 (per system mode)
+#   103  int      eco setpoint x10 (per system mode)
+#   104  int      away setpoint x10 (per system mode)
+#   19, 26        upper and lower setpoint limits x10 (35.0, 5.0)
+#   27            temperature calibration; 37 schedule (raw); 40 child lock;
+#   45            fault bitmask; 10 unknown switch (ON)
+#
+# The climate's modes are off, heat and cool: DP1 switches the unit, and DP101
+# (the climate's `active_state`) picks hot or cold. With an active state and
+# no state pins, the tuya climate reports heating or cooling whenever the unit
+# is on. The climate's on_state hook replaces that action with the MCU's work
+# state (DP3), which the "Heating" binary sensor also shows. DP3 is 1 while
+# the valve output is on, in either system mode.
+substitutions:
+  thermostat_board: t1-3s
+
+bk72xx:
+  board: ${thermostat_board}
+
+logger:
+  hardware_uart: UART2 # keep UART1 free for the TuyaMCU
+
+uart:
+  tx_pin: TX1
+  rx_pin: RX1
+  baud_rate: 9600
+
+# The MCU asks for the local time (LOCAL_TIME_QUERY) when its clock is lost,
+# for example after a power cut. Left unanswered, the WiFi module resets
+# about 10 s after each boot. The time also keeps the Schedule preset right.
+time:
+  - platform: sntp
+    id: sntp_time
+    timezone: !secret timezone
+
+tuya:
+  id: tuya_mcu
+  time_id: sntp_time
+  on_datapoint_update:
+    - sensor_datapoint: 3
+      datapoint_type: enum
+      then:
+        - lambda: |-
+            id(heating).publish_state(x == 1);
+            id(thermostat).publish_state();
+
+climate:
+  - platform: tuya
+    id: thermostat
+    name: None # the entity takes the device name
+    supports_heat: true
+    supports_cool: true
+    switch_datapoint: 1
+    active_state:
+      datapoint: 101
+      heating_value: 0
+      cooling_value: 1
+    target_temperature_datapoint: 16
+    current_temperature_datapoint: 24
+    temperature_multiplier: 0.1
+    visual:
+      min_temperature: 5
+      max_temperature: 35
+      temperature_step:
+        target_temperature: 0.5
+        current_temperature: 0.1
+    # DP16 is the live target. The MCU also keeps a manual setpoint per system
+    # mode (DP102) and loads it when the mode changes, so a target written
+    # only to DP16 is lost on a heat/cool switch. Write DP102 too.
+    on_control:
+      - lambda: |-
+          auto t = x.get_target_temperature();
+          auto active = id(preset).active_index();
+          if (t.has_value() && active.has_value() && *active == 0)  // Manual
+            id(tuya_mcu).set_integer_datapoint_value(102, (int) lroundf(*t * 10));
+    on_state:
+      - lambda: |-
+          auto *c = id(thermostat);
+          auto action = climate::CLIMATE_ACTION_OFF;
+          if (c->mode != climate::CLIMATE_MODE_OFF) {
+            action = !id(heating).state ? climate::CLIMATE_ACTION_IDLE
+                     : c->mode == climate::CLIMATE_MODE_COOL ? climate::CLIMATE_ACTION_COOLING
+                                                            : climate::CLIMATE_ACTION_HEATING;
+          }
+          if (c->action != action) {
+            c->action = action;
+            c->publish_state();
+          }
+
+binary_sensor:
+  - platform: template
+    id: heating
+    name: Heating
+    device_class: heat
+
+select:
+  - platform: tuya
+    id: preset
+    name: Preset
+    icon: mdi:thermostat-auto
+    enum_datapoint: 2
+    options:
+      0: Manual
+      1: Eco
+      2: Away
+      3: Schedule
+
+sensor:
+  - platform: tuya
+    name: Humidity
+    device_class: humidity
+    state_class: measurement
+    unit_of_measurement: "%"
+    sensor_datapoint: 25
