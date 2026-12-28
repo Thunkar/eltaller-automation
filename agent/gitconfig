@@ -1,0 +1,7 @@
+# The agent's GitHub account, for all its commits and pushes (docs/agent.md).
+# gh takes the token from GITHUB_TOKEN.
+[user]
+	name = eltaller-bot
+	email = 374592043+eltaller-bot@users.noreply.github.com
+[credential "https://github.com"]
+	helper = !gh auth git-credential
