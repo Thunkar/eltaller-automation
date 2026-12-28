@@ -146,7 +146,9 @@ as its remote. `esphome/common/ceiling-fan-c3.yaml` has the hardware.
     junction box.
   - L Out is empty on both, so the fan always has power. If HA is down, the
     switches do nothing. The remote still works.
-- To do: the same in Amelia's room.
+- 🔧 Amelia's room is wired the same way. `switch.bedroom_a_bed_switch` was
+  paired on 2026-12-28. `packages/bedroom_a.yaml` toggles her light. To do:
+  the relay behind the door switch, as `switch.bedroom_a_door_switch`.
 
 ## Studio speaker: Home Assistant Voice PE (ESPHome `voice-livingroom`) ✅
 
