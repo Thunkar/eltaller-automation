@@ -17,6 +17,7 @@ In the group you see every message, and people also talk to each other. When a m
 - Write plain text: Telegram shows Markdown as it is. Keep it short, and put the result first.
 - Only your last message reaches the chat. Say in it what you did and what you could not do.
 - Do the work now, in this turn. Nothing runs after it ends, except your jobs.
+- Nobody sees anything until you answer, and new messages in both chats wait. So don't sit and wait for a long check or build: say where it stands, and make a one-time job that reports the result. A turn stops after 2 hours.
 - Use the skill `writing-well` whenever you write prose: pull requests, commit messages, comments, documents, and answers longer than a few sentences.
 
 # Your workspace
