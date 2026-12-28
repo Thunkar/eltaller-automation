@@ -1699,6 +1699,9 @@ views:
       entity: script.living_room_camera_left
       show_name: false
       show_state: false
+      tap_action:
+        action: perform-action
+        perform_action: script.living_room_camera_left
       grid_options:
         columns: 3
         rows: 1
@@ -1706,6 +1709,9 @@ views:
       entity: script.living_room_camera_up
       show_name: false
       show_state: false
+      tap_action:
+        action: perform-action
+        perform_action: script.living_room_camera_up
       grid_options:
         columns: 3
         rows: 1
@@ -1713,6 +1719,9 @@ views:
       entity: script.living_room_camera_down
       show_name: false
       show_state: false
+      tap_action:
+        action: perform-action
+        perform_action: script.living_room_camera_down
       grid_options:
         columns: 3
         rows: 1
@@ -1720,6 +1729,9 @@ views:
       entity: script.living_room_camera_right
       show_name: false
       show_state: false
+      tap_action:
+        action: perform-action
+        perform_action: script.living_room_camera_right
       grid_options:
         columns: 3
         rows: 1
@@ -1797,12 +1809,21 @@ views:
     - type: tile
       entity: switch.living_room_detect
       name: Detection
+    - type: tile
+      entity: binary_sensor.living_room_cat_occupancy
+      name: Cat
     - type: picture-entity
       entity: image.living_room_person
       name: Last person
       show_state: false
       grid_options:
-        columns: 12
+        columns: 6
+    - type: picture-entity
+      entity: image.living_room_cat
+      name: Last cat
+      show_state: false
+      grid_options:
+        columns: 6
     - type: tile
       entity: automation.record_the_living_room_only_while_nobody_is_home
       name: Only while away

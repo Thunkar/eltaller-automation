@@ -635,7 +635,8 @@ the garage camera's firmware (2.680, 2023-10-26). Added on 2026-12-28.
   a restart of Frigate, HA turns them off again when the switches come
   back, and at most 5 minutes later. The live view always works.
 - While nobody is home, a new person in view sends Grego's and Cris's
-  phones a snapshot.
+  phones a snapshot. Frigate also detects the cat then, with no alert: the
+  Camera tab shows whether it is in view and the last picture of it.
 - Pan and tilt: ONVIF continuous moves only, with no presets and no home
   position. Frigate's UI has the arrows. On the Camera tab, each arrow button
   runs a script that moves the camera for half a second.
