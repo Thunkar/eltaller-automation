@@ -97,9 +97,9 @@ lovelace:
       type: module
 
 # The ESPHome dashboard, Voice Incubator and Frigate in the sidebar. HA proxies
-# them for logged-in admins. ESPHome and Voice Incubator listen on localhost
-# only (compose.yaml), so HA is the only way in. Frigate's port 5005 is its API
-# without login: from outside the house, HA is the only way in too.
+# them for logged-in admins: keep require_admin on each (docs/services.md,
+# "ESPHome dashboard"). All three addresses are on localhost only
+# (compose.yaml).
 ingress:
   esphome:
     title: ESPHome
