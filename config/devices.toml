@@ -99,13 +99,14 @@ why = "HEAT_PUMP_GATEWAY_HOST: heat-pump-gate, the heat pump's gateway. Static i
 [garage-camera]
 mac = "A8:31:62:25:EF:2F"
 ip = "192.168.1.228"
-internet = true
-why = "GARAGE_CAMERA_HOST: Frigate reads its RTSP streams. Static on the camera, with camera-cloud as its gateway. Keep internet = true (docs/devices.md)"
+internet = false
+gateway = "camera-gateway"
+why = "GARAGE_CAMERA_HOST: Frigate reads its RTSP streams. DHCP gives it camera-cloud as its gateway (docs/devices.md)"
 
 [living-room-camera]
 mac = "FC:B6:9D:36:DF:A0"
 ip = "192.168.1.227"
-internet = true
+internet = false
 gateway = "camera-gateway"
 why = "LIVING_ROOM_CAMERA_HOST: Frigate reads its RTSP streams and moves it over ONVIF. DHCP gives it camera-cloud as its gateway (docs/devices.md)"
 
