@@ -106,10 +106,10 @@ automation:
           message: >-
             Grid at {{ states('sensor.grid_power') | float(0) | round(0) | int }} W
             (limit {{ states('sensor.grid_power_limit') }} W).
-            {% if is_state('binary_sensor.ev_charging', 'on') -%}
+            {% if states('sensor.ev_charging_power') | float(0) > 0 -%}
             The EV is charging at {{ states('sensor.ev_current_setpoint') | int(0) }} A.
             {%- else -%}
-            The EV is not charging.
+            The EV is not charging here.
             {%- endif %}
       - delay:
           minutes: 5

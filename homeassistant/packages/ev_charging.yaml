@@ -22,7 +22,8 @@
 # shows the old car load against the new setpoint, and it lowers again.
 #
 # A session someone else stopped is never restarted. The car is controlled
-# only at home: a charge elsewhere is none of the house meter's business.
+# and its load counted only at home: a charge elsewhere is none of the house
+# meter's business.
 #
 # The car is reached through the Tesla Fleet API (cloud, polled every
 # 10 min). Every command is billed and the car's data can be minutes old:
@@ -127,8 +128,9 @@ template:
 
   # --- 2. Control: derived values -------------------------------------------
   - sensor:
-      # Estimated (see header), not reported by the car. 0 once we paused the
-      # charge, although "EV charging" still says on until the next poll.
+      # Estimated (see header), not reported by the car. 0 away from home: a
+      # Supercharger is not on the house meter. 0 once we paused the charge,
+      # although "EV charging" still says on until the next poll.
       # Capped at the grid reading: with no solar, the car cannot draw more
       # than the grid supplies. Without the cap, a car that draws less than
       # its setpoint (near its charge limit) makes house power negative.
@@ -139,6 +141,7 @@ template:
         state_class: measurement
         state: >-
           {% if is_state('binary_sensor.ev_charging', 'on')
+                and is_state('binary_sensor.ev_at_home', 'on')
                 and is_state('input_boolean.ev_paused_by_balancer', 'off') %}
             {% set car = states('sensor.ev_current_setpoint') | float(0)
                          * states('sensor.grid_voltage') | float(230) %}
