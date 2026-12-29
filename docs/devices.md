@@ -37,8 +37,9 @@ through the core **Tesla Fleet** integration (cloud API, accepted for the car).
 - The car sets the maximum charging current. It reported 16 A, then 13 A.
   The balancer reads it from `number.model_3_charge_current`, through
   `sensor.ev_current_setpoint`.
-- The balancer controls the car only at home. It lowers the current when
-  the grid is above 5,300 W and raises it only up to 5,100 W.
+- The balancer controls the car, and counts its load, only at home. It
+  lowers the current when the grid is above 5,300 W and raises it only up to
+  5,100 W.
 - When the house leaves less than 5 A, the balancer pauses the charge. It
   resumes after 2 minutes of room, and wakes the car if needed. A failed
   resume is retried every 10 minutes. It never restarts a charge that
