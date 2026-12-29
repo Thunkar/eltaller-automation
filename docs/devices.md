@@ -626,8 +626,13 @@ the garage camera's firmware (2.680, 2023-10-26). Added on 2026-12-28.
 - It has no internet access, like the garage camera: `camera-cloud` stands
   in for IMOU's cloud. The NAS's DHCP gives it `camera-cloud` as its
   gateway (`gateway = "camera-gateway"` in `config/devices.toml`), so it
-  needs no settings on the camera. To use the IMOU app again, remove that
-  line, deploy, and restart the camera.
+  needs no settings on the camera.
+- The router also blocks the camera's own internet access (`internet =
+  false`), in case it skips the gateway.
+- To use the IMOU app again, set `internet = true` for the camera in
+  `config/devices.toml` and remove its `gateway` line. Run `scripts/deploy.sh`
+  and `scripts/router-sync.sh --apply`, then restart the camera. Undo it all
+  afterwards, and restart the camera again.
 - Privacy: Frigate records it and detects people only while nobody is home
   (`zone.home` counts 0 people). `packages/living_room_camera.yaml` turns
   Frigate's recording and detection switches on and off. When the count is
