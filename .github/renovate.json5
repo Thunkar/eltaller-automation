@@ -49,14 +49,19 @@
       versioning: "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)$",
     },
     {
-      description: "Follows Immich, or our own image (config/updates.toml)",
-      matchPackageNames: ["ghcr.io/immich-app/postgres", "docker.io/valkey/valkey", "thunkar/**"],
+      description: "Follows Immich (config/updates.toml)",
+      matchPackageNames: ["ghcr.io/immich-app/postgres", "docker.io/valkey/valkey"],
       enabled: false,
     },
     {
       description: "The ranges in the pyproject.toml files: the image in each Dockerfile is the version",
       matchDatasources: ["python-version"],
       enabled: false,
+    },
+    {
+      description: "The game: its server and web images must change together",
+      matchPackageNames: ["ghcr.io/thunkar/dangerous-inclinations-*"],
+      groupName: "dangerous-inclinations",
     },
     {
       description: "They release almost every day",
