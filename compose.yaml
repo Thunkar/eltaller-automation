@@ -687,7 +687,7 @@ services:
   # detection again, recognizes the command in Spanish, and hands questions to
   # Claude (conversation.claude). docs/assistant.md explains it.
   voice-incubator:
-    image: ghcr.io/ohf-voice/voice-incubator:0.3.12@sha256:5f7b140c70e6dbe67dac9a10f9ed5ae67cb9821b9f149f194ceed05c03da4b7d
+    image: ghcr.io/ohf-voice/voice-incubator:0.3.13@sha256:3b38f06d60e1ce783aafab18cb318de89b1e610bcb28210236716491b96f8528
     container_name: voice-incubator
     # Host networking: it finds the satellites by mDNS and opens the
     # connection to them.
