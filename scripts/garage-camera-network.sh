@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# Show or set the garage camera's network settings over ONVIF: a static
-# GARAGE_CAMERA_HOST, with camera-cloud (CAMERA_GATEWAY_HOST) as its gateway.
+# Show the garage camera's network settings over ONVIF, or move it to DHCP.
 #
-#   scripts/garage-camera-network.sh            show the settings, change nothing
-#   scripts/garage-camera-network.sh --apply    set them
-#   scripts/garage-camera-network.sh --online   DHCP again, for the IMOU app
+#   scripts/garage-camera-network.sh           show the settings, change nothing
+#   scripts/garage-camera-network.sh --dhcp    use DHCP
 #
-# Run it after a reset of the camera. See scripts/garage-camera-network.py.
+# See scripts/garage-camera-network.py.
 set -euo pipefail
 source "$(dirname "$0")/lib/env.sh"
 cd "$(dirname "$0")/.."

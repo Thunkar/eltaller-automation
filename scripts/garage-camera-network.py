@@ -1,20 +1,16 @@
 #!/usr/bin/env python3
-"""Show or set the garage camera's network settings over ONVIF.
+"""Show the garage camera's network settings over ONVIF, or move it to DHCP.
 
 Run it through scripts/garage-camera-network.sh, which loads
 GARAGE_CAMERA_HOST, CAMERA_GATEWAY_HOST and GARAGE_CAMERA_PASSWORD.
 
-The camera must keep the address GARAGE_CAMERA_HOST, without DHCP, and use
-camera-cloud (CAMERA_GATEWAY_HOST) as its gateway. With DHCP, the router
-would become its gateway again and the camera would reach IMOU's cloud. The
-camera ignores the DNS server that ONVIF sets: camera-cloud answers its DNS
-queries anyway.
+The camera must use DHCP, and get the address GARAGE_CAMERA_HOST and the
+gateway camera-cloud (CAMERA_GATEWAY_HOST) from it: config/devices.toml says so
+to the NAS's DHCP server. A camera that was reset uses DHCP by itself.
 
-  garage-camera-network.py            show the settings, change nothing
-  garage-camera-network.py --apply    set them
-  garage-camera-network.py --online   turn DHCP back on: the router becomes
-                                      the gateway, and the IMOU app works again
-                                      until the next --apply
+  garage-camera-network.py           show the settings, change nothing
+  garage-camera-network.py --dhcp    use DHCP. Deploy config/devices.toml first:
+                                     else the router becomes the gateway
 
 Each failed login counts: after a few, the camera blocks this computer for
 about 30 minutes. Needs only the Python standard library.
@@ -69,43 +65,29 @@ def show():
     addresses = re.findall(r"<[\w:]*Address>([\d.]+)<", wlan)
     gateway = re.search(r"<[\w:]*IPv4Address>([\d.]+)<", call(f"<GetNetworkDefaultGateway {NS}/>"))[1]
     print(f"wlan0: {', '.join(addresses)}, DHCP {dhcp}; gateway {gateway}")
-    return dhcp == "false" and HOST in addresses and gateway == GATEWAY
+    return dhcp == "true" and HOST in addresses and gateway == GATEWAY
 
 
-def apply():
-    call(f"<SetNetworkInterfaces {NS}><InterfaceToken>wlan0</InterfaceToken>"
-         "<NetworkInterface><tt:Enabled>true</tt:Enabled><tt:IPv4><tt:Enabled>true</tt:Enabled>"
-         f"<tt:Manual><tt:Address>{HOST}</tt:Address><tt:PrefixLength>24</tt:PrefixLength></tt:Manual>"
-         "<tt:DHCP>false</tt:DHCP></tt:IPv4></NetworkInterface></SetNetworkInterfaces>")
-    # The camera can take a few seconds to answer on its new settings.
-    time.sleep(8)
-    call(f"<SetNetworkDefaultGateway {NS}><IPv4Address>{GATEWAY}</IPv4Address></SetNetworkDefaultGateway>")
-
-
-def online():
+def use_dhcp():
     call(f"<SetNetworkInterfaces {NS}><InterfaceToken>wlan0</InterfaceToken>"
          "<NetworkInterface><tt:Enabled>true</tt:Enabled><tt:IPv4><tt:Enabled>true</tt:Enabled>"
          "<tt:DHCP>true</tt:DHCP></tt:IPv4></NetworkInterface></SetNetworkInterfaces>")
-    # dnsmasq gives it the same address (config/devices.toml).
+    # The camera can take a while to answer on its new settings.
     time.sleep(20)
-    show()
 
 
 def main():
     args = sys.argv[1:]
-    if args not in ([], ["--apply"], ["--online"]):
+    if args not in ([], ["--dhcp"]):
         sys.exit(__doc__)
-    if args == ["--online"]:
-        online()
-        return
     if show():
         print("The settings are right.")
         return
     if not args:
-        sys.exit(f"Wanted: {HOST}, DHCP false; gateway {GATEWAY}. Run with --apply to set them.")
-    apply()
+        sys.exit(f"Wanted: {HOST}, DHCP true; gateway {GATEWAY}. Run with --dhcp to use DHCP.")
+    use_dhcp()
     if not show():
-        sys.exit("The camera did not keep the settings.")
+        sys.exit("These are not the wanted settings. Is config/devices.toml deployed? Else restart the camera.")
     print("Done.")
 
 

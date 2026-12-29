@@ -597,13 +597,16 @@ answers on 192.168.1.108, Dahua's factory address, with the same MAC.
   with a gateway that drops its traffic. So it must reach a cloud: the real
   one or `camera-cloud`. On 2026-12-17, with `camera-cloud`, it dropped 0
   times in 30 minutes.
-- The camera keeps a static address with `camera-cloud` as its gateway,
-  set over ONVIF. After a reset of the camera, run
-  `scripts/garage-camera-network.sh --apply`. To use the IMOU app again, run
-  it with `--online`. The camera then takes its address from DHCP and the
-  router becomes its gateway, until the next `--apply`. Keep
-  `internet = true` for the camera in `config/devices.toml`: it can't reach
-  the internet through `camera-cloud` anyway.
+- The NAS's DHCP gives the camera its address, and `camera-cloud` as its
+  gateway (`gateway = "camera-gateway"` in `config/devices.toml`). So it needs
+  no settings on the camera, also after a reset. The router also blocks its
+  own internet access (`internet = false`), in case it skips the gateway.
+  `scripts/garage-camera-network.sh` shows the address and gateway that the
+  camera uses.
+- To use the IMOU app again, set `internet = true` for the camera in
+  `config/devices.toml` and remove its `gateway` line. Run `scripts/deploy.sh`
+  and `scripts/router-sync.sh --apply`, then restart the camera. Undo it all
+  afterwards, and restart the camera again.
 - How `camera-cloud` works: the camera sends its DNS queries to fixed
   servers (8.8.8.8), and `camera-cloud` answers them all with its own
   address. Its cloud services speak HTTP with JSON over TLS on ports 10000,
@@ -623,16 +626,8 @@ the garage camera's firmware (2.680, 2023-10-26). Added on 2026-12-28.
   in 1Password. The same login lockout as the garage camera.
 - Streams, ONVIF and the TLS setting: the same as the garage camera's. Its
   detection stream is set to 5 fps and 256 kbit/s too.
-- It has no internet access, like the garage camera: `camera-cloud` stands
-  in for IMOU's cloud. The NAS's DHCP gives it `camera-cloud` as its
-  gateway (`gateway = "camera-gateway"` in `config/devices.toml`), so it
-  needs no settings on the camera.
-- The router also blocks the camera's own internet access (`internet =
-  false`), in case it skips the gateway.
-- To use the IMOU app again, set `internet = true` for the camera in
-  `config/devices.toml` and remove its `gateway` line. Run `scripts/deploy.sh`
-  and `scripts/router-sync.sh --apply`, then restart the camera. Undo it all
-  afterwards, and restart the camera again.
+- It has no internet access. Its network settings are the same as the garage
+  camera's, and so are the steps to use the IMOU app again.
 - Privacy: Frigate records it and detects people only while nobody is home
   (`zone.home` counts 0 people). `packages/living_room_camera.yaml` turns
   Frigate's recording and detection switches on and off. When the count is
