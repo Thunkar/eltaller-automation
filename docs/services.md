@@ -253,9 +253,8 @@ HA does this with `ingress`, vendored in
 `homeassistant/custom_components/ingress` from
 [lovelylain/hass_ingress](https://github.com/lovelylain/hass_ingress), with no
 local changes. Voice Incubator's page and Frigate work in the same way,
-without a second login. The Frigate panel uses Frigate's API port, which has
-no login, so HA's admin check is its only lock. It is the only way to reach
-Frigate from outside the house. `ingress` lets a request through only with two cookies:
+without a second login. Keep `require_admin: true` on all three. `ingress`
+lets a request through only with two cookies:
 
 - The panel's token. HA gives it only to admins.
 - A session, which HA gives only to a logged-in user. It expires 5 minutes
