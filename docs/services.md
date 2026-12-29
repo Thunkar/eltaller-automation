@@ -609,9 +609,15 @@ NAS.
 
 To release a new version:
 
-1. In the game's repo, run `DOCKERHUB_USER=thunkar scripts/publish.sh`. It
-   builds and pushes both images, and prints their `image:` lines.
-2. Put the lines in `compose.yaml`, commit and deploy.
+1. Merge the change into `main` in the game's repo. Its CI tests it, then
+   pushes both images to GitHub's registry (`ghcr.io`) with the tag
+   `1.<run number>`.
+2. Renovate opens a PR here with both images, in its next daily run. To get it
+   sooner, run the *Updates* workflow by hand on GitHub.
+3. Merge that PR. The NAS then deploys the new version.
+
+Both images in `compose.yaml` must have the same tag. If the PR changes only
+one, the other was not published yet: wait for the next run.
 
 ## Sonarr, Radarr and Prowlarr
 
