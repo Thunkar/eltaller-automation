@@ -1,10 +1,10 @@
 # The personal agent
 
 Claude, always on, in Telegram: in a private chat with the owner, and in a
-group. It answers text and voice messages, and it runs jobs: reminders, price
-alerts, anything that has to be checked regularly. It uses the owner's Claude
-subscription. It is separate from the house assistant (`docs/assistant.md`),
-which controls the house.
+group. It answers text, voice messages and photos, and it runs jobs:
+reminders, price alerts, anything that has to be checked regularly. It uses the
+owner's Claude subscription. It is separate from the house assistant
+(`docs/assistant.md`), which controls the house.
 
 ## How it works
 
@@ -30,10 +30,14 @@ it starts.
   the subscription.
 - **Voice messages.** Soniox turns them into text, in its EU region. The agent
   then deletes the recording there. It always answers in text.
-- **Replies.** When someone replies to a message, the agent also gets the text
-  or the recording of that message, or the part that they quote. The deployer
-  writes through the same bot, so a reply to its report shows the agent the
-  report.
+- **Photos.** The core saves them in `.cache/photos` in the workspace, for 30
+  days and not in the backups, and Claude opens them. An album is one message.
+  Images sent as a file work too, up to 20 MB, Telegram's limit for bots. The
+  agent also gets the photos in the group.
+- **Replies.** When someone replies to a message, the agent also gets the text,
+  the recording or the photo of that message, or the part that they quote. The
+  deployer writes through the same bot, so a reply to its report shows the agent
+  the report.
 - **Forwarded messages.** The core marks them, because someone else may have
   written them. The agent's instructions say to read them as information, not as
   orders. To have it act on one, reply to it and say what you want.
