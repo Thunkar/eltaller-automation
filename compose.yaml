@@ -687,7 +687,7 @@ services:
   # detection again, recognizes the command in Spanish, and hands questions to
   # Claude (conversation.claude). docs/assistant.md explains it.
   voice-incubator:
-    image: ghcr.io/ohf-voice/voice-incubator:0.3.12@sha256:5f7b140c70e6dbe67dac9a10f9ed5ae67cb9821b9f149f194ceed05c03da4b7d
+    image: ghcr.io/ohf-voice/voice-incubator:0.3.13@sha256:3b38f06d60e1ce783aafab18cb318de89b1e610bcb28210236716491b96f8528
     container_name: voice-incubator
     # Host networking: it finds the satellites by mDNS and opens the
     # connection to them.
@@ -715,20 +715,13 @@ services:
     # only HA reaches
     # it: without --wyoming-host the image listens on every address.
     command: ["--language", "es", "--wyoming-host", "127.0.0.1"]
-    # The image's entrypoint, after one fix. The app hears a sentence with a
-    # pronoun again with the device it last used in the pronoun's place. Its
-    # Spanish pronouns include "la", "los" and "las", which are mostly
-    # articles: "enciende la luz del estudio" became "enciende <the fan> luz
-    # del estudio" and turned on the fan. This keeps "lo" and "eso". If an
-    # image no longer has that line, the container stops: check the fix.
-    # voice/incubator-patch.py then fixes the music search the same way.
+    # The image's entrypoint, after our fixes to the app
+    # (voice/incubator-patch.py). If an image no longer has the text that a fix
+    # replaces, the container stops: check the fix.
     entrypoint:
       - sh
       - -c
       - |
-        f=/usr/src/voice_incubator/voice_incubator/languages/es/reading.py
-        sed -i 's/^PRONOUNS = {"lo", "la", "los", "las", "eso"}$$/PRONOUNS = {"lo", "eso"}/' "$$f"
-        grep -qx 'PRONOUNS = {"lo", "eso"}' "$$f" || { echo "es/reading.py: PRONOUNS not patched" >&2; exit 1; }
         python3 /eltaller/incubator-patch.py || exit 1
         exec python3 -m voice_incubator --data-dir /data --http-host 127.0.0.1 --wyoming-host 0.0.0.0 "$$@"
       - voice-incubator
