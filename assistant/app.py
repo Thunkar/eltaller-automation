@@ -8,9 +8,11 @@ Assistant's MCP server for Assist (/api/mcp/assist), which reaches only the
 exposed entities, the film and show tools in media.py, which use Seerr, and
 house.py's tools, which read any sensor, manage Claude's own automations,
 add calendar events, create to-do lists and keep the family's notes
-(memories). The only built-in tool is WebSearch. Search results come from strangers, so after a
-search the turn may only read (after_search). WebFetch stays off: a fetched
-URL could carry the house's data out. Each turn's prompt lists the notes.
+(memories). The only built-in tool is WebSearch. Search results and calendar
+events can come from strangers. So after a search the turn may only read, and
+after it reads a calendar it may only read or add an event (after_strangers).
+WebFetch stays off: a fetched URL could carry the house's data out. Each
+turn's prompt lists the notes.
 
 Some entities carry a note for Claude in voice/house.yaml, such as which
 speaker plays music by default. compose.yaml mounts voice/ read-only at
@@ -85,6 +87,10 @@ READ_ONLY = {
     "mcp__house__list_automations",
     "mcp__house__find_events",
 }
+# After one of these, a turn may use only READ_ONLY and CREATE_EVENT: an
+# invitation can put a stranger's text in a calendar.
+CALENDARS = {"mcp__ha__calendar__get_events", "mcp__house__find_events"}
+CREATE_EVENT = "mcp__house__create_event"
 WEEKDAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
 log = logging.getLogger("assistant")
@@ -261,7 +267,7 @@ class Assistant:
             },
             strict_mcp_config=True,
             allowed_tools=["WebSearch", "mcp__ha__*", "mcp__media__*", "mcp__house__*"],
-            hooks={"PreToolUse": [HookMatcher(hooks=[self.after_search], on_failure="block")]},
+            hooks={"PreToolUse": [HookMatcher(hooks=[self.after_strangers], on_failure="block")]},
             permission_mode="dontAsk",  # deny anything not allowed above
             setting_sources=[],  # no settings, CLAUDE.md or skills from disk
             max_turns=MAX_TURNS,
@@ -269,22 +275,31 @@ class Assistant:
         )
         self.spare = Spare(self.options)
         self.searched: set[str] = set()  # sessions whose turn used WebSearch
+        self.calendars: set[str] = set()  # sessions whose turn read a calendar
 
-    async def after_search(self, data: dict, _tool_use_id, _context) -> dict:
-        """Refuse a tool that changes something once the turn searched the web,
-        so that text in a search result can't act on the house."""
+    async def after_strangers(self, data: dict, _tool_use_id, _context) -> dict:
+        """Refuse a tool that changes something once the turn searched the web or
+        read a calendar, so that text from a stranger can't act on the house."""
         tool, session = data["tool_name"], data["session_id"]
         if tool == "WebSearch":
             self.searched.add(session)
-        if tool in READ_ONLY or session not in self.searched:
+        elif tool in CALENDARS:
+            self.calendars.add(session)
+        if tool in READ_ONLY:
             return {}
-        log.warning("refused %s after a web search", tool)
+        if session in self.searched:
+            after, limit = "a web search", "can't change anything"
+        elif session in self.calendars and tool != CREATE_EVENT:
+            after, limit = "reading a calendar", "can only add an event"
+        else:
+            return {}
+        log.warning("refused %s after %s", tool, after)
         return {
             "hookSpecificOutput": {
                 "hookEventName": "PreToolUse",
                 "permissionDecision": "deny",
-                "permissionDecisionReason": "After a web search, this turn can't change "
-                "anything. Tell the person to ask for the change again.",
+                "permissionDecisionReason": f"After {after}, this turn {limit}. "
+                "Tell the person to ask for the change again.",
             }
         }
 
@@ -357,6 +372,7 @@ class Assistant:
                                 ).isoformat()
                     elif isinstance(message, ResultMessage):
                         self.searched.discard(message.session_id)
+                        self.calendars.discard(message.session_id)
                         usage = message.usage or {}
                         turn["tokens"] = sum(
                             usage.get(k) or 0

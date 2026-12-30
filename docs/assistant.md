@@ -150,6 +150,11 @@ exposed calendars over any range up to a year, and can search by words.
 Claude asks for confirmation first, and the phones get a notification for each
 event. Claude can't change or delete events.
 
+An invitation can put a stranger's text in a calendar. So once a turn has read
+one, the hook `after_strangers` in `assistant/app.py` lets it only read, or add
+an event. "If I have the dentist tomorrow, wake me at 7" takes two messages:
+Claude says what it found, and makes the change after a yes.
+
 ## Notes
 
 Claude keeps notes for the family: facts about the house, such as how a
@@ -198,7 +203,7 @@ Claude answers questions that the house can't answer, such as when a season
 airs, with WebSearch. It translates without a search.
 
 - Search results come from strangers, and a page can hide instructions.
-  After a WebSearch, a hook in `assistant/app.py` (`after_search`) refuses
+  After a WebSearch, a hook in `assistant/app.py` (`after_strangers`) refuses
   every tool that changes something, for the rest of that turn. Only the
   tools in `READ_ONLY` still run. So Claude makes the changes in a message
   before it searches.
