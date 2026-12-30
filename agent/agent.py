@@ -118,6 +118,7 @@ class Message:
     sender: str
     text: str
     voice: str | None = None  # Telegram's id of the recording
+    forwarded: bool = False  # someone else may have written it
 
 
 class Telegram:
@@ -131,8 +132,11 @@ class Telegram:
     async def call(self, method: str, **data):
         if self.http is None:
             self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=70))
-        async with self.http.post(f"{TELEGRAM}/bot{self.token}/{method}", json=data) as r:
-            body = await r.json()
+        try:
+            async with self.http.post(f"{TELEGRAM}/bot{self.token}/{method}", json=data) as r:
+                body = await r.json()
+        except aiohttp.ClientError as e:  # its text can hold the URL, which has the token
+            raise RuntimeError(f"Telegram {method}: {type(e).__name__}") from None
         if not body.get("ok"):
             raise RuntimeError(f"Telegram {method}: {body.get('description')}")
         return body["result"]
@@ -204,7 +208,8 @@ class Telegram:
         elif new := message.get("migrate_to_chat_id"):  # Telegram does this when some settings change
             await self.send(f"The group has a new id, {new}. I can't read it until you deploy that id.", "private")
         elif recording or message.get("text"):
-            await receive(Message(chat, sender.get("first_name", ""), text, recording and recording["file_id"]))
+            voice, forwarded = recording and recording["file_id"], "forward_origin" in message
+            await receive(Message(chat, sender.get("first_name", ""), text, voice, forwarded))
         elif chat == "private" or text:  # not each photo in the group, or notice that someone joined
             await self.send("I can only read text and voice messages.", chat)
 
@@ -309,6 +314,8 @@ class Agent:
 
     async def receive(self, message: Message) -> None:
         command = message.text.strip().lower().partition("@")[0]  # in a group: /stop@the_bot
+        if message.forwarded:  # not a command from the person who forwards it
+            command = ""
         if command == "/stop":
             for task in self.turns:
                 task.cancel()
@@ -345,6 +352,8 @@ class Agent:
         if message.voice:
             words = await transcribe(self.telegram.http, await self.telegram.download(message.voice))
             text = f"(voice message) {words or '(no words)'}\n{text}".strip()
+        if message.forwarded:
+            text = f"(forwarded message) {text}"
         if message.chat == "group":
             text = f"[group] {message.sender}: {text}"
         if told:
