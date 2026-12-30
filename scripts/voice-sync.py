@@ -26,8 +26,9 @@ the single source of truth for:
 new entities by default. It leaves to-do lists that the file doesn't list:
 the assistant creates those when the family asks. After --apply and --pull,
 the NAS keeps what was applied in $NAS_DOCKER_DIR/voice-sync/applied.json, so
---deploy can tell a UI edit from a change in the file. The tests run as Voice
-Incubator's test runs (/api/try), which change nothing.
+--deploy can tell a UI edit from a change in the file. An entity that HA
+exposed by itself is no UI edit. The tests run as Voice Incubator's test runs
+(/api/try), which change nothing.
 """
 
 import argparse
@@ -603,6 +604,14 @@ def without_new_lists(model: dict, file: dict) -> dict:
     return model
 
 
+def without_new_entities(live: dict, record: dict) -> dict:
+    """``live`` without the entities that HA exposed by itself since the last
+    apply: they aren't in the record, and nobody gave them an alias."""
+    known = record.get("entities") or {}
+    entities = {e: v for e, v in live["entities"].items() if e in known or v.get("aliases")}
+    return {**live, "entities": entities}
+
+
 async def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     g = p.add_mutually_exclusive_group()
@@ -642,7 +651,10 @@ async def main() -> int:
                 return 0
             if args.deploy and not args.force:
                 record = read_record()
-                drift = changes(without_new_lists(record, want), comparable(live)) if record is not None else []
+                drift = []
+                if record is not None:
+                    edited = without_new_entities(live, record)
+                    drift = changes(without_new_lists(record, want), comparable(edited))
                 if drift:
                     print("The live voice settings changed since the last apply or pull (a UI edit?):")
                     report(drift, "applied", "live now")

@@ -145,6 +145,11 @@ in a UI since the last apply or pull, the deploy stops and shows the
 change. Run `--pull`, review the diff, and merge it. To undo the UI change
 instead, run `scripts/deploy.sh --force` from another machine.
 
+A new entity doesn't stop the deploy. HA exposes it by itself, for example the
+motion sensor of a new camera, and the deploy unexposes it again if the file
+doesn't list it. An entity with an alias does stop it, because someone gave it
+that alias.
+
 The NAS keeps what was last applied in
 `/volume2/docker/voice-sync/applied.json`. The sync compares the live
 settings with it to tell a UI edit from a change in the file.

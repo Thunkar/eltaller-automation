@@ -4,7 +4,7 @@
 # commit. docs/voice.md explains each part and how to add a device.
 #
 # areas            HA's areas: name and Spanish aliases.
-# entities         every entity that Assist sees. --apply unexposes the rest.
+# entities         every entity that Assist sees. A deploy unexposes the rest.
 #   name           HA's name for the entity, when it overrides the device's.
 #   device_name    the device's name, when renamed in HA.
 #   own_name_alias the entity's own name also counts as an alias. Claude's
