@@ -26,8 +26,9 @@ the single source of truth for:
 new entities by default. It leaves to-do lists that the file doesn't list:
 the assistant creates those when the family asks. After --apply and --pull,
 the NAS keeps what was applied in $NAS_DOCKER_DIR/voice-sync/applied.json, so
---deploy can tell a UI edit from a change in the file. The tests run as Voice
-Incubator's test runs (/api/try), which change nothing.
+--deploy can tell a UI edit from a change in the file. A UI edit that the file
+has too stops nothing. The tests run as Voice Incubator's test runs (/api/try),
+which change nothing.
 """
 
 import argparse
@@ -603,6 +604,12 @@ def without_new_lists(model: dict, file: dict) -> dict:
     return model
 
 
+def unsettled(drift: list[tuple[str, Any, Any]], diffs: list[tuple[str, Any, Any]]) -> list[tuple[str, Any, Any]]:
+    """The UI edits that the file doesn't have: applying it would undo them."""
+    paths = [f"{path}/" for path, _, _ in diffs]
+    return [d for d in drift if any(p.startswith(f"{d[0]}/") or f"{d[0]}/".startswith(p) for p in paths)]
+
+
 async def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     g = p.add_mutually_exclusive_group()
@@ -643,6 +650,7 @@ async def main() -> int:
             if args.deploy and not args.force:
                 record = read_record()
                 drift = changes(without_new_lists(record, want), comparable(live)) if record is not None else []
+                drift = unsettled(drift, diffs)
                 if drift:
                     print("The live voice settings changed since the last apply or pull (a UI edit?):")
                     report(drift, "applied", "live now")

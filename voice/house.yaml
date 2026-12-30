@@ -69,8 +69,6 @@ areas:
 entities:
   binary_sensor.ev_at_home:
     own_name_alias: true
-  binary_sensor.garage_motion:
-    own_name_alias: true
   binary_sensor.living_room_jeffrey_water_shortage:
     device_name: Jeffrey
     own_name_alias: true
