@@ -2,7 +2,7 @@
 
 Two things wake it: a message in one of its two chats, and a job that is due.
 Claude answers through the Agent SDK, with the owner's Claude subscription.
-Soniox turns voice messages into text.
+Soniox turns voice messages into text. Claude opens photos with its Read tool.
 
 This file is only the core. What the agent knows and can do is in its workspace
 (/workspace, /volume2/docker/agent on the NAS), which it changes itself:
@@ -11,6 +11,7 @@ This file is only the core. What the agent knows and can do is in its workspace
   .claude/skills/<name>/        its skills, and those of skills/ here
   jobs/<name>/                  its jobs (see Job)
   .state/                       the core's own state and Claude's sessions
+  .cache/photos/                the photos of the last 30 days
 
 The container is the limit of what it can do. It reaches the internet, but not
 the NAS, Home Assistant or the LAN (compose.yaml, firewall). docs/agent.md
@@ -24,9 +25,10 @@ import logging
 import os
 import shutil
 import signal
+import time
 import tomllib
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -48,6 +50,10 @@ CHECK_TIMEOUT_S = 5 * 60
 # Above this share of the subscription's 5-hour window, jobs wait for the next
 # window, so that some is left for the owner.
 JOBS_LIMIT = 0.8
+PHOTOS = WORKSPACE / ".cache/photos"  # .cache is not in the backups
+PHOTOS_KEPT_S = 30 * 24 * 60 * 60
+IMAGES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif"}  # that Read opens
+ALBUM_WAIT_S = 1.5  # each photo of an album comes as its own message
 SILENCE = "NOTHING"  # Claude's answer when it has nothing to say, in a job or in the group
 
 log = logging.getLogger("agent")
@@ -118,6 +124,10 @@ class Message:
     sender: str
     text: str
     voice: str | None = None  # Telegram's id of the recording
+    forwarded: bool = False  # someone else may have written it
+    answers: Message | None = None  # the message that this one replies to
+    photos: list[tuple[str, str]] = field(default_factory=list)  # Telegram's id and our file name of each
+    album: str | None = None  # Telegram's id of the album that the photo is in
 
 
 class Telegram:
@@ -131,8 +141,11 @@ class Telegram:
     async def call(self, method: str, **data):
         if self.http is None:
             self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=70))
-        async with self.http.post(f"{TELEGRAM}/bot{self.token}/{method}", json=data) as r:
-            body = await r.json()
+        try:
+            async with self.http.post(f"{TELEGRAM}/bot{self.token}/{method}", json=data) as r:
+                body = await r.json()
+        except aiohttp.ClientError as e:  # its text can hold the URL, which has the token
+            raise RuntimeError(f"Telegram {method}: {type(e).__name__}") from None
         if not body.get("ok"):
             raise RuntimeError(f"Telegram {method}: {body.get('description')}")
         return body["result"]
@@ -146,7 +159,7 @@ class Telegram:
                 problem = r.status
         except aiohttp.ClientError as e:  # its text can hold the URL, which has the token
             problem = type(e).__name__
-        raise RuntimeError(f"could not download the recording: {problem}")
+        raise RuntimeError(f"could not download the file: {problem}")
 
     async def send(self, text: str, chat: str) -> None:
         while text:
@@ -197,16 +210,42 @@ class Telegram:
     async def sort(self, message: dict, receive: Callable[[Message], Awaitable[None]]) -> None:
         sender, chat_id = message.get("from") or {}, (message.get("chat") or {}).get("id")
         chat = next((name for name, id in self.chats.items() if id == chat_id), None)
-        recording = message.get("voice") or message.get("audio")
+        recording, photos = message.get("voice") or message.get("audio"), self.photos(message)
         text = message.get("text") or message.get("caption") or ""
         if chat is None:
             log.warning("ignored a message from account %s", sender.get("id"))
         elif new := message.get("migrate_to_chat_id"):  # Telegram does this when some settings change
             await self.send(f"The group has a new id, {new}. I can't read it until you deploy that id.", "private")
-        elif recording or message.get("text"):
-            await receive(Message(chat, sender.get("first_name", ""), text, recording and recording["file_id"]))
-        elif chat == "private" or text:  # not each photo in the group, or notice that someone joined
-            await self.send("I can only read text and voice messages.", chat)
+        elif recording or photos or message.get("text"):
+            voice, forwarded = recording and recording["file_id"], "forward_origin" in message
+            name, old = sender.get("first_name", ""), self.answered(message, chat)
+            album = message.get("media_group_id") if photos else None  # recordings can also come as an album
+            await receive(Message(chat, name, text, voice, forwarded, old, photos, album))
+        elif chat == "private" or text:  # not each sticker in the group, or notice that someone joined
+            await self.send("I can only read text, voice messages and photos.", chat)
+
+    @staticmethod
+    def photos(message: dict) -> list[tuple[str, str]]:
+        """The photo in a message, also one that was sent as a file."""
+        if sizes := message.get("photo"):
+            return [(sizes[-1]["file_id"], f"{sizes[-1]['file_unique_id']}.jpg")]  # the largest is last
+        document = message.get("document") or {}
+        if kind := IMAGES.get(document.get("mime_type")):
+            return [(document["file_id"], f"{document['file_unique_id']}.{kind}")]
+        return []
+
+    def answered(self, message: dict, chat: str) -> Message | None:
+        """The message that this one replies to. Its sender is "" for the bot."""
+        elsewhere = message.get("external_reply")  # a message in another chat
+        if not (old := message.get("reply_to_message") or elsewhere):
+            return None
+        sender, recording = old.get("from") or {}, old.get("voice") or old.get("audio")
+        name = "" if sender.get("is_bot") else sender.get("first_name", "someone")
+        forwarded, photos = bool(elsewhere) or "forward_origin" in old, self.photos(old)
+        if quote := (message.get("quote") or {}).get("text"):  # they chose a part of it
+            return Message(chat, name, quote, None, forwarded, photos=photos)
+        text = old.get("text") or old.get("caption") or ""
+        return Message(chat, name, text, recording and recording["file_id"], forwarded, photos=photos)
 
 
 async def transcribe(http: aiohttp.ClientSession, audio: bytes) -> str:
@@ -245,6 +284,7 @@ class Agent:
         self.state = State(WORKSPACE / ".state/state.json")
         self.messages: asyncio.Queue[Message] = asyncio.Queue()
         self.turns: set[asyncio.Task] = set()  # the ones running now: /stop cancels them
+        self.albums: dict[str, Message] = {}  # those whose turn hasn't started
         self.broken: dict[str, str] = {}  # job -> the problem with its files, once told
         self.failure = ""  # what the group was told last, until a turn works again
 
@@ -309,6 +349,8 @@ class Agent:
 
     async def receive(self, message: Message) -> None:
         command = message.text.strip().lower().partition("@")[0]  # in a group: /stop@the_bot
+        if message.forwarded:  # not a command from the person who forwards it
+            command = ""
         if command == "/stop":
             for task in self.turns:
                 task.cancel()
@@ -317,13 +359,21 @@ class Agent:
             self.state.get("sessions", {}).pop(message.chat, None)
             self.state.save()
             await self.telegram.send("New conversation. I keep my memory, skills and jobs.", message.chat)
+        elif first := self.albums.get(message.album):
+            first.photos += message.photos
+            first.text = first.text or message.text
         else:
+            if message.album:
+                self.albums[message.album] = message
             await self.messages.put(message)
 
     async def chat(self) -> None:
         """Answer the messages in order. Each chat is one long conversation."""
         while True:
             message = await self.messages.get()
+            if message.album:
+                await asyncio.sleep(ALBUM_WAIT_S)
+                self.albums.pop(message.album, None)
             # Someone may answer what a job said in its own session.
             told = self.state.setdefault("told", {}).pop(message.chat, [])
             try:
@@ -341,10 +391,18 @@ class Agent:
                 await self.say(answer or "Done.", message.chat)
 
     async def reply(self, message: Message, told: list[str]) -> str:
-        text = message.text
-        if message.voice:
-            words = await transcribe(self.telegram.http, await self.telegram.download(message.voice))
-            text = f"(voice message) {words or '(no words)'}\n{text}".strip()
+        text = await self.read(message)
+        if message.forwarded:
+            text = f"(forwarded message) {text}"
+        if old := message.answers:
+            try:
+                quoted = await self.read(old) or "(no text)"
+            except (aiohttp.ClientError, TimeoutError, RuntimeError) as e:  # answer without it
+                log.warning("could not read a message that someone replies to: %s", type(e).__name__)
+                quoted = f"(recording or photo that could not be loaded) {old.text}".strip()
+            whose = "a forwarded message" if old.forwarded else f"{old.sender}'s message" if old.sender else "your message"
+            # As JSON, so that the quoted text can't look like the end of the quote.
+            text = f"(reply to {whose}: {json.dumps(quoted, ensure_ascii=False)}) {text}"
         if message.chat == "group":
             text = f"[group] {message.sender}: {text}"
         if told:
@@ -356,6 +414,28 @@ class Agent:
             session = None
         answer, sessions[message.chat] = await self.claude(text, session=session)
         return answer
+
+    async def read(self, message: Message) -> str:
+        """The text of a message, with the words of its recording and the paths of its photos."""
+        text = message.text
+        if message.voice:
+            words = await transcribe(self.telegram.http, await self.telegram.download(message.voice))
+            text = f"(voice message) {words or '(no words)'}\n{text}".strip()
+        if message.photos:
+            marks = [f"(photo {await self.photo(*photo)})" for photo in message.photos]
+            text = " ".join([*marks, text]).strip()
+        return text
+
+    async def photo(self, file_id: str, name: str) -> Path:
+        """Save a photo where Claude can open it, and delete the old ones."""
+        PHOTOS.mkdir(parents=True, exist_ok=True)
+        for old in PHOTOS.iterdir():
+            if old.stat().st_mtime < time.time() - PHOTOS_KEPT_S:
+                old.unlink()
+        path = PHOTOS / name
+        if not path.exists():  # someone can reply to a photo that is here
+            path.write_bytes(await self.telegram.download(file_id))
+        return path
 
     async def say(self, text: str, chat: str) -> None:
         try:
