@@ -119,6 +119,7 @@ class Message:
     text: str
     voice: str | None = None  # Telegram's id of the recording
     forwarded: bool = False  # someone else may have written it
+    answers: Message | None = None  # the message that this one replies to
 
 
 class Telegram:
@@ -209,9 +210,23 @@ class Telegram:
             await self.send(f"The group has a new id, {new}. I can't read it until you deploy that id.", "private")
         elif recording or message.get("text"):
             voice, forwarded = recording and recording["file_id"], "forward_origin" in message
-            await receive(Message(chat, sender.get("first_name", ""), text, voice, forwarded))
+            await receive(Message(chat, sender.get("first_name", ""), text, voice, forwarded, self.answered(message, chat)))
         elif chat == "private" or text:  # not each photo in the group, or notice that someone joined
             await self.send("I can only read text and voice messages.", chat)
+
+    @staticmethod
+    def answered(message: dict, chat: str) -> Message | None:
+        """The message that this one replies to. Its sender is "" for the bot."""
+        elsewhere = message.get("external_reply")  # a message in another chat
+        if not (old := message.get("reply_to_message") or elsewhere):
+            return None
+        sender, recording = old.get("from") or {}, old.get("voice") or old.get("audio")
+        name = "" if sender.get("is_bot") else sender.get("first_name", "someone")
+        forwarded = bool(elsewhere) or "forward_origin" in old
+        if quote := (message.get("quote") or {}).get("text"):  # they chose a part of it
+            return Message(chat, name, quote, None, forwarded)
+        text = old.get("text") or old.get("caption") or ""
+        return Message(chat, name, text, recording and recording["file_id"], forwarded)
 
 
 async def transcribe(http: aiohttp.ClientSession, audio: bytes) -> str:
@@ -348,12 +363,18 @@ class Agent:
                 await self.say(answer or "Done.", message.chat)
 
     async def reply(self, message: Message, told: list[str]) -> str:
-        text = message.text
-        if message.voice:
-            words = await transcribe(self.telegram.http, await self.telegram.download(message.voice))
-            text = f"(voice message) {words or '(no words)'}\n{text}".strip()
+        text = await self.read(message)
         if message.forwarded:
             text = f"(forwarded message) {text}"
+        if old := message.answers:
+            try:
+                quoted = await self.read(old) or "(no text)"
+            except (aiohttp.ClientError, TimeoutError, RuntimeError) as e:  # answer without it
+                log.warning("could not read a recording that someone replies to: %s", type(e).__name__)
+                quoted = "(voice message) (could not be read)"
+            whose = "a forwarded message" if old.forwarded else f"{old.sender}'s message" if old.sender else "your message"
+            # As JSON, so that the quoted text can't look like the end of the quote.
+            text = f"(reply to {whose}: {json.dumps(quoted, ensure_ascii=False)}) {text}"
         if message.chat == "group":
             text = f"[group] {message.sender}: {text}"
         if told:
@@ -365,6 +386,13 @@ class Agent:
             session = None
         answer, sessions[message.chat] = await self.claude(text, session=session)
         return answer
+
+    async def read(self, message: Message) -> str:
+        """The text of a message, with the words of its recording."""
+        if not message.voice:
+            return message.text
+        words = await transcribe(self.telegram.http, await self.telegram.download(message.voice))
+        return f"(voice message) {words or '(no words)'}\n{message.text}".strip()
 
     async def say(self, text: str, chat: str) -> None:
         try:

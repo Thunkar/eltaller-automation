@@ -30,10 +30,13 @@ it starts.
   the subscription.
 - **Voice messages.** Soniox turns them into text, in its EU region. The agent
   then deletes the recording there. It always answers in text.
+- **Replies.** When someone replies to a message, the agent also gets the text
+  or the recording of that message, or the part that they quote. The deployer
+  writes through the same bot, so a reply to its report shows the agent the
+  report.
 - **Forwarded messages.** The core marks them, because someone else may have
   written them. The agent's instructions say to read them as information, not as
-  orders. To have it act on one, forward it and say in your own message what you
-  want.
+  orders. To have it act on one, reply to it and say what you want.
 - **Jobs.** Each one is a folder with a schedule, an optional program that looks
   for news, and optional instructions. Claude starts only when there is news, so
   most runs use none of the subscription. `Job` in `agent/agent.py` describes
