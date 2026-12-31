@@ -84,7 +84,8 @@ terraform/              Hetzner resources: the backup's Storage Box
 site/                   public web folder (GitHub Pages): the Tesla key
 ```
 
-`config/updates.toml` names the source and version of each vendored folder.
+`config/updates.toml` names the source and version of each vendored folder, and
+`config/patches/` has our changes to them. `scripts/vendor.py` updates them.
 
 ## Deploying
 

@@ -100,9 +100,11 @@ def main(path):
                     continue
                 group, title = GROUPS.get(manager, "build"), name
                 if name in copied:
-                    folder, entry = copied[name]
-                    title, where = f"{folder.rsplit('/', 1)[1]} ({name})", folder
-                    note = f"Changed here: {entry['changed']}" if "changed" in entry else None
+                    folder, _ = copied[name]
+                    short_name = folder.rsplit("/", 1)[1]
+                    title, where = f"{short_name} ({name})", folder
+                    patch = f"config/patches/{short_name}.patch"
+                    note = f"Changed here: {patch}" if (ROOT / patch).exists() else None
                 elif manager == "regex":
                     group = "build"
                 elif manager == "docker-compose":

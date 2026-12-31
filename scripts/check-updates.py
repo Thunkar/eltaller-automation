@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 # Each folder in these is either copied from a project or our own.
 CODE_DIRS = ["homeassistant/custom_components", "homeassistant/www", "esphome", "esphome/components"]
-VENDORED = {"from", "repo", "version", "branch", "commit", "also", "changed"}
+VENDORED = {"from", "repo", "version", "branch", "commit", "also", "copy"}
 MANUAL = {"name": str, "how": str, "reviewed": date, "days": int}
 # Code that ESPHome or a script downloads: a release's file, or a repo at a ref.
 DOWNLOAD = re.compile(r"github\.com/([\w.-]+/[\w.-]+?)(?:\.git)?/(?:releases/download|raw|archive)/|"
@@ -61,6 +61,11 @@ def check():
             version = json.loads(manifest.read_text()).get("version")
             if version != entry["version"].removeprefix("v"):
                 errors.append(f"vendored {key}: its manifest.json has version {version}, not {entry['version']}")
+    # scripts/vendor.py finds an entry and its patch by the folder's name.
+    names = [key.rsplit("/", 1)[1] for key in vendored]
+    errors += [f"vendored: two folders have the name {n}" for n in sorted({n for n in names if names.count(n) > 1})]
+    errors += [f"config/patches/{p.name}: no copy has this name" for p in sorted((ROOT / "config/patches").glob("*"))
+               if p.name.removesuffix(".patch") not in names]
     for parent in CODE_DIRS:
         depth = parent.count("/") + 1
         children = {"/".join(f.split("/")[: depth + 1]) for f in files

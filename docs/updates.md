@@ -37,8 +37,8 @@ problems, and the phone gets a message when one lasts a day:
 thing is tracked.
 
 - **An image or a package:** pin it by version and digest. Renovate finds it.
-- **Code from another project:** put it in its own folder, and add the folder to
-  `[vendored]`.
+- **Code from another project:** add its folder to `[vendored]`, with the
+  version. Then `scripts/vendor.py update <name> <version>` copies it.
 - **Your own code** in one of those places: add it to `[own]`.
 - **A device with a fixed address:** add it to `[devices]`.
 - **An integration in HA's UI:** the tab shows it as untracked. Add its domain to
@@ -53,8 +53,8 @@ thing is tracked.
   Renovate opens at most 8 at a time, and linuxserver's on Mondays. A release
   must be 3 days old, but most `ghcr.io` images give no date and get their PR
   at once. HA's and ESPHome's `.0` releases usually get a fix within days.
-- **Copied code:** copy the new release over the folder, and keep what
-  `changed` describes. Then change its version in `config/updates.toml`.
+- **Copied code:** run `scripts/vendor.py update <name> <version>` and read the
+  diff. See *Copied code* below.
 - **A GitHub Action or Renovate itself:** edit `.github/workflows/`. GitHub does
   not let Renovate's token change those files.
 - **An ESPHome board:** `scripts/flash-esphome.sh <name>`.
@@ -63,6 +63,24 @@ thing is tracked.
 
 To ignore a version, open *Settings → Updates*, pick it, and select *Skip*. The
 next version shows again.
+
+## Copied code
+
+A copy is equal to its release plus our changes, which are in
+`config/patches/<name>.patch`. `<name>` is the folder's name.
+`scripts/vendor.py` checks that for every copy, and CI runs it on each pull
+request. It doesn't run on `main`, so a project that disappears from GitHub
+can't stop a deploy.
+
+- **Update:** `scripts/vendor.py update soniox <version>`, or the 40 digits of
+  the commit for a copy with `commit`. It downloads the release, applies our
+  patch, and writes the version in `config/updates.toml`. When a part of the
+  patch doesn't fit, it leaves that part in a `.rej` file. Make the change by
+  hand, delete the file, and save the patch again.
+- **Change a copy:** edit the files, and run `scripts/vendor.py patch <name>`.
+  Say why in the docs of that component.
+- **A card's address** in `homeassistant/configuration.yaml` ends in `?v=` and a
+  hash of its file. The script writes it.
 
 ## Limits
 
@@ -79,6 +97,7 @@ next version shows again.
 
 ```sh
 scripts/check-updates.py                      # everything has an entry
+scripts/vendor.py                             # copied code is its release plus our patch, 10 s
 scripts/updates-lookup.sh /tmp/renovate.json  # what Renovate finds, 1 min
 scripts/updates-report.py /tmp/renovate.json  # the report HA would read
 ```

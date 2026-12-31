@@ -8,7 +8,7 @@
 # either missed real wake words from 4 m or woke up on the TV and children.
 #
 # voice-incubator/voice-pe.yaml is OHF's device config, vendored unchanged
-# from OHF-Voice/firmware-voice-incubator (see voice-incubator/README.md).
+# from OHF-Voice/firmware-voice-incubator (see docs/devices.md).
 # Its components are in components/, where its `path: components` finds
 # them. This file adds:
 #   - common/base.yaml: the encrypted API and OTA, the house WiFi and the

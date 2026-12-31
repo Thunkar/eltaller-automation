@@ -143,11 +143,9 @@ Card, which merges an event that appears in two calendars. The card can't
 read entity names, so it lists them again. Rename a calendar in HA and in the
 card together: Claude uses the HA name.
 
-Our copy of the card differs from the release in one thing: it shows an
-event's description as plain text. The function `eltallerPlainText`, at the
-start of the file, does it, and the card's two templates call it for
-`description`. When you copy a newer release, make the same change, and raise
-`?v=` in `homeassistant/configuration.yaml`.
+Our copy of the card differs from the release in one thing: its two templates
+show an event's description as plain text
+(`config/patches/week-planner-card.patch`).
 
 HA's MCP server can't read further ahead or add events, so `house.py` has two
 more tools, which use the assistant's own token. `find_events` reads the
@@ -287,7 +285,7 @@ answer. `docker logs assistant` shows the error.
 
 Vendored in `homeassistant/custom_components/webhook_conversation` from
 [EuleMitKeule/webhook-conversation](https://github.com/EuleMitKeule/webhook-conversation).
-It has two local changes:
+It has two local changes, in `config/patches/webhook_conversation.patch`:
 
 - The manifest pins its requirement as `voluptuous-openapi==0.4.1`. HA
   2026.11 no longer ships that package, so HA installs it from PyPI once,
@@ -296,8 +294,6 @@ It has two local changes:
   such as "¿Qué hora es?" leaves a `time` object in the conversation. With
   the plain encoder, the next turn for Claude failed with "Unexpected error
   during intent recognition", and the Voice PE showed a red light.
-
-Keep both changes when you update it (`docs/updates.md`).
 
 ## Voice settings
 
@@ -446,8 +442,6 @@ uses only HA's own HTTP client and Soniox's hosts. It has two local changes in
 
 - The speech-to-text models include `stt-rt-v6`.
 - The voices include `Marta`, so HA's pipeline editor shows her.
-
-Keep both changes when you update it (`docs/updates.md`).
 
 ## Setting it up
 

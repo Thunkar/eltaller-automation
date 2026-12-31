@@ -9,7 +9,9 @@
 # The key is the folder. `also` names more folders from the same release.
 # Renovate reads `from`, `repo` and `version` (renovate.json5): keep them
 # together, in this order. A copy of a commit has `branch` and `commit` instead
-# of `version`. `changed` says what to keep when you copy a newer release.
+# of `version`. `copy` says which of the project's files go where, when it is not
+# custom_components/<name> or a card. Our own changes to a copy are in
+# config/patches/<name>.patch. Use scripts/vendor.py to change any of this.
 
 [vendored."homeassistant/custom_components/frigate"]
 from = "github-releases"
@@ -32,10 +34,12 @@ repo = "prusa3d/prusa-connect-homeassistant"
 version = "v0.1.1"
 
 [vendored."homeassistant/custom_components/soniox"]
-from = "github-tags"
+# Its context for the speech-to-text is newer than its last release, v0.4.0.
+# Go back to `version`, with from = "github-tags", when a release has it.
+from = "git-refs"
 repo = "FrancescoMasaia/ha-soniox"
-version = "v0.4.0"
-changed = "docs/assistant.md, The soniox integration"
+branch = "main"
+commit = "cea26170a2dab88f6057cc8f49ff866cbe401c99"
 
 [vendored."homeassistant/custom_components/tuya_local"]
 from = "github-releases"
@@ -51,7 +55,6 @@ version = "0.3.2"
 from = "github-releases"
 repo = "EuleMitKeule/webhook-conversation"
 version = "1.12.1"
-changed = "docs/assistant.md, The webhook_conversation integration"
 
 [vendored."homeassistant/www/expander-card"]
 from = "github-releases"
@@ -62,7 +65,6 @@ version = "7.5.1"
 from = "github-releases"
 repo = "FamousWolf/week-planner-card"
 version = "v1.15.0"
-changed = "docs/assistant.md, Calendars"
 
 [vendored."esphome/voice-incubator"]
 from = "git-refs"
@@ -70,6 +72,11 @@ repo = "OHF-Voice/firmware-voice-incubator"
 branch = "main"
 commit = "476944384409826aa65746879bda35de9189a691"
 also = ["esphome/components/loopback", "esphome/components/voice_incubator"]
+[vendored."esphome/voice-incubator".copy]
+"devices/voice-pe.yaml" = "esphome/voice-incubator/voice-pe.yaml"
+"PROTOCOL.md" = "esphome/voice-incubator/PROTOCOL.md"
+"components/loopback" = "esphome/components/loopback"
+"components/voice_incubator" = "esphome/components/voice_incubator"
 
 # --- Firmware that devices run, from a project's releases --------------------
 # The devices say what they run, so `version` stays at this low
