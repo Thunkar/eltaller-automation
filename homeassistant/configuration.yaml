@@ -89,7 +89,8 @@ lovelace:
   resources:
     # Week Planner Card v1.15.0, MIT:
     # https://github.com/FamousWolf/week-planner-card/releases/tag/v1.15.0
-    - url: /local/week-planner-card/week-planner-card.js?v=1.15.0
+    # With a change of ours: docs/assistant.md, "Calendars".
+    - url: /local/week-planner-card/week-planner-card.js?v=1.15.0-1
       type: module
     # Expander Card v7.5.1, Apache-2.0 (www/expander-card/LICENSE.txt):
     # https://github.com/MelleD/lovelace-expander-card/releases/tag/7.5.1

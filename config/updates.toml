@@ -62,6 +62,7 @@ version = "7.5.1"
 from = "github-releases"
 repo = "FamousWolf/week-planner-card"
 version = "v1.15.0"
+changed = "docs/assistant.md, Calendars"
 
 [vendored."esphome/voice-incubator"]
 from = "git-refs"
