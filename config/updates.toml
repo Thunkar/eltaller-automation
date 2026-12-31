@@ -40,7 +40,7 @@ changed = "docs/assistant.md, The soniox integration"
 [vendored."homeassistant/custom_components/tuya_local"]
 from = "github-releases"
 repo = "make-all/tuya-local"
-version = "2026.12.0"
+version = "2026.12.2"
 
 [vendored."homeassistant/custom_components/voice_incubator"]
 from = "github-releases"
