@@ -161,7 +161,15 @@ as its remote. `esphome/common/ceiling-fan-c3.yaml` has the hardware.
   again and answers (`docs/assistant.md`).
 - It was in the living room first, and its names stay. The hostname is
   `voice-livingroom`, and its entities start with `living_room_voice_`.
-- `esphome/voice-incubator/README.md` explains how to update the firmware.
+- The firmware's config and components are unchanged copies of OHF's
+  [firmware-voice-incubator](https://github.com/OHF-Voice/firmware-voice-incubator).
+  `voice-pe.yaml` loads its components with `path: components`, which ESPHome
+  resolves from `esphome/`, so they are in `esphome/components/`.
+- To update it, copy the new commit (`docs/updates.md`). Then run
+  `scripts/check-esphome.sh --compile voice-livingroom` and
+  `scripts/flash-esphome.sh voice-livingroom`. The firmware and the
+  `voice-incubator` container in `compose.yaml` speak one protocol
+  (`PROTOCOL.md`): update them together when it changes.
 - Nabu Casa's stock firmware can't receive an encrypted upload. To install this
   config over it, set `allow_plaintext_upload: true` in a temporary copy of
   `common/base.yaml`. Later installs are encrypted.

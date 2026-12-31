@@ -81,7 +81,7 @@ jobs:
         env:
           RENOVATE_TOKEN: ${{ github.token }}
           RENOVATE_REPOSITORIES: ${{ github.repository }}
-          # Not copied code, which is a folder to copy by hand, nor the workflows,
+          # Not copied code, which scripts/vendor.py updates, nor the workflows,
           # which this token can't change.
           RENOVATE_ENABLED_MANAGERS: docker-compose,dockerfile,pep621,gomod,terraform
           # The page shows a release at once. A PR waits 3 days, if the release

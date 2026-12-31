@@ -1,0 +1,22 @@
+diff --git a/homeassistant/custom_components/soniox/const.py b/homeassistant/custom_components/soniox/const.py
+index 091fd97..f57fa8d 100644
+--- a/homeassistant/custom_components/soniox/const.py
++++ b/homeassistant/custom_components/soniox/const.py
+@@ -72,7 +72,7 @@ def endpoints_for_region(region: str) -> SonioxEndpoints:
+     )
+ 
+ # Models (https://soniox.com/docs/stt/models, https://soniox.com/docs/tts/models)
+-STT_REALTIME_MODELS: Final = ["stt-rt-v5"]
++STT_REALTIME_MODELS: Final = ["stt-rt-v6", "stt-rt-v5"]
+ STT_ASYNC_MODELS: Final = ["stt-async-v5"]
+ TTS_MODELS: Final = ["tts-rt-v2", "tts-rt-v1"]
+ 
+@@ -119,7 +119,7 @@ TTS_VOICES: Final = [
+     "Maya", "Daniel", "Noah", "Nina", "Emma", "Jack", "Adrian", "Claire",
+     "Grace", "Owen", "Mina", "Kenji", "Rafael", "Mateo", "Lucia", "Sofia",
+     "Oliver", "Arthur", "Isla", "Victoria", "Cooper", "Mason", "Ruby",
+-    "Elise", "Arjun", "Rohan", "Priya", "Meera",
++    "Elise", "Arjun", "Rohan", "Priya", "Meera", "Marta",
+ ]
+ 
+ # Curated subset of the 60+ languages Soniox advertises. Used as the

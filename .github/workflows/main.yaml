@@ -27,6 +27,18 @@ jobs:
       # Fails when something new is not tracked for updates.
       - run: scripts/check-updates.py
 
+  # Only for a pull request: on main, a project that disappears from GitHub
+  # must not stop the deploys.
+  vendored:
+    name: Compare the copied code with its releases
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/vendor.py
+
   check:
     name: ${{ matrix.name }}
     runs-on: ubuntu-26.04

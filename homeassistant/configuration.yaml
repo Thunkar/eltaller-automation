@@ -84,17 +84,16 @@ scene: !include scenes.yaml
 # scripts/dashboard.sh keeps a copy in dashboards/home.yaml.
 lovelace:
   # Custom cards are vendored in www/ and declared here, not in the UI.
-  # Bump ?v= with the file, so browsers don't keep the old copy.
+  # ?v= changes with the file, so browsers don't keep the old copy.
+  # scripts/vendor.py sets it.
   resource_mode: yaml
   resources:
-    # Week Planner Card v1.15.0, MIT:
-    # https://github.com/FamousWolf/week-planner-card/releases/tag/v1.15.0
+    # Week Planner Card, MIT: https://github.com/FamousWolf/week-planner-card
     # With a change of ours: docs/assistant.md, "Calendars".
-    - url: /local/week-planner-card/week-planner-card.js?v=1.15.0-1
+    - url: /local/week-planner-card/week-planner-card.js?v=2bd8c6765e
       type: module
-    # Expander Card v7.5.1, Apache-2.0 (www/expander-card/LICENSE.txt):
-    # https://github.com/MelleD/lovelace-expander-card/releases/tag/7.5.1
-    - url: /local/expander-card/expander-card.js?v=7.5.1
+    # Expander Card, Apache-2.0: https://github.com/MelleD/lovelace-expander-card
+    - url: /local/expander-card/expander-card.js?v=962ede8652
       type: module
 
 # The ESPHome dashboard, Voice Incubator and Frigate in the sidebar. HA proxies
