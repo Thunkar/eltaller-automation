@@ -143,6 +143,12 @@ Card, which merges an event that appears in two calendars. The card can't
 read entity names, so it lists them again. Rename a calendar in HA and in the
 card together: Claude uses the HA name.
 
+Our copy of the card differs from the release in one thing: it shows an
+event's description as plain text. The function `eltallerPlainText`, at the
+start of the file, does it, and the card's two templates call it for
+`description`. When you copy a newer release, make the same change, and raise
+`?v=` in `homeassistant/configuration.yaml`.
+
 HA's MCP server can't read further ahead or add events, so `house.py` has two
 more tools, which use the assistant's own token. `find_events` reads the
 exposed calendars over any range up to a year, and can search by words.
