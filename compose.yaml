@@ -859,7 +859,7 @@ services:
   # in the container's crond. backup/profiles.yaml says what, when and for how
   # long; docs/services.md has the setup and restore steps.
   backup:
-    image: creativeprojects/resticprofile:0.35.0@sha256:92ede017dad3428a0be88051422b80334c0916cfcac7c188f603cd4c178de4de
+    image: creativeprojects/resticprofile:0.35.0@sha256:760084b909483dd02597c65b4aa6a6ea75a20b2361845f8b8b78db07f5029917
     container_name: backup
     # Host networking: runs report to HA's webhook on 127.0.0.1:8123.
     network_mode: host
