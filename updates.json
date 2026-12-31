@@ -1,0 +1,854 @@
+{
+ "generated": "2026-12-31T12:27:38+00:00",
+ "commit": "de016f3c28 1798707211",
+ "items": [
+  {
+   "id": "build_cache",
+   "name": "actions/cache",
+   "group": "build",
+   "installed": "v6.1.0",
+   "latest": "v6.1.0",
+   "url": "https://github.com/actions/cache/releases",
+   "note": null,
+   "files": [
+    ".github/workflows/main.yaml"
+   ]
+  },
+  {
+   "id": "build_checkout",
+   "name": "actions/checkout",
+   "group": "build",
+   "installed": "v7.0.1",
+   "latest": "v7.0.1",
+   "url": "https://github.com/actions/checkout/releases",
+   "note": null,
+   "files": [
+    ".github/workflows/main.yaml",
+    ".github/workflows/pages.yaml",
+    ".github/workflows/updates.yaml"
+   ]
+  },
+  {
+   "id": "build_configure_pages",
+   "name": "actions/configure-pages",
+   "group": "build",
+   "installed": "v6.0.0",
+   "latest": "v6.0.0",
+   "url": "https://github.com/actions/configure-pages/releases",
+   "note": null,
+   "files": [
+    ".github/workflows/pages.yaml"
+   ]
+  },
+  {
+   "id": "build_deploy_pages",
+   "name": "actions/deploy-pages",
+   "group": "build",
+   "installed": "v5.0.1",
+   "latest": "v5.0.1",
+   "url": "https://github.com/actions/deploy-pages/releases",
+   "note": null,
+   "files": [
+    ".github/workflows/pages.yaml"
+   ]
+  },
+  {
+   "id": "build_upload_pages_artifact",
+   "name": "actions/upload-pages-artifact",
+   "group": "build",
+   "installed": "v5.0.1",
+   "latest": "v5.0.1",
+   "url": "https://github.com/actions/upload-pages-artifact/releases",
+   "note": null,
+   "files": [
+    ".github/workflows/pages.yaml"
+   ]
+  },
+  {
+   "id": "build_aiohttp",
+   "name": "aiohttp",
+   "group": "build",
+   "installed": "3.14.5",
+   "latest": "3.14.5",
+   "url": "https://github.com/aio-libs/aiohttp/releases",
+   "note": null,
+   "files": [
+    "agent/pyproject.toml",
+    "assistant/pyproject.toml"
+   ]
+  },
+  {
+   "id": "build_alpine",
+   "name": "alpine",
+   "group": "build",
+   "installed": "3.25.1",
+   "latest": "3.25.1",
+   "url": "https://github.com/alpinelinux/docker-alpine/releases",
+   "note": null,
+   "files": [
+    "caddy/Dockerfile",
+    "camera-cloud/Dockerfile",
+    "dnsmasq/Dockerfile",
+    "firewall/Dockerfile",
+    "heat-pump-gate/Dockerfile",
+    "mdns/Dockerfile"
+   ]
+  },
+  {
+   "id": "build_claude_agent_sdk",
+   "name": "claude-agent-sdk",
+   "group": "build",
+   "installed": "0.2.205",
+   "latest": "0.2.205",
+   "url": "https://github.com/anthropics/claude-agent-sdk-python/releases",
+   "note": null,
+   "files": [
+    "agent/pyproject.toml",
+    "assistant/pyproject.toml"
+   ]
+  },
+  {
+   "id": "build_cronsim",
+   "name": "cronsim",
+   "group": "build",
+   "installed": "2.9",
+   "latest": "2.9",
+   "url": "https://github.com/cuu508/cronsim/releases",
+   "note": null,
+   "files": [
+    "agent/pyproject.toml"
+   ]
+  },
+  {
+   "id": "build_uv",
+   "name": "ghcr.io/astral-sh/uv",
+   "group": "build",
+   "installed": "0.14.0",
+   "latest": "0.14.0",
+   "url": "https://github.com/astral-sh/uv/releases",
+   "note": null,
+   "files": [
+    "agent/Dockerfile",
+    "assistant/Dockerfile",
+    "deployer/Dockerfile"
+   ]
+  },
+  {
+   "id": "build_renovate",
+   "name": "ghcr.io/renovatebot/renovate",
+   "group": "build",
+   "installed": "45.56.0",
+   "latest": "45.60.5",
+   "url": "https://github.com/renovatebot/renovate/releases",
+   "note": null,
+   "files": [
+    ".github/workflows/updates.yaml"
+   ]
+  },
+  {
+   "id": "build_ovh",
+   "name": "github.com/caddy-dns/ovh",
+   "group": "build",
+   "installed": "v1.1.1",
+   "latest": "v1.1.1",
+   "url": "https://github.com/caddy-dns/ovh/releases",
+   "note": null,
+   "files": [
+    "caddy/go.mod"
+   ]
+  },
+  {
+   "id": "build_caddy",
+   "name": "github.com/caddyserver/caddy/v2",
+   "group": "build",
+   "installed": "v2.11.9",
+   "latest": "v2.11.9",
+   "url": "https://github.com/caddyserver/caddy/releases",
+   "note": null,
+   "files": [
+    "caddy/go.mod"
+   ]
+  },
+  {
+   "id": "build_caddy_dynamicdns",
+   "name": "github.com/mholt/caddy-dynamicdns",
+   "group": "build",
+   "installed": "v0.0.0-20260805195708-67d107a42c02",
+   "latest": "v0.0.0-20260805195708-67d107a42c02",
+   "url": "https://github.com/mholt/caddy-dynamicdns/releases",
+   "note": null,
+   "files": [
+    "caddy/go.mod"
+   ]
+  },
+  {
+   "id": "build_go",
+   "name": "go",
+   "group": "build",
+   "installed": "1.26.12",
+   "latest": "1.26.12",
+   "url": "https://github.com/golang/go/releases",
+   "note": null,
+   "files": [
+    "caddy/go.mod"
+   ]
+  },
+  {
+   "id": "build_golang",
+   "name": "golang",
+   "group": "build",
+   "installed": "1.27-alpine",
+   "latest": "1.27-alpine",
+   "url": "https://github.com/docker-library/golang/releases",
+   "note": null,
+   "files": [
+    "caddy/Dockerfile"
+   ]
+  },
+  {
+   "id": "build_terraform",
+   "name": "hashicorp/terraform",
+   "group": "build",
+   "installed": "1.17.3",
+   "latest": "1.17.3",
+   "url": "https://github.com/hashicorp/terraform/releases",
+   "note": null,
+   "files": [
+    "terraform/Dockerfile"
+   ]
+  },
+  {
+   "id": "build_hcloud",
+   "name": "hcloud",
+   "group": "build",
+   "installed": "1.72.0",
+   "latest": "1.72.0",
+   "url": "https://github.com/hetznercloud/terraform-provider-hcloud/releases",
+   "note": null,
+   "files": [
+    "terraform/main.tf"
+   ]
+  },
+  {
+   "id": "build_python",
+   "name": "python",
+   "group": "build",
+   "installed": "3.15-slim-trixie",
+   "latest": "3.15-slim-trixie",
+   "url": "https://github.com/docker-library/python/releases",
+   "note": null,
+   "files": [
+    "agent/Dockerfile",
+    "assistant/Dockerfile",
+    "deployer/Dockerfile"
+   ]
+  },
+  {
+   "id": "build_pyyaml",
+   "name": "pyyaml",
+   "group": "build",
+   "installed": "6.0.5",
+   "latest": "6.0.5",
+   "url": "https://github.com/yaml/pyyaml/releases",
+   "note": null,
+   "files": [
+    "assistant/pyproject.toml"
+   ]
+  },
+  {
+   "id": "build_random",
+   "name": "random",
+   "group": "build",
+   "installed": "3.9.1",
+   "latest": "3.9.1",
+   "url": "https://github.com/hashicorp/terraform-provider-random/releases",
+   "note": null,
+   "files": [
+    "terraform/main.tf"
+   ]
+  },
+  {
+   "id": "build_ubuntu",
+   "name": "ubuntu",
+   "group": "build",
+   "installed": "26.04",
+   "latest": "26.04",
+   "url": "https://github.com/ubuntu",
+   "note": null,
+   "files": [
+    ".github/workflows/main.yaml",
+    ".github/workflows/pages.yaml",
+    ".github/workflows/updates.yaml"
+   ]
+  },
+  {
+   "id": "copied_lovelace_expander_card",
+   "name": "expander-card (MelleD/lovelace-expander-card)",
+   "group": "copied",
+   "installed": "7.5.1",
+   "latest": "7.5.2",
+   "url": "https://github.com/MelleD/lovelace-expander-card/releases",
+   "note": null,
+   "files": [
+    "homeassistant/www/expander-card"
+   ]
+  },
+  {
+   "id": "copied_frigate_hass_integration",
+   "name": "frigate (blakeblackshear/frigate-hass-integration)",
+   "group": "copied",
+   "installed": "v5.16.0",
+   "latest": "v5.16.0",
+   "url": "https://github.com/blakeblackshear/frigate-hass-integration/releases",
+   "note": null,
+   "files": [
+    "homeassistant/custom_components/frigate"
+   ]
+  },
+  {
+   "id": "copied_hass_ingress",
+   "name": "ingress (lovelylain/hass_ingress)",
+   "group": "copied",
+   "installed": "1.4.0",
+   "latest": "1.4.0",
+   "url": "https://github.com/lovelylain/hass_ingress/releases",
+   "note": null,
+   "files": [
+    "homeassistant/custom_components/ingress"
+   ]
+  },
+  {
+   "id": "copied_meross_lan",
+   "name": "meross_lan (nilvanis/meross_lan)",
+   "group": "copied",
+   "installed": "v6.0.3",
+   "latest": "v6.0.3",
+   "url": "https://github.com/nilvanis/meross_lan/releases",
+   "note": null,
+   "files": [
+    "homeassistant/custom_components/meross_lan"
+   ]
+  },
+  {
+   "id": "copied_prusa_connect_homeassistant",
+   "name": "prusa_connect (prusa3d/prusa-connect-homeassistant)",
+   "group": "copied",
+   "installed": "v0.1.1",
+   "latest": "v0.1.1",
+   "url": "https://github.com/prusa3d/prusa-connect-homeassistant/releases",
+   "note": null,
+   "files": [
+    "homeassistant/custom_components/prusa_connect"
+   ]
+  },
+  {
+   "id": "copied_ha_soniox",
+   "name": "soniox (FrancescoMasaia/ha-soniox)",
+   "group": "copied",
+   "installed": "cea26170a2",
+   "latest": "cea26170a2",
+   "url": "https://github.com/FrancescoMasaia/ha-soniox/compare/cea26170a2...cea26170a2",
+   "note": "Changed here: config/patches/soniox.patch",
+   "files": [
+    "homeassistant/custom_components/soniox"
+   ]
+  },
+  {
+   "id": "copied_tuya_local",
+   "name": "tuya_local (make-all/tuya-local)",
+   "group": "copied",
+   "installed": "2026.12.2",
+   "latest": "2026.12.2",
+   "url": "https://github.com/make-all/tuya-local/releases",
+   "note": null,
+   "files": [
+    "homeassistant/custom_components/tuya_local"
+   ]
+  },
+  {
+   "id": "copied_firmware_voice_incubator",
+   "name": "voice-incubator (OHF-Voice/firmware-voice-incubator)",
+   "group": "copied",
+   "installed": "4769443844",
+   "latest": "4769443844",
+   "url": "https://github.com/OHF-Voice/firmware-voice-incubator/compare/4769443844...4769443844",
+   "note": null,
+   "files": [
+    "esphome/voice-incubator"
+   ]
+  },
+  {
+   "id": "copied_integration_voice_incubator",
+   "name": "voice_incubator (OHF-Voice/integration-voice-incubator)",
+   "group": "copied",
+   "installed": "0.3.2",
+   "latest": "0.3.2",
+   "url": "https://github.com/OHF-Voice/integration-voice-incubator/releases",
+   "note": null,
+   "files": [
+    "homeassistant/custom_components/voice_incubator"
+   ]
+  },
+  {
+   "id": "copied_webhook_conversation",
+   "name": "webhook_conversation (EuleMitKeule/webhook-conversation)",
+   "group": "copied",
+   "installed": "1.12.1",
+   "latest": "1.12.1",
+   "url": "https://github.com/EuleMitKeule/webhook-conversation/releases",
+   "note": "Changed here: config/patches/webhook_conversation.patch",
+   "files": [
+    "homeassistant/custom_components/webhook_conversation"
+   ]
+  },
+  {
+   "id": "copied_week_planner_card",
+   "name": "week-planner-card (FamousWolf/week-planner-card)",
+   "group": "copied",
+   "installed": "v1.15.0",
+   "latest": "v1.15.0",
+   "url": "https://github.com/FamousWolf/week-planner-card/releases",
+   "note": "Changed here: config/patches/week-planner-card.patch",
+   "files": [
+    "homeassistant/www/week-planner-card"
+   ]
+  },
+  {
+   "id": "service_frigate",
+   "name": "blakeblackshear/frigate",
+   "group": "service",
+   "installed": "0.18.4",
+   "latest": "0.18.4",
+   "url": null,
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_bgutil_ytdlp_pot_provider",
+   "name": "brainicism/bgutil-ytdlp-pot-provider",
+   "group": "service",
+   "installed": "2.0.2",
+   "latest": "2.0.2",
+   "url": "https://github.com/Brainicism/bgutil-ytdlp-pot-provider/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_resticprofile",
+   "name": "creativeprojects/resticprofile",
+   "group": "service",
+   "installed": "0.35.0 (92ede017da)",
+   "latest": "0.35.0 (760084b909)",
+   "url": "https://github.com/creativeprojects/resticprofile/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_eclipse_mosquitto",
+   "name": "eclipse-mosquitto",
+   "group": "service",
+   "installed": "2.1.4-alpine",
+   "latest": "2.1.4-alpine",
+   "url": "https://github.com/eclipse-mosquitto/mosquitto/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_esphome",
+   "name": "esphome/esphome",
+   "group": "service",
+   "installed": "2026.12.3",
+   "latest": "2026.12.3",
+   "url": "https://github.com/esphome/esphome/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_flaresolverr",
+   "name": "flaresolverr/flaresolverr",
+   "group": "service",
+   "installed": "v3.5.2",
+   "latest": "v3.5.2",
+   "url": "https://github.com/FlareSolverr/FlareSolverr/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_filebrowser",
+   "name": "gtstef/filebrowser",
+   "group": "service",
+   "installed": "2.1.1-stable-slim",
+   "latest": "2.1.1-stable-slim",
+   "url": "https://github.com/gtsteffaniak/filebrowser/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_home_assistant",
+   "name": "home-assistant/home-assistant",
+   "group": "service",
+   "installed": "2026.12.4",
+   "latest": "2026.12.4",
+   "url": "https://github.com/home-assistant/core/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_immich_server",
+   "name": "immich-app/immich-server",
+   "group": "service",
+   "installed": "v4.0.1",
+   "latest": "v4.0.1",
+   "url": "https://github.com/immich-app/immich/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_postgres",
+   "name": "immich-app/postgres",
+   "group": "service",
+   "installed": "19-vectorchord1.5.0",
+   "latest": "19-vectorchord1.5.0",
+   "url": null,
+   "note": "Immich's release notes say which image to use",
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_jellyfin",
+   "name": "jellyfin/jellyfin",
+   "group": "service",
+   "installed": "12.4",
+   "latest": "12.4",
+   "url": "https://github.com/jellyfin/jellyfin-packaging/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_jackett",
+   "name": "linuxserver/jackett",
+   "group": "service",
+   "installed": "v0.25.307-ls80",
+   "latest": "v0.25.360-ls82",
+   "url": "https://github.com/linuxserver/docker-jackett/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_prowlarr",
+   "name": "linuxserver/prowlarr",
+   "group": "service",
+   "installed": "3.2.1.5871-ls174",
+   "latest": "3.2.1.5871-ls174",
+   "url": "https://github.com/linuxserver/docker-prowlarr/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_qbittorrent",
+   "name": "linuxserver/qbittorrent",
+   "group": "service",
+   "installed": "5.3.2_v2.1.3-ls496",
+   "latest": "5.3.2_v2.1.3-ls496",
+   "url": "https://github.com/linuxserver/docker-qbittorrent/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_radarr",
+   "name": "linuxserver/radarr",
+   "group": "service",
+   "installed": "7.1.2.11103-ls332",
+   "latest": "7.1.2.11103-ls332",
+   "url": "https://github.com/linuxserver/docker-radarr/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_sonarr",
+   "name": "linuxserver/sonarr",
+   "group": "service",
+   "installed": "4.0.20.3014-ls8",
+   "latest": "4.0.20.3014-ls8",
+   "url": "https://github.com/linuxserver/docker-sonarr/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_matterjs_server",
+   "name": "matter-js/matterjs-server",
+   "group": "service",
+   "installed": "1.6.2",
+   "latest": "1.6.2",
+   "url": "https://github.com/matter-js/matterjs-server/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_server",
+   "name": "music-assistant/server",
+   "group": "service",
+   "installed": "2.11.3",
+   "latest": "2.11.3",
+   "url": "https://github.com/music-assistant/server/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_voice_incubator",
+   "name": "ohf-voice/voice-incubator",
+   "group": "service",
+   "installed": "0.3.13",
+   "latest": "0.3.13",
+   "url": "https://github.com/OHF-Voice/voice-incubator/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_portainer_ce",
+   "name": "portainer/portainer-ce",
+   "group": "service",
+   "installed": "2.45.6",
+   "latest": "2.45.6",
+   "url": "https://www.portainer.io",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_prusa_connect",
+   "name": "prusa3d/prusa-connect",
+   "group": "service",
+   "installed": "0.1.0-beta.4",
+   "latest": "0.1.0-beta.4",
+   "url": "https://github.com/prusa3d/prusa-connect/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_redis",
+   "name": "redis",
+   "group": "service",
+   "installed": "8.12.2-alpine",
+   "latest": "8.12.2-alpine",
+   "url": "https://github.com/redis/docker-library-redis/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_seerr",
+   "name": "seerr-team/seerr",
+   "group": "service",
+   "installed": "v3.5.2",
+   "latest": "v3.5.2",
+   "url": "https://github.com/seerr-team/seerr/releases",
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_dangerous_inclinations_server",
+   "name": "thunkar/dangerous-inclinations-server",
+   "group": "service",
+   "installed": "1.6",
+   "latest": "1.6",
+   "url": null,
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_dangerous_inclinations_web",
+   "name": "thunkar/dangerous-inclinations-web",
+   "group": "service",
+   "installed": "1.6",
+   "latest": "1.6",
+   "url": null,
+   "note": null,
+   "files": [
+    "compose.yaml"
+   ]
+  },
+  {
+   "id": "service_valkey",
+   "name": "valkey/valkey",
+   "group": "service",
+   "installed": "9",
+   "latest": "9",
+   "url": null,
+   "note": "Immich's release notes say which image to use",
+   "files": [
+    "compose.yaml"
+   ]
+  }
+ ],
+ "firmware": {
+  "hassmic": {
+   "latest": "v2026.12.28.223955",
+   "url": "https://github.com/Gamer92000/echo-dot-assist/releases",
+   "note": "The living room and attic Echos run our own builds, of its PRs 417 and 448. Use a release only if it has them"
+  }
+ },
+ "problems": [],
+ "manual": {
+  "attic-thermostat": {
+   "name": "Attic thermostat (Meross MTS215B)",
+   "how": "Leave it. It has no internet, and an update can close the local control",
+   "reviewed": "2026-12-27",
+   "days": 365
+  },
+  "camera": {
+   "name": "IMOU cameras (garage, living room)",
+   "how": "Leave it. It has no internet, and an update can break camera-cloud (docs/devices.md)",
+   "reviewed": "2026-12-27",
+   "days": 365
+  },
+  "claude-model": {
+   "name": "Claude model of the house assistant",
+   "how": "assistant/app.py, MODEL. Compare it with Anthropic's list of models",
+   "reviewed": "2026-12-27",
+   "days": 90
+  },
+  "deco": {
+   "name": "WiFi mesh (Deco BE25)",
+   "how": "Deco app: More, Update Deco",
+   "reviewed": "2026-12-27",
+   "days": 90
+  },
+  "heat-pump": {
+   "name": "Heat pump controller (KJRH-120F)",
+   "how": "Midea's app shows its version. Leave it while the local control works",
+   "reviewed": "2026-12-27",
+   "days": 365
+  },
+  "printer": {
+   "name": "Printer (Brother DCP-L3560CDW)",
+   "how": "On the printer: Settings, All Settings, Machine Info, Firmware Update",
+   "reviewed": "2026-12-27",
+   "days": 180
+  },
+  "printer-3d": {
+   "name": "3D printer (Prusa MK4S)",
+   "how": "On the printer: Settings, System Info, Firmware version. Newer ones: help.prusa3d.com/downloads",
+   "reviewed": "2026-12-28",
+   "days": 90
+  },
+  "router": {
+   "name": "Router (ZTE F8748)",
+   "how": "Digi updates it. Its web page shows the version",
+   "reviewed": "2026-12-27",
+   "days": 180
+  },
+  "tuya-plugs": {
+   "name": "Smart plugs (Tuya)",
+   "how": "Leave them. They have no internet, and an update can close the local control",
+   "reviewed": "2026-12-27",
+   "days": 365
+  },
+  "tv": {
+   "name": "Living room TV (TCL)",
+   "how": "On the TV: Settings, System, About, System update",
+   "reviewed": "2026-12-27",
+   "days": 180
+  },
+  "vacuum": {
+   "name": "Vacuum (Roborock S8)",
+   "how": "Roborock app: the robot's settings, Firmware update",
+   "reviewed": "2026-12-27",
+   "days": 90
+  },
+  "wall-connector": {
+   "name": "Tesla Wall Connector",
+   "how": "Tesla updates it over WiFi. The Tesla app shows its version",
+   "reviewed": "2026-12-27",
+   "days": 365
+  }
+ },
+ "integrations": {
+  "entity": [
+   "frigate",
+   "shelly",
+   "tesla_fleet"
+  ],
+  "esphome": [
+   "esphome"
+  ],
+  "matter": [
+   "matter"
+  ],
+  "software": [
+   "analytics",
+   "backup",
+   "bluetooth",
+   "google",
+   "ingress",
+   "local_calendar",
+   "local_todo",
+   "marketplace",
+   "mcp_server",
+   "meross_lan",
+   "met",
+   "mobile_app",
+   "mqtt",
+   "music_assistant",
+   "radio_browser",
+   "soniox",
+   "sun",
+   "switch_as_x",
+   "voice_incubator",
+   "webhook_conversation",
+   "wyoming"
+  ],
+  "manual": {
+   "androidtv_remote": "tv",
+   "midea": "heat-pump",
+   "prusa_connect": "printer-3d",
+   "roborock": "vacuum",
+   "tuya_local": "tuya-plugs"
+  }
+ }
+}
